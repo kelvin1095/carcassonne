@@ -15,3 +15,13 @@ export interface Meeple {
     playerId: string;
     type: MeepleType;
 }
+
+export interface AvailableMeepleType {
+    type: MeepleType;
+    count: number;
+}
+
+export interface MeeplePlacementOptions {
+    primary: AvailableMeepleType[];
+    additional: AvailableMeepleType[];
+}

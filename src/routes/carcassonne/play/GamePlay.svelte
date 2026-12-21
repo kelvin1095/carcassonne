@@ -3,6 +3,7 @@
     import GameBoard from '#lib/components/board/GameBoard.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import { getTileFeatures } from '#lib/game/placement.ts';
+    import type { MeepleType } from '#lib/types/meeple.ts';
 
     type Props = {
         game: GameState;
@@ -17,6 +18,15 @@
               )
             : [],
     );
+    const meeplePlacementOptions = $derived.by(
+        () =>
+            new Map(
+                meeplePlacementFeatures.map((feature) => [
+                    feature.id,
+                    game.getMeeplePlacementOptions(feature.id),
+                ]),
+            ),
+    );
 
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {
@@ -30,10 +40,12 @@
     }
 
     /** Attempts to place the current player's meeple and records a useful UI error. */
-    function placeMeeple(featureId: string) {
-        meeplePlacementError = game.placeMeeple(featureId)
+    function placeMeeple(featureId: string, meepleTypes: MeepleType[]): boolean {
+        const placed = game.placeMeeple(featureId, meepleTypes);
+        meeplePlacementError = placed
             ? ''
-            : "Couldn't place a meeple there. The feature may be occupied or unavailable, or you may have no meeples left.";
+            : "Couldn't place those meeples there. The feature or meeple type may be unavailable, or you may not have enough meeples left.";
+        return placed;
     }
 
     /** Clears any placement error and finishes the meeple phase without placing. */
@@ -62,17 +74,14 @@
                 players={game.players}
                 meeplePlacementTile={game.pendingMeepleTile}
                 {meeplePlacementFeatures}
+                {meeplePlacementOptions}
                 dragPosition={game.dragPosition}
                 previewTile={game.nextTile}
                 previewRotation={game.rotation}
                 onPlace={(x, y) => game.placeNextTile(x, y)}
                 onPlaceMeeple={placeMeeple}
+                onSkipMeeple={skipMeeple}
             />
-            {#if game.turnPhase === 'placing-meeple' && game.pendingMeepleTile}
-                <button class="skip-button board-skip-button" onclick={skipMeeple}>
-                    Skip meeple placement
-                </button>
-            {/if}
         </section>
 
         <aside class="game-sidebar">
@@ -305,23 +314,6 @@
         min-width: 0;
     }
 
-    .skip-button.board-skip-button {
-        position: absolute;
-        z-index: 2;
-        top: 84px;
-        right: 40px;
-        border-color: #405548;
-        background: #19261f;
-        color: #f1e8d1;
-        font-weight: 700;
-        box-shadow: 0 4px 12px rgb(0 0 0 / 35%);
-    }
-
-    .skip-button.board-skip-button:hover {
-        border-color: #657b69;
-        background: #1f3024;
-    }
-
     .board-section :global(.board-panel) {
         display: flex;
         min-height: 0;
@@ -339,35 +331,6 @@
         display: grid;
         align-content: start;
         gap: 18px;
-    }
-
-    .skip-button {
-        min-height: 44px;
-        padding: 8px 12px;
-        border-radius: 8px;
-        font: inherit;
-        cursor: pointer;
-        transition:
-            border-color 150ms ease,
-            background 150ms ease,
-            transform 150ms ease;
-    }
-
-    .skip-button:focus-visible {
-        outline: 2px solid #e3bd70;
-        outline-offset: 2px;
-    }
-
-    .skip-button {
-        border: 1px solid #405548;
-        background: transparent;
-        color: #b6c8ba;
-    }
-
-    .skip-button:hover {
-        border-color: #657b69;
-        background: #1f3024;
-        color: #eef3ea;
     }
 
     .meeple-error {

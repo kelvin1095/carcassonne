@@ -163,8 +163,10 @@ export function awardFeaturePoints(
     component: FeatureComponent,
     points: number,
 ): Player[] {
-    const playerByMeepleId = new Map(
-        players.flatMap((player) => player.meeples.map(({ id }) => [id, player.id] as const)),
+    const meepleById = new Map(
+        players.flatMap((player) =>
+            player.meeples.map(({ id, type }) => [id, { playerId: player.id, type }] as const),
+        ),
     );
     const meepleCountsByPlayer = new Map<string, number>();
     const countedMeepleIds = new Set<string>();
@@ -173,11 +175,16 @@ export function awardFeaturePoints(
         for (const { meepleId, featureId } of tile.meeples) {
             if (featureId !== feature.id || countedMeepleIds.has(meepleId)) continue;
 
-            const playerId = playerByMeepleId.get(meepleId);
-            if (playerId === undefined) throw new Error(`No player owns meeple ${meepleId}`);
+            const meepleOwner = meepleById.get(meepleId);
+            if (!meepleOwner) throw new Error(`No player owns meeple ${meepleId}`);
 
             countedMeepleIds.add(meepleId);
-            meepleCountsByPlayer.set(playerId, (meepleCountsByPlayer.get(playerId) ?? 0) + 1);
+            if (meepleOwner.type === 'builder' || meepleOwner.type === 'pig') continue;
+
+            meepleCountsByPlayer.set(
+                meepleOwner.playerId,
+                (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) + 1,
+            );
         }
     }
 

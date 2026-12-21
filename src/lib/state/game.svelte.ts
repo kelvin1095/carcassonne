@@ -17,7 +17,12 @@ import {
     scoreEndGame,
 } from '#lib/game/scoring.ts';
 import type { Player } from '#lib/types/player.ts';
-import type { Meeple, MeepleType } from '#lib/types/meeple.ts';
+import type {
+    AvailableMeepleType,
+    Meeple,
+    MeeplePlacementOptions,
+    MeepleType,
+} from '#lib/types/meeple.ts';
 import { canPlaceMeepleOnFeature, getStartingMeepleTypes } from '#lib/game/expansionRules.ts';
 
 export class GameState {
@@ -94,7 +99,7 @@ export class GameState {
     }
 
     canPlaceMeepleOnPendingTile(featureId: string): boolean {
-        return this.getMeeplePlacement(featureId) !== null;
+        return this.getMeeplePlacementOptions(featureId).primary.length > 0;
     }
 
     /** Creates and shuffles the draw deck, then marks it ready. */
@@ -143,17 +148,20 @@ export class GameState {
     }
 
     /** Places a meeple on a feature of the tile just placed. */
-    placeMeeple(featureId: string): boolean {
+    placeMeeple(featureId: string, meepleTypes: MeepleType[]): boolean {
         const pendingTile = this.pendingMeepleTile;
-        const placement = this.getMeeplePlacement(featureId);
+        const placement = this.getMeeplePlacement(featureId, meepleTypes);
         if (!pendingTile || !placement) return false;
-        const { currentPlayer, availableMeeple } = placement;
+        const { meeples } = placement;
 
         this.placedTiles = this.placedTiles.map((tile) =>
             tile.x === pendingTile.x && tile.y === pendingTile.y
                 ? {
                       ...tile,
-                      meeples: [...tile.meeples, { meepleId: availableMeeple.id, featureId }],
+                      meeples: [
+                          ...tile.meeples,
+                          ...meeples.map(({ id }) => ({ meepleId: id, featureId })),
+                      ],
                   }
                 : tile,
         );
@@ -164,7 +172,53 @@ export class GameState {
         return true;
     }
 
-    private getMeeplePlacement(featureId: string) {
+    getMeeplePlacementOptions(featureId: string): MeeplePlacementOptions {
+        const placement = this.getMeeplePlacementContext(featureId);
+        if (!placement) return { primary: [], additional: [] };
+
+        const { availableMeeples, featureType } = placement;
+        const getAvailableTypes = (types: MeepleType[]): AvailableMeepleType[] =>
+            types.flatMap((type) => {
+                if (!this.canPlaceMeepleType(type, featureType)) return [];
+                const count = availableMeeples.filter((meeple) => meeple.type === type).length;
+                return count > 0 ? [{ type, count }] : [];
+            });
+        const primary = getAvailableTypes(['normal', 'big']);
+
+        return {
+            primary,
+            additional: primary.length > 0 ? getAvailableTypes(['builder', 'pig']) : [],
+        };
+    }
+
+    private getMeeplePlacement(featureId: string, meepleTypes: MeepleType[]) {
+        if (meepleTypes.length === 0 || new Set(meepleTypes).size !== meepleTypes.length) {
+            return null;
+        }
+
+        const placement = this.getMeeplePlacementContext(featureId);
+        if (!placement) return null;
+
+        const options = this.getMeeplePlacementOptions(featureId);
+        const primaryTypes = new Set(options.primary.map(({ type }) => type));
+        const additionalTypes = new Set(options.additional.map(({ type }) => type));
+        const selectedPrimaryTypes = meepleTypes.filter((type) => primaryTypes.has(type));
+        if (
+            selectedPrimaryTypes.length !== 1 ||
+            meepleTypes.some((type) => !primaryTypes.has(type) && !additionalTypes.has(type))
+        ) {
+            return null;
+        }
+
+        const meeples = meepleTypes.map((type) =>
+            placement.availableMeeples.find((meeple) => meeple.type === type),
+        );
+        if (meeples.some((meeple) => !meeple)) return null;
+
+        return { meeples: meeples.filter((meeple): meeple is Meeple => meeple !== undefined) };
+    }
+
+    private getMeeplePlacementContext(featureId: string) {
         const pendingTile = this.pendingMeepleTile;
         const currentPlayer = this.currentPlayer;
         if (
@@ -195,10 +249,30 @@ export class GameState {
         const usedMeepleIds = new Set(
             this.placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
         );
-        const availableMeeple = currentPlayer.meeples.find(({ id }) => !usedMeepleIds.has(id));
-        if (!availableMeeple) return null;
+        const availableMeeples = currentPlayer.meeples.filter(({ id }) => !usedMeepleIds.has(id));
 
-        return { currentPlayer, availableMeeple };
+        return { availableMeeples, featureType: component.type };
+    }
+
+    private canPlaceMeepleType(type: MeepleType, featureType: FeatureType): boolean {
+        switch (type) {
+            case 'normal':
+                return true;
+            case 'big':
+                return this.selectedExpansions.includes('inns-and-cathedrals');
+            case 'builder':
+                return (
+                    this.selectedExpansions.includes('traders-and-builders') &&
+                    (featureType === 'city' || featureType === 'road')
+                );
+            case 'pig':
+                return (
+                    this.selectedExpansions.includes('traders-and-builders') &&
+                    featureType === 'field'
+                );
+            default:
+                return false;
+        }
     }
 
     /** Ends the current turn without placing a meeple. */

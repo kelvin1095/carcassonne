@@ -29,15 +29,6 @@ export interface FeatureAttribute {
     quantity?: number;
 }
 
-// export interface TileFeature {
-//     id: string;
-//     type: FeatureType;
-//     edges: FeatureConnection[];
-//     adjacentFeatureIds?: string[];
-//     anchor?: { x: number; y: number };
-//     attributes?: FeatureAttribute[];
-// }
-
 interface TileFeatureBase {
     id: string;
     edges: FeatureConnection[];

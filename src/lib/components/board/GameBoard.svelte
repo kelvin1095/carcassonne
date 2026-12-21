@@ -1,14 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import BoardCell from './BoardCell.svelte';
+    import BoardTile from './BoardTile.svelte';
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import type { Player } from '#lib/types/player.ts';
-    import type {
-        MeeplePlacement,
-        PlacedTile,
-        TileDefinition,
-        TileFeature,
-    } from '#lib/types/tiles.ts';
+    import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
+    import type { PlacedTile, TileDefinition, TileFeature } from '#lib/types/tiles.ts';
     import {
         getBoardBounds,
         getBoardCoordinates,
@@ -18,41 +15,36 @@
     } from '#lib/game/board.ts';
     import { canPlaceTile } from '#lib/game/game.ts';
     import {
-        getTileFeatures,
         getOccupiedTileCells,
         getRotatedTileDimensions,
         getRotatedTileOriginOffset,
     } from '#lib/game/placement.ts';
-
-    type TileBorderSegment = {
-        key: string;
-        left: number;
-        top: number;
-        width: number;
-        height: number;
-        preview: boolean;
-    };
+    import { getBoardViewCells, getTileBorderSegments } from '#lib/game/boardView.ts';
 
     let {
         placedTiles,
         players,
         meeplePlacementTile = null,
         meeplePlacementFeatures = [],
+        meeplePlacementOptions = new Map(),
         dragPosition = null,
         previewTile,
         previewRotation = 0,
         onPlace,
         onPlaceMeeple,
+        onSkipMeeple,
     }: {
         placedTiles: PlacedTile[];
         players: Player[];
         meeplePlacementTile?: PlacedTile | null;
         meeplePlacementFeatures?: TileFeature[];
+        meeplePlacementOptions?: Map<string, MeeplePlacementOptions>;
         dragPosition?: { x: number; y: number } | null;
         previewTile: TileDefinition | null;
         previewRotation?: number;
         onPlace: (x: number, y: number) => void;
-        onPlaceMeeple: (featureId: string) => void;
+        onPlaceMeeple: (featureId: string, meepleTypes: MeepleType[]) => boolean;
+        onSkipMeeple: () => void;
     } = $props();
 
     // Board viewport
@@ -85,78 +77,13 @@
         boardViewport.scrollTop = boardViewport.clientHeight / 2;
     });
 
-    const occupiedCells = $derived(placedTiles.flatMap(getOccupiedTileCells));
+    const boardView = $derived(getBoardViewCells(placedTiles));
+    const occupiedCells = $derived(boardView.occupied);
     const occupiedCellKeys = $derived(new Set(occupiedCells.map(({ x, y }) => `${x},${y}`)));
-    const meepleColors = $derived(
-        new Map(
-            players.flatMap((player) =>
-                player.meeples.map((meeple) => [meeple.id, player.color] as const),
-            ),
-        ),
-    );
-
-    function getRotatedAnchor(
-        anchor: { x: number; y: number } | undefined,
-        rotation: number,
-    ): { x: number; y: number } | null {
-        if (!anchor) return null;
-
-        let { x, y } = anchor;
-        const turns = ((Math.trunc(rotation / 90) % 4) + 4) % 4;
-
-        for (let turn = 0; turn < turns; turn++) {
-            [x, y] = [1 - y, x];
-        }
-
-        return { x, y };
-    }
-
-    function getMeepleDisplay(
-        tile: PlacedTile,
-        placement: MeeplePlacement,
-    ): { x: number; y: number; color: string } | null {
-        const anchor = getTileFeatures(tile.tile).find(
-            (feature) => feature.id === placement.featureId,
-        )?.anchor;
-        const color = meepleColors.get(placement.meepleId);
-        const rotatedAnchor = getRotatedAnchor(anchor, tile.rotation);
-
-        return rotatedAnchor && color ? { ...rotatedAnchor, color } : null;
-    }
-
-    const candidateCells = $derived.by(() => {
-        const candidates = new Map<string, { x: number; y: number }>();
-
-        for (const cell of occupiedCells) {
-            const neighbors = [
-                { x: cell.x, y: cell.y - 1 },
-                { x: cell.x, y: cell.y + 1 },
-                { x: cell.x + 1, y: cell.y },
-                { x: cell.x - 1, y: cell.y },
-            ];
-
-            for (const cell of neighbors) {
-                const key = `${cell.x},${cell.y}`;
-
-                if (!occupiedCellKeys.has(key)) {
-                    candidates.set(key, cell);
-                }
-            }
-        }
-
-        return [...candidates.values()];
-    });
+    const candidateCells = $derived(boardView.candidates);
     const candidateCellKeys = $derived(new Set(candidateCells.map(({ x, y }) => `${x},${y}`)));
 
-    const boardCells = $derived.by(() => {
-        const cells = new Map<string, { x: number; y: number }>();
-
-        for (const cell of [...occupiedCells, ...candidateCells]) {
-            cells.set(`${cell.x},${cell.y}`, cell);
-        }
-
-        return [...cells.values()];
-    });
+    const boardCells = $derived(boardView.all);
 
     /** Begins panning the board with a primary-pointer press. */
     function handlePointerDown(event: PointerEvent) {
@@ -320,81 +247,9 @@
         };
     });
 
-    const tileBorderSegments = $derived.by(() => {
-        const tiles = previewPlacedTile ? [...placedTiles, previewPlacedTile] : placedTiles;
-        const owners = new Map<string, PlacedTile>();
-
-        for (const tile of tiles) {
-            const dimensions = getRotatedTileDimensions(tile.tile, tile.rotation);
-
-            for (let row = 0; row < dimensions.height; row++) {
-                for (let column = 0; column < dimensions.width; column++) {
-                    owners.set(`${tile.x + column},${tile.y + row}`, tile);
-                }
-            }
-        }
-
-        const segments = new Map<string, TileBorderSegment>();
-        const borderWidth = 1 / zoom;
-        const pitch = TILE_SIZE + GRID_GAP;
-
-        function addSegment(
-            orientation: 'horizontal' | 'vertical',
-            x: number,
-            y: number,
-            preview: boolean,
-        ) {
-            const horizontal = orientation === 'horizontal';
-
-            const key = `${orientation}-${x}-${y}`;
-            const existing = segments.get(key);
-            segments.set(key, {
-                key,
-                left: (x - bounds.minX) * pitch,
-                top: (y - bounds.minY) * pitch,
-                width: horizontal ? TILE_SIZE : borderWidth,
-                height: horizontal ? borderWidth : TILE_SIZE,
-                preview: preview || (existing?.preview ?? false),
-            });
-        }
-
-        for (const tile of tiles) {
-            const dimensions = getRotatedTileDimensions(tile.tile, tile.rotation);
-            const isPreview = tile === previewPlacedTile;
-
-            for (let row = 0; row < dimensions.height; row++) {
-                for (let column = 0; column < dimensions.width; column++) {
-                    const x = tile.x + column;
-                    const y = tile.y + row;
-                    const topOwner = owners.get(`${x},${y - 1}`);
-                    const leftOwner = owners.get(`${x - 1},${y}`);
-                    const rightOwner = owners.get(`${x + 1},${y}`);
-                    const bottomOwner = owners.get(`${x},${y + 1}`);
-
-                    if (!topOwner) addSegment('horizontal', x, y, isPreview);
-                    if (!leftOwner) addSegment('vertical', x, y, isPreview);
-                    if (rightOwner !== tile) {
-                        addSegment(
-                            'vertical',
-                            x + 1,
-                            y,
-                            isPreview || rightOwner === previewPlacedTile,
-                        );
-                    }
-                    if (bottomOwner !== tile) {
-                        addSegment(
-                            'horizontal',
-                            x,
-                            y + 1,
-                            isPreview || bottomOwner === previewPlacedTile,
-                        );
-                    }
-                }
-            }
-        }
-
-        return [...segments.values()];
-    });
+    const tileBorderSegments = $derived(
+        getTileBorderSegments(placedTiles, previewPlacedTile, bounds, zoom),
+    );
 
     const isValidPlacement = $derived.by(() => {
         if (!previewPlacedTile) return false;
@@ -416,13 +271,6 @@
         if (!previewPlacedTile || !isValidPlacement) return;
 
         onPlace(previewPlacedTile.x, previewPlacedTile.y);
-    }
-
-    function tileGridPosition(x: number, y: number, tile: TileDefinition, rotation: number) {
-        const dimensions = getRotatedTileDimensions(tile, rotation);
-
-        return `grid-column: ${x - bounds.minX + 1} / span ${dimensions.width};
-            grid-row: ${y - bounds.minY + 1} / span ${dimensions.height};`;
     }
 
     function previewTilePosition(tile: PlacedTile) {
@@ -485,51 +333,17 @@
                     {/if}
                 {/each}
                 {#each placedTiles as placedTile (`${placedTile.x}-${placedTile.y}`)}
-                    <div
-                        class="tile-overlay"
-                        style={tileGridPosition(
-                            placedTile.x,
-                            placedTile.y,
-                            placedTile.tile,
-                            placedTile.rotation,
-                        )}
-                    >
-                        <TileDisplay
-                            tile={placedTile.tile}
-                            rotation={placedTile.rotation}
-                            boardCellSize={TILE_SIZE}
-                            gridGap={GRID_GAP}
-                        />
-                        {#each placedTile.meeples as meeple (meeple.meepleId)}
-                            {@const display = getMeepleDisplay(placedTile, meeple)}
-                            {#if display}
-                                <span
-                                    class="meeple-marker"
-                                    aria-hidden="true"
-                                    style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --meeple-color: ${display.color};`}
-                                ></span>
-                            {/if}
-                        {/each}
-                        {#if meeplePlacementTile?.x === placedTile.x && meeplePlacementTile?.y === placedTile.y}
-                            {#each meeplePlacementFeatures as feature (feature.id)}
-                                {@const anchor = getRotatedAnchor(
-                                    feature.anchor,
-                                    placedTile.rotation,
-                                )}
-                                {#if anchor}
-                                    <button
-                                        type="button"
-                                        class="meeple-placement-point"
-                                        aria-label={`Place meeple on ${feature.type}`}
-                                        title={`Place on ${feature.type}`}
-                                        style={`left: ${anchor.x * 100}%; top: ${anchor.y * 100}%;`}
-                                        onpointerdown={(event) => event.stopPropagation()}
-                                        onclick={() => onPlaceMeeple(feature.id)}
-                                    ></button>
-                                {/if}
-                            {/each}
-                        {/if}
-                    </div>
+                    <BoardTile
+                        {placedTile}
+                        {bounds}
+                        {players}
+                        placementActive={meeplePlacementTile?.x === placedTile.x &&
+                            meeplePlacementTile?.y === placedTile.y}
+                        placementFeatures={meeplePlacementFeatures}
+                        placementOptions={meeplePlacementOptions}
+                        {onPlaceMeeple}
+                        {onSkipMeeple}
+                    />
                 {/each}
                 {#if previewPlacedTile}
                     <div
@@ -618,87 +432,6 @@
         margin: auto;
         cursor: grab;
         touch-action: none;
-    }
-
-    .tile-overlay {
-        position: relative;
-        z-index: 1;
-        min-width: 0;
-        min-height: 0;
-        pointer-events: none;
-    }
-
-    .meeple-marker {
-        position: absolute;
-        z-index: 2;
-        width: 70px;
-        height: 70px;
-        transform: translate(-50%, -50%);
-        background-color: var(--meeple-color);
-        mask: url('/meeple/meeple.svg') center / contain no-repeat;
-        -webkit-mask: url('/meeple/meeple.svg') center / contain no-repeat;
-    }
-
-    .meeple-placement-point {
-        position: absolute;
-        z-index: 3;
-        display: grid;
-        width: 36px;
-        height: 36px;
-        padding: 0;
-        place-items: center;
-        transform: translate(-50%, -50%);
-        border: 0;
-        border-radius: 50%;
-        background: transparent;
-        cursor: pointer;
-        pointer-events: auto;
-    }
-
-    .meeple-placement-point::before {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: #ffffff;
-        border: 1px solid #222222;
-        box-shadow:
-            0 0 5px 2px rgb(255 255 255 / 80%),
-            0 0 12px 4px rgb(255 255 255 / 45%);
-        content: '';
-        animation: meeple-point-pulse 1.6s ease-in-out infinite;
-    }
-
-    .meeple-placement-point:hover::before,
-    .meeple-placement-point:focus-visible::before {
-        animation-duration: 0.9s;
-    }
-
-    .meeple-placement-point:focus-visible {
-        outline: 2px solid #e3bd70;
-        outline-offset: 4px;
-    }
-
-    @keyframes meeple-point-pulse {
-        0%,
-        100% {
-            transform: scale(0.85);
-            box-shadow:
-                0 0 4px 2px rgb(255 255 255 / 65%),
-                0 0 9px 3px rgb(255 255 255 / 35%);
-        }
-
-        50% {
-            transform: scale(1.2);
-            box-shadow:
-                0 0 7px 3px rgb(255 255 255 / 95%),
-                0 0 16px 7px rgb(255 255 255 / 65%);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .meeple-placement-point::before {
-            animation: none;
-        }
     }
 
     .tile-border-layer {
