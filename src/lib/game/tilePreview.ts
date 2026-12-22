@@ -1,9 +1,6 @@
 import { getBoardCoordinates, type BoardBounds } from '#lib/game/board.ts';
 import { canPlaceTile } from '#lib/game/game.ts';
-import {
-    getOccupiedTileCells,
-    getRotatedTileOriginOffset,
-} from '#lib/game/placement.ts';
+import { getOccupiedTileCells, getRotatedTileOriginOffset } from '#lib/game/placement.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
 /** Resolves a dragged tile pointer into a candidate board placement. */

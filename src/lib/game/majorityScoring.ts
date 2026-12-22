@@ -1,0 +1,71 @@
+import type { FeatureComponent } from '#lib/game/feature.ts';
+import type { PlacedTile } from '#lib/types/tiles.ts';
+import type { Player } from '#lib/types/player.ts';
+
+/** Awards points to every player tied for the most meeples in a component. */
+export function awardFeaturePoints(
+    players: Player[],
+    component: FeatureComponent,
+    points: number,
+): Player[] {
+    const meepleById = new Map(
+        players.flatMap((player) =>
+            player.meeples.map(({ id, type }) => [id, { playerId: player.id, type }] as const),
+        ),
+    );
+    const meepleCountsByPlayer = new Map<string, number>();
+    const countedMeepleIds = new Set<string>();
+
+    for (const { tile, feature } of component.features) {
+        for (const { meepleId, featureId } of tile.meeples) {
+            if (featureId !== feature.id || countedMeepleIds.has(meepleId)) continue;
+
+            const meepleOwner = meepleById.get(meepleId);
+            if (!meepleOwner) throw new Error(`No player owns meeple ${meepleId}`);
+
+            countedMeepleIds.add(meepleId);
+            if (meepleOwner.type === 'builder' || meepleOwner.type === 'pig') continue;
+
+            meepleCountsByPlayer.set(
+                meepleOwner.playerId,
+                (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) + 1,
+            );
+        }
+    }
+
+    if (meepleCountsByPlayer.size === 0) return players;
+
+    const majorityCount = Math.max(...meepleCountsByPlayer.values());
+    const majorityPlayerIds = new Set(
+        [...meepleCountsByPlayer]
+            .filter(([, count]) => count === majorityCount)
+            .map(([playerId]) => playerId),
+    );
+
+    return players.map((player) =>
+        majorityPlayerIds.has(player.id) ? { ...player, score: player.score + points } : player,
+    );
+}
+
+/** Removes meeples from every tile feature in a completed component. */
+export function returnCompletedFeatureMeeples(
+    placedTiles: PlacedTile[],
+    component: FeatureComponent,
+): PlacedTile[] {
+    const featureIdsByTile = new Map<string, Set<string>>();
+
+    for (const { tile, feature } of component.features) {
+        const tileKey = `${tile.x},${tile.y}`;
+        const featureIds = featureIdsByTile.get(tileKey) ?? new Set<string>();
+        featureIds.add(feature.id);
+        featureIdsByTile.set(tileKey, featureIds);
+    }
+
+    return placedTiles.map((tile) => {
+        const completedFeatureIds = featureIdsByTile.get(`${tile.x},${tile.y}`);
+        if (!completedFeatureIds) return tile;
+
+        const meeples = tile.meeples.filter(({ featureId }) => !completedFeatureIds.has(featureId));
+        return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
+    });
+}

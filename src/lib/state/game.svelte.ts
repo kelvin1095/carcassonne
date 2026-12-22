@@ -17,13 +17,10 @@ import {
     scoreEndGame,
 } from '#lib/game/scoring.ts';
 import type { Player } from '#lib/types/player.ts';
-import type {
-    AvailableMeepleType,
-    Meeple,
-    MeeplePlacementOptions,
-    MeepleType,
-} from '#lib/types/meeple.ts';
-import { canPlaceMeepleOnFeature, getStartingMeepleTypes } from '#lib/game/expansionRules.ts';
+import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
+import { canPlaceMeepleOnFeature } from '#lib/game/expansionRules.ts';
+import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
+import { getMeeplePlacementOptions, resolveMeeplePlacement } from '#lib/game/meeplePlacement.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -118,26 +115,7 @@ export class GameState {
 
     /** Initializes numbered players and their starting sets of meeples. */
     initializePlayers(playerCount: number): void {
-        this.players = Array.from({ length: playerCount }, (_, index) => {
-            const playerId = `player_${index + 1}`;
-
-            const meeples: Meeple[] = getStartingMeepleTypes(this.selectedExpansions).map(
-                (type, i) => ({
-                    id: `${playerId}_meeple_${i + 1}`,
-                    playerId,
-                    type,
-                }),
-            );
-
-            return {
-                id: playerId,
-                name: `Player ${index + 1}`,
-                color: ['#F4C542', '#e05252', '#45a879', '#4385d1', '#343a40', '#e879a9'][index],
-                score: 0,
-                meeples,
-            };
-        });
-
+        this.players = initializePlayers(playerCount, this.selectedExpansions);
         this.currentPlayerIndex = 0;
     }
 
@@ -178,48 +156,20 @@ export class GameState {
     getMeeplePlacementOptions(featureId: string): MeeplePlacementOptions {
         const placement = this.getMeeplePlacementContext(featureId);
         if (!placement) return { primary: [], additional: [] };
-
-        const { availableMeeples, featureType } = placement;
-        const getAvailableTypes = (types: MeepleType[]): AvailableMeepleType[] =>
-            types.flatMap((type) => {
-                if (!this.canPlaceMeepleType(type, featureType)) return [];
-                const count = availableMeeples.filter((meeple) => meeple.type === type).length;
-                return count > 0 ? [{ type, count }] : [];
-            });
-        const primary = getAvailableTypes(['normal', 'big']);
-
-        return {
-            primary,
-            additional: primary.length > 0 ? getAvailableTypes(['builder', 'pig']) : [],
-        };
+        return getMeeplePlacementOptions(
+            placement.availableMeeples,
+            placement.featureType,
+            this.selectedExpansions,
+        );
     }
 
     /** Validates a requested meeple combination and resolves the meeples to place. */
     private getMeeplePlacement(featureId: string, meepleTypes: MeepleType[]) {
-        if (meepleTypes.length === 0 || new Set(meepleTypes).size !== meepleTypes.length) {
-            return null;
-        }
-
         const placement = this.getMeeplePlacementContext(featureId);
         if (!placement) return null;
-
         const options = this.getMeeplePlacementOptions(featureId);
-        const primaryTypes = new Set(options.primary.map(({ type }) => type));
-        const additionalTypes = new Set(options.additional.map(({ type }) => type));
-        const selectedPrimaryTypes = meepleTypes.filter((type) => primaryTypes.has(type));
-        if (
-            selectedPrimaryTypes.length !== 1 ||
-            meepleTypes.some((type) => !primaryTypes.has(type) && !additionalTypes.has(type))
-        ) {
-            return null;
-        }
-
-        const meeples = meepleTypes.map((type) =>
-            placement.availableMeeples.find((meeple) => meeple.type === type),
-        );
-        if (meeples.some((meeple) => !meeple)) return null;
-
-        return { meeples: meeples.filter((meeple): meeple is Meeple => meeple !== undefined) };
+        const meeples = resolveMeeplePlacement(meepleTypes, options, placement.availableMeeples);
+        return meeples ? { meeples } : null;
     }
 
     /** Builds placement context after checking turn, feature, occupancy, and player state. */
@@ -259,28 +209,6 @@ export class GameState {
         return { availableMeeples, featureType: component.type };
     }
 
-    /** Checks whether a meeple type is allowed for an expansion and feature type. */
-    private canPlaceMeepleType(type: MeepleType, featureType: FeatureType): boolean {
-        switch (type) {
-            case 'normal':
-                return true;
-            case 'big':
-                return this.selectedExpansions.includes('inns-and-cathedrals');
-            case 'builder':
-                return (
-                    this.selectedExpansions.includes('traders-and-builders') &&
-                    (featureType === 'city' || featureType === 'road')
-                );
-            case 'pig':
-                return (
-                    this.selectedExpansions.includes('traders-and-builders') &&
-                    featureType === 'field'
-                );
-            default:
-                return false;
-        }
-    }
-
     /** Ends the current turn without placing a meeple. */
     skipMeeple(): void {
         const pendingTile = this.pendingMeepleTile;
@@ -292,22 +220,7 @@ export class GameState {
 
     /** Counts available meeples by type for the supplied player. */
     getAvailableMeepleCounts(player: Player): { type: MeepleType; count: number }[] {
-        const placedMeepleIds = new Set(
-            this.placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
-        );
-
-        const counts = new Map<MeepleType, number>();
-        for (const { type } of player.meeples) {
-            counts.set(type, 0);
-        }
-
-        for (const { id, type } of player.meeples) {
-            if (!placedMeepleIds.has(id)) {
-                counts.set(type, (counts.get(type) ?? 0) + 1);
-            }
-        }
-
-        return [...counts].map(([type, count]) => ({ type, count }));
+        return getAvailableMeepleCounts(player, this.placedTiles);
     }
 
     /** Advances the next-tile rotation clockwise by 90 degrees. */
