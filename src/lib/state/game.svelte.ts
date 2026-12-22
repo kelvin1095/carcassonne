@@ -94,10 +94,12 @@ export class GameState {
         return true;
     }
 
+    /** Reports whether the selected expansion rules permit a base feature type. */
     canPlaceMeeple(featureType: FeatureType): boolean {
         return canPlaceMeepleOnFeature(this.selectedExpansions, featureType);
     }
 
+    /** Checks whether at least one meeple type can be placed on a pending feature. */
     canPlaceMeepleOnPendingTile(featureId: string): boolean {
         return this.getMeeplePlacementOptions(featureId).primary.length > 0;
     }
@@ -172,6 +174,7 @@ export class GameState {
         return true;
     }
 
+    /** Returns available primary and additional meeple choices for a feature. */
     getMeeplePlacementOptions(featureId: string): MeeplePlacementOptions {
         const placement = this.getMeeplePlacementContext(featureId);
         if (!placement) return { primary: [], additional: [] };
@@ -191,6 +194,7 @@ export class GameState {
         };
     }
 
+    /** Validates a requested meeple combination and resolves the meeples to place. */
     private getMeeplePlacement(featureId: string, meepleTypes: MeepleType[]) {
         if (meepleTypes.length === 0 || new Set(meepleTypes).size !== meepleTypes.length) {
             return null;
@@ -218,6 +222,7 @@ export class GameState {
         return { meeples: meeples.filter((meeple): meeple is Meeple => meeple !== undefined) };
     }
 
+    /** Builds placement context after checking turn, feature, occupancy, and player state. */
     private getMeeplePlacementContext(featureId: string) {
         const pendingTile = this.pendingMeepleTile;
         const currentPlayer = this.currentPlayer;
@@ -254,6 +259,7 @@ export class GameState {
         return { availableMeeples, featureType: component.type };
     }
 
+    /** Checks whether a meeple type is allowed for an expansion and feature type. */
     private canPlaceMeepleType(type: MeepleType, featureType: FeatureType): boolean {
         switch (type) {
             case 'normal':

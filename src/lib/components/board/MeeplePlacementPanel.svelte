@@ -21,6 +21,7 @@
     let primaryType = $state<MeepleType>('normal');
     let additionalTypes = $state<MeepleType[]>([]);
 
+    /** Selects a feature and initializes its available primary meeple choice. */
     function selectFeature(featureId: string) {
         const featureOptions = options.get(featureId);
         if (!featureOptions) return;
@@ -31,12 +32,14 @@
         additionalTypes = [];
     }
 
+    /** Toggles an additional special meeple for the selected feature. */
     function toggleAdditional(type: MeepleType) {
         additionalTypes = additionalTypes.includes(type)
             ? additionalTypes.filter((selectedType) => selectedType !== type)
             : [...additionalTypes, type];
     }
 
+    /** Attempts to place the selected primary and additional meeples. */
     function placeSelected() {
         if (!selectedFeatureId) return;
         if (onPlace(selectedFeatureId, [primaryType, ...additionalTypes])) {
@@ -45,6 +48,7 @@
         }
     }
 
+    /** Clears selection and skips meeple placement for the turn. */
     function skip() {
         selectedFeatureId = null;
         additionalTypes = [];

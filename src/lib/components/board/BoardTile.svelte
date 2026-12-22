@@ -38,6 +38,7 @@
         ),
     );
 
+    /** Resolves a meeple placement into its anchor and player appearance. */
     function getMeepleDisplay(
         placement: MeeplePlacement,
     ): { x: number; y: number; color: string; type: MeepleType } | null {
@@ -49,6 +50,7 @@
         return rotatedAnchor && meeple ? { ...rotatedAnchor, ...meeple } : null;
     }
 
+    /** Limits each special-feature tile to the special meeple markers it contains. */
     function getVisibleMeeples(): MeeplePlacement[] {
         const specialFeatureIds = new Set(
             placedTile.meeples
@@ -65,6 +67,7 @@
         });
     }
 
+    /** Builds the grid position and span for a rotated or composite tile. */
     function tileGridPosition() {
         const dimensions = getRotatedTileDimensions(placedTile.tile, placedTile.rotation);
         return `grid-column: ${placedTile.x - bounds.minX + 1} / span ${dimensions.width};
@@ -108,7 +111,6 @@
 <style>
     .tile-overlay {
         position: relative;
-        z-index: 1;
         min-width: 0;
         min-height: 0;
         pointer-events: none;
@@ -118,7 +120,7 @@
     }
     .meeple-marker {
         position: absolute;
-        z-index: 2;
+        z-index: 4;
         width: 66px;
         height: 66px;
         transform: translate(-50%, -50%);

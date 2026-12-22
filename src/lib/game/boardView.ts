@@ -11,6 +11,7 @@ export type TileBorderSegment = {
     preview: boolean;
 };
 
+/** Applies a feature anchor rotation to a tile's normalized anchor coordinates. */
 export function getRotatedAnchor(
     anchor: { x: number; y: number } | undefined,
     rotation: number,

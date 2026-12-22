@@ -12,6 +12,8 @@
 
 - Should the abbott meeple be implemented with the monastery only?
 
+- Should use scanned tiles instead?
+
 ### Inns & Cathedrals
 
 - Cathedrals causes finished cities tiles and coat of arms to be scored at 3 points (1 point at the end of game if unfinished).
@@ -53,9 +55,9 @@
 ### Messengers & Mayors
 
 - Mayor
-- Town hall tile can be placed anywhere.
 - Scarecrow
 - Messenger
+- Town hall tile can be placed anywhere.
 
 ### Jousts & Crests
 
@@ -65,8 +67,23 @@
 
 ### Siege & Defense
 
+- Siege Tile
+
 ### Castles & Bridges
+
+- Bridges
+- Castle
+- Barns
 
 ### Sheep & Shepherds
 
+- Shepherd
+- Sheep
+- Geese
+- Vineyard
+
 ### Circus & Artists
+
+- Acrobat Site
+- Circus Site
+- The Ringmistress

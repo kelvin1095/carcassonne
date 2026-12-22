@@ -118,6 +118,7 @@ export function getExpansionTileSetup(
     };
 }
 
+/** Checks whether a feature may receive a meeple under the selected expansion rules. */
 export function canPlaceMeepleOnFeature(
     selectedExpansions: readonly ExpansionId[],
     featureType: FeatureType,

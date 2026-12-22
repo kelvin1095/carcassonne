@@ -1,5 +1,6 @@
 <script lang="ts">
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
+    import PlayerCard from '#lib/components/game/PlayerCard.svelte';
     import GameBoard from '#lib/components/board/GameBoard.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import { getTileFeatures } from '#lib/game/placement.ts';
@@ -54,6 +55,7 @@
         game.skipMeeple();
     }
 
+    /** Selects a river-end design for the next tile choice. */
     function chooseRiverEnd(tileId: string) {
         game.chooseNextTileChoice(tileId);
     }
@@ -123,21 +125,8 @@
                             </button>
                         {/each}
                     </div>
-                    {#if game.nextTile}
-                        <div
-                            class="next-tile"
-                            role="group"
-                            class:dragging={game.dragPosition !== null}
-                            onpointerdown={startDragging}
-                        >
-                            <TileDisplay tile={game.nextTile} rotation={game.rotation} />
-                        </div>
-
-                        <button class="rotate-button" onclick={() => game.rotateTile()}>
-                            Rotate clockwise ↻
-                        </button>
-                    {/if}
-                {:else if game.nextTile}
+                {/if}
+                {#if game.turnPhase !== 'placing-meeple' && game.nextTile}
                     <div
                         class="next-tile"
                         role="group"
@@ -150,7 +139,7 @@
                     <button class="rotate-button" onclick={() => game.rotateTile()}>
                         Rotate clockwise ↻
                     </button>
-                {:else if game.deckReady}
+                {:else if game.deckReady && game.turnPhase !== 'placing-meeple' && !game.nextTileChoice}
                     <p>No more tiles!</p>
                 {/if}
                 {#if game.gameOver}
@@ -165,40 +154,11 @@
                 </header>
                 <ul>
                     {#each game.players as player, index}
-                        <li
-                            class:active={index === game.currentPlayerIndex}
-                            aria-current={index === game.currentPlayerIndex ? 'true' : undefined}
-                            style={`--player-color: ${player.color}`}
-                        >
-                            <div class="player-heading">
-                                <span class="player-name">{player.name}</span>
-                                <div class="player-heading-meta">
-                                    {#if index === game.currentPlayerIndex}
-                                        <span class="turn-label">
-                                            <span class="turn-dot"></span>
-                                            Playing
-                                        </span>
-                                    {/if}
-                                    <span class="player-score">
-                                        <span class="stat-value">{player.score}</span>
-                                        <span class="stat-label">points</span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="player-stats">
-                                <div class="player-stat meeple-stat">
-                                    <span class="stat-label">Meeples available</span>
-                                    <div class="meeple-counts">
-                                        {#each game.getAvailableMeepleCounts(player) as meepleCount}
-                                            <span class="meeple-count">
-                                                <strong>{meepleCount.count}</strong>
-                                                <span>{meepleCount.type}</span>
-                                            </span>
-                                        {/each}
-                                    </div>
-                                </div>
-                            </div>
-                        </li>
+                        <PlayerCard
+                            {player}
+                            active={index === game.currentPlayerIndex}
+                            meepleCounts={game.getAvailableMeepleCounts(player)}
+                        />
                     {/each}
                 </ul>
             </section>
@@ -335,14 +295,10 @@
 
     .meeple-error {
         margin: 0 0 10px;
-        color: #b6c8ba;
+        color: #ffb8a8;
         font-size: 0.82rem;
         line-height: 1.45;
         text-align: center;
-    }
-
-    .meeple-error {
-        color: #ffb8a8;
     }
 
     .next-tile {
@@ -449,141 +405,6 @@
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    .players-section li {
-        position: relative;
-        display: grid;
-        gap: 10px;
-        border: 1px solid #34483b;
-        border-left: 3px solid color-mix(in srgb, var(--player-color) 65%, #19261f);
-        border-radius: 9px;
-        background: #1d2b23;
-        padding: 11px 12px;
-    }
-
-    .players-section li.active {
-        border-color: #796841;
-        border-left-color: color-mix(in srgb, var(--player-color) 65%, #19261f);
-        background: #223128;
-    }
-
-    .player-heading {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .player-heading-meta {
-        display: flex;
-        flex: 0 0 auto;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .player-score {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 5px;
-    }
-
-    .player-name {
-        overflow: hidden;
-        color: #e4ecdf;
-        font-size: 0.9rem;
-        font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .player-stats {
-        border-top: 1px solid #34483b;
-        padding-top: 8px;
-    }
-
-    .player-stat {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-    }
-
-    .meeple-stat {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .meeple-counts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 8px;
-    }
-
-    .meeple-count {
-        display: inline-flex;
-        gap: 4px;
-        color: #b6c8ba;
-        font-size: 0.72rem;
-        text-transform: capitalize;
-    }
-
-    .meeple-count strong {
-        color: #f1e8d1;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .stat-value {
-        color: #f1e8d1;
-        font-size: 1rem;
-        font-variant-numeric: tabular-nums;
-        font-weight: 600;
-    }
-
-    .stat-label {
-        color: #9eafa2;
-        font-size: 0.7rem;
-    }
-
-    .turn-label {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        gap: 5px;
-        border-radius: 999px;
-        background: rgba(227, 189, 112, 0.1);
-        padding: 3px 7px;
-        color: #e3bd70;
-        font-size: 0.68rem;
-        font-weight: 600;
-    }
-
-    .turn-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: currentColor;
-        animation: turn-dot-pulse 3.2s ease-in-out infinite;
-    }
-
-    @keyframes turn-dot-pulse {
-        0%,
-        100% {
-            opacity: 0.55;
-            transform: scale(0.85);
-        }
-
-        50% {
-            opacity: 1;
-            transform: scale(1.15);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .turn-dot {
-            animation: none;
-        }
     }
 
     .drag-preview {

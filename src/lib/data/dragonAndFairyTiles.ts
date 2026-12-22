@@ -1136,7 +1136,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'city_2',
                 type: 'city',
-                edges: ['east-north', 'east-south'],
+                edges: ['west-north', 'west-south'],
                 anchor: {
                     x: 0.11015,
                     y: 0.49501,

@@ -1071,7 +1071,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'field_1',
                 type: 'field',
-                edges: ['south-east', 'west-south', 'west-north'],
+                edges: ['south-west', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.21015,
                     y: 0.48876,
@@ -1081,7 +1081,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'field_2',
                 type: 'field',
-                edges: ['south-west'],
+                edges: ['south-east'],
                 anchor: {
                     x: 0.64765,
                     y: 0.77939,

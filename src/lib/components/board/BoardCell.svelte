@@ -32,7 +32,7 @@
 
 <style>
     .cell {
-        background: rgb(233 233 233 / 20%);
+        background: rgb(233 233 233 / 15%);
         border: 1px solid #d0d0d0;
         box-sizing: border-box;
         overflow: hidden;
@@ -50,7 +50,7 @@
     }
 
     .preview.valid {
-        opacity: 0.7;
+        opacity: 0.75;
     }
 
     .preview.invalid {

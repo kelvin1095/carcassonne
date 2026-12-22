@@ -6,20 +6,10 @@
     import type { Player } from '#lib/types/player.ts';
     import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
     import type { PlacedTile, TileDefinition, TileFeature } from '#lib/types/tiles.ts';
-    import {
-        getBoardBounds,
-        getBoardCoordinates,
-        getBoardSize,
-        TILE_SIZE,
-        GRID_GAP,
-    } from '#lib/game/board.ts';
-    import { canPlaceTile } from '#lib/game/game.ts';
-    import {
-        getOccupiedTileCells,
-        getRotatedTileDimensions,
-        getRotatedTileOriginOffset,
-    } from '#lib/game/placement.ts';
+    import { getBoardBounds, getBoardSize, TILE_SIZE, GRID_GAP } from '#lib/game/board.ts';
+    import { getRotatedTileDimensions } from '#lib/game/placement.ts';
     import { getBoardViewCells, getTileBorderSegments } from '#lib/game/boardView.ts';
+    import { getTilePlacementPreview, isTilePreviewValid } from '#lib/game/tilePreview.ts';
 
     let {
         placedTiles,
@@ -49,7 +39,7 @@
 
     // Board viewport
     let boardViewport: HTMLDivElement;
-    let boardElement: HTMLDivElement;
+    let boardElement: HTMLDivElement | undefined;
 
     // Dragging state
     let isDragging = $state(false);
@@ -125,7 +115,7 @@
     function zoomAt(newZoom: number, pointerX: number, pointerY: number) {
         const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
 
-        if (nextZoom === zoom) return;
+        if (nextZoom === zoom || !boardViewport || !boardElement) return;
 
         const ratio = nextZoom / zoom;
         const viewportRect = boardViewport.getBoundingClientRect();
@@ -198,71 +188,23 @@
         zoomAt(1, boardViewport.clientWidth / 2, boardViewport.clientHeight / 2);
     }
 
-    // Find the board cell underneath the mouse
-    const previewPosition = $derived.by(() => {
-        if (!dragPosition || !boardElement) return null;
-        return getBoardCoordinates(
-            dragPosition.x,
-            dragPosition.y,
-            boardElement.getBoundingClientRect(),
-            zoom,
+    const previewPlacedTile = $derived(
+        getTilePlacementPreview(
+            dragPosition,
+            boardElement?.getBoundingClientRect() ?? null,
             bounds,
-        );
-    });
-
-    const previewOriginPosition = $derived.by(() => {
-        if (!previewPosition || !previewTile) return null;
-
-        const originOffset = getRotatedTileOriginOffset(previewTile, previewRotation);
-
-        return {
-            x: previewPosition.x - originOffset.x,
-            y: previewPosition.y - originOffset.y,
-        };
-    });
-
-    // Build the preview tile
-    const previewPlacedTile = $derived.by(() => {
-        if (!previewOriginPosition || !previewTile) return null;
-
-        const tileCells = getOccupiedTileCells({
-            tile: previewTile,
-            x: previewOriginPosition.x,
-            y: previewOriginPosition.y,
-            rotation: previewRotation,
-            meeples: [],
-        });
-        const touchesCandidateCell = tileCells.some(({ x, y }) =>
-            candidateCellKeys.has(`${x},${y}`),
-        );
-
-        if (!touchesCandidateCell) return null;
-
-        return {
-            tile: previewTile,
-            x: previewOriginPosition.x,
-            y: previewOriginPosition.y,
-            rotation: previewRotation,
-            meeples: [],
-        };
-    });
+            zoom,
+            previewTile,
+            previewRotation,
+            candidateCellKeys,
+        ),
+    );
 
     const tileBorderSegments = $derived(
         getTileBorderSegments(placedTiles, previewPlacedTile, bounds, zoom),
     );
 
-    const isValidPlacement = $derived.by(() => {
-        if (!previewPlacedTile) return false;
-        return canPlaceTile(
-            {
-                tile: previewPlacedTile.tile,
-                x: previewPlacedTile.x,
-                y: previewPlacedTile.y,
-                rotation: previewPlacedTile.rotation,
-            },
-            placedTiles,
-        );
-    });
+    const isValidPlacement = $derived(isTilePreviewValid(previewPlacedTile, placedTiles));
 
     /** Stops panning and places the valid preview tile on pointer release. */
     function handleBoardPointerUp() {
@@ -273,6 +215,7 @@
         onPlace(previewPlacedTile.x, previewPlacedTile.y);
     }
 
+    /** Calculates a preview tile's grid position and rendered dimensions. */
     function previewTilePosition(tile: PlacedTile) {
         const dimensions = getRotatedTileDimensions(tile.tile, tile.rotation);
         const pitch = TILE_SIZE + GRID_GAP;
@@ -467,7 +410,11 @@
     }
 
     .preview-overlay.valid {
-        opacity: 0.7;
+        opacity: 0.75;
+    }
+
+    .preview-overlay.invalid {
+        opacity: 0.25;
     }
 
     .board.dragging {

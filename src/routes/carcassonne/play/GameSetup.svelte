@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { ExpansionId, GameSetupOptions } from '#lib/types/game.ts';
     import { expansionOptions } from '#lib/data/gameSetup.ts';
+    import ExpansionOption from '#lib/components/game/ExpansionOption.svelte';
 
     type Props = {
         onStart: (options: GameSetupOptions) => void;
@@ -23,20 +24,26 @@
     let { onStart }: Props = $props();
     let playerCount = $state(2);
     let selectedExpansions = $state<ExpansionId[]>([]);
+
+    function toggleExpansion(expansionId: ExpansionId) {
+        selectedExpansions = selectedExpansions.includes(expansionId)
+            ? selectedExpansions.filter((id) => id !== expansionId)
+            : [...selectedExpansions, expansionId];
+    }
 </script>
 
 <section class="setup-screen" aria-labelledby="setup-title">
     <div class="setup-card">
         <div class="settings-columns">
             <div class="primary-settings">
-                <div class="setup-intro">
+                <header class="setup-intro">
                     <p class="eyebrow">A new kingdom awaits</p>
                     <h1 id="setup-title">Game setup</h1>
                     <p class="intro">
                         Gather your fellow builders, choose how many are playing, and let the
                         countryside take shape.
                     </p>
-                </div>
+                </header>
 
                 <fieldset>
                     <legend>How many players?</legend>
@@ -64,22 +71,11 @@
                         Base Game expansions <span>Optional - {baseExpansionCount} selected</span>
                     </legend>
                     {#each baseExpansionOptions as expansion}
-                        <label
-                            class="expansion-option"
-                            class:enabled={selectedExpansions.includes(expansion.id)}
-                        >
-                            <input
-                                type="checkbox"
-                                value={expansion.id}
-                                bind:group={selectedExpansions}
-                            />
-                            <span class="expansion-copy">
-                                <span class="expansion-name">{expansion.name}</span>
-                                <span class="expansion-description">
-                                    {expansion.description}
-                                </span>
-                            </span>
-                        </label>
+                        <ExpansionOption
+                            {expansion}
+                            selected={selectedExpansions.includes(expansion.id)}
+                            onToggle={toggleExpansion}
+                        />
                     {/each}
                 </fieldset>
             </div>
@@ -87,20 +83,11 @@
             <fieldset class="expansion-fieldset main-expansions">
                 <legend>Expansions <span>Optional - {majorExpansionCount} selected</span></legend>
                 {#each majorExpansionOptions as expansion}
-                    <label
-                        class="expansion-option"
-                        class:enabled={selectedExpansions.includes(expansion.id)}
-                    >
-                        <input
-                            type="checkbox"
-                            value={expansion.id}
-                            bind:group={selectedExpansions}
-                        />
-                        <span class="expansion-copy">
-                            <span class="expansion-name">{expansion.name}</span>
-                            <span class="expansion-description">{expansion.description}</span>
-                        </span>
-                    </label>
+                    <ExpansionOption
+                        {expansion}
+                        selected={selectedExpansions.includes(expansion.id)}
+                        onToggle={toggleExpansion}
+                    />
                 {/each}
                 <p class="expansion-note">
                     Your selections are saved with the game setup. Expansion tiles and rules are not
@@ -257,45 +244,6 @@
         color: #9eafa2;
         font-size: 0.75rem;
         font-weight: 500;
-    }
-
-    .expansion-option {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 9px 12px;
-        border: 1px solid #43594a;
-        border-radius: 10px;
-        background: #19271f;
-        cursor: pointer;
-    }
-
-    .expansion-option.enabled {
-        border-color: #e3bd70;
-        background: #2c3b2b;
-    }
-
-    .expansion-option input {
-        width: 18px;
-        height: 18px;
-        flex: 0 0 auto;
-        accent-color: #d9b469;
-    }
-
-    .expansion-copy {
-        display: grid;
-        gap: 4px;
-    }
-
-    .expansion-name {
-        color: #e4ecdf;
-        font-size: 0.92rem;
-        font-weight: 650;
-    }
-
-    .expansion-description {
-        color: #9eafa2;
-        font-size: 0.8rem;
     }
 
     .expansion-note {

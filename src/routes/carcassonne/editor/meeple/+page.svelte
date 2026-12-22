@@ -124,10 +124,12 @@
         }
     });
 
+    /** Checks whether an unknown value is a plain record. */
     function isRecord(value: unknown): value is Record<string, unknown> {
         return typeof value === 'object' && value !== null && !Array.isArray(value);
     }
 
+    /** Checks whether an unknown value is a normalized anchor point. */
     function isAnchorPoint(value: unknown): value is AnchorPoint {
         return (
             isRecord(value) &&
@@ -142,6 +144,7 @@
         );
     }
 
+    /** Checks whether an unknown value is a valid anchor map. */
     function isAnchorMap(value: unknown): value is AnchorMap {
         if (!isRecord(value)) return false;
 
@@ -151,6 +154,7 @@
         );
     }
 
+    /** Parses imported JSON and rejects unsupported anchor data. */
     function parseImport(value: unknown): AnchorMap {
         if (!isRecord(value)) {
             throw new Error('Expected a JSON object keyed by tile ID.');
@@ -187,10 +191,12 @@
         return imported;
     }
 
+    /** Formats a decimal coordinate for compact display. */
     function formatCoordinate(value: number): string {
         return Number(value.toFixed(4)).toString();
     }
 
+    /** Stores and persists the current anchor map. */
     function saveAnchors(nextAnchors: AnchorMap) {
         anchors = nextAnchors;
 
@@ -205,6 +211,7 @@
         }
     }
 
+    /** Selects a tile and resets its feature selection. */
     function selectTile(tileId: string) {
         selectedTileId = tileId;
         const tile = tiles.find(({ id }) => id === tileId);
@@ -212,6 +219,7 @@
         imageError = false;
     }
 
+    /** Places or moves an anchor at the pointer position on the selected tile. */
     function placeAnchor(event: MouseEvent) {
         if (!selectedTile || !selectedFeatureId || !tileImage) return;
 
@@ -232,6 +240,7 @@
         saveAnchors(nextAnchors);
     }
 
+    /** Removes the currently selected feature anchor. */
     function clearSelectedAnchor() {
         if (!selectedTile || !selectedFeatureId || !selectedAnchor) return;
 
@@ -249,6 +258,7 @@
         saveAnchors(nextAnchors);
     }
 
+    /** Copies text and reports the result through the local status message. */
     async function copyText(text: string, message: string) {
         try {
             await navigator.clipboard.writeText(text);
@@ -258,6 +268,7 @@
         }
     }
 
+    /** Imports an anchor JSON file or pasted JSON value. */
     async function importAnchors(event: Event) {
         const input = event.currentTarget as HTMLInputElement;
         const file = input.files?.[0];
@@ -292,6 +303,7 @@
         }
     }
 
+    /** Downloads the anchor map as a JSON file. */
     function downloadJson() {
         const blob = new Blob([exportJson], { type: 'application/json' });
         const url = URL.createObjectURL(blob);

@@ -78,10 +78,12 @@
         { value: 'centre', label: 'C', description: 'Centre', position: 'c' },
     ];
 
+    /** Checks whether a template uses a multi-cell composite definition. */
     function isCompositeTile(value: TileDefinition): value is CompositeTileDefinition {
         return value.segments !== undefined;
     }
 
+    /** Deep-clones a template so editor changes do not mutate the catalog object. */
     function cloneTemplate(index: number): TileDefinition {
         const template = templates[index];
         if (!template) throw new Error(`No tile exists at catalog position ${index}.`);
@@ -145,12 +147,14 @@
         return errors;
     });
 
+    /** Updates tile metadata fields without replacing unrelated template values. */
     function updateMetadata(
         patch: Partial<Pick<TileDefinition, 'id' | 'image' | 'category' | 'role' | 'effect'>>,
     ) {
         tile = { ...tile, ...patch };
     }
 
+    /** Replaces the selected tile with a cloned template and resets feature selection. */
     function loadTemplate(key: string) {
         const index = Number(key);
         if (!Number.isInteger(index) || !templates[index]) {
@@ -165,6 +169,7 @@
         statusIsError = false;
     }
 
+    /** Sets or clears an edge type on the selected segment. */
     function updateEdge(segmentIndex: number | null, direction: Direction, edge: EdgeType) {
         if (segmentIndex === null) {
             if (isCompositeTile(tile)) return;
@@ -183,6 +188,7 @@
         };
     }
 
+    /** Updates a feature while preserving its existing values and identifiers. */
     function updateFeature(
         segmentIndex: number | null,
         featureIndex: number,
@@ -237,6 +243,7 @@
         };
     }
 
+    /** Adds a new feature to a segment or to the tile's single-cell feature list. */
     function addFeature(segmentIndex: number | null) {
         const allFeatures = isCompositeTile(tile)
             ? tile.segments.flatMap(({ features }) => features)
@@ -270,6 +277,7 @@
         statusMessage = '';
     }
 
+    /** Removes a feature and updates all dependent feature references. */
     function removeFeature(segmentIndex: number | null, featureIndex: number) {
         if (segmentIndex === null) {
             if (isCompositeTile(tile)) return;
@@ -294,6 +302,7 @@
         };
     }
 
+    /** Toggles a feature connection between two adjacent feature segments. */
     function toggleConnection(
         segmentIndex: number | null,
         featureIndex: number,
@@ -307,6 +316,7 @@
         updateFeature(segmentIndex, featureIndex, { edges });
     }
 
+    /** Copies the exported tile catalog to the clipboard. */
     async function copyJson() {
         try {
             await navigator.clipboard.writeText(exportJson);
@@ -321,6 +331,7 @@
         }
     }
 
+    /** Downloads the exported tile catalog as a JSON file. */
     function downloadJson() {
         const blob = new Blob([exportJson], { type: 'application/json' });
         const url = URL.createObjectURL(blob);

@@ -4,10 +4,12 @@ import type { FeatureAttributeType, PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
 
+/** Counts distinct board tiles occupied by a feature component. */
 function getDistinctTileCount(component: FeatureComponent): number {
-    return new Set(component.features.map(({ x, y }) => `${x},${y}`)).size;
+    return new Set(component.features.map(({ tile }) => tile)).size;
 }
 
+/** Checks whether any feature in a component has the requested attribute. */
 function hasFeatureAttribute(
     component: FeatureComponent,
     attributeType: FeatureAttributeType,
@@ -17,13 +19,17 @@ function hasFeatureAttribute(
     );
 }
 
+/** Adds tile and coat-of-arms values to a city's base point count. */
 function getCityTileAndCoatOfArmsCount(component: FeatureComponent): number {
     const coatOfArmsCount = component.features.reduce(
         (count, { feature }) =>
             count +
-            (feature.attributes
-                ?.filter((attribute) => attribute.type === 'coatOfArms')
-                .reduce((sum, attribute) => sum + (attribute.quantity ?? 1), 0) ?? 0),
+            (feature.attributes?.reduce(
+                (sum, attribute) =>
+                    sum +
+                    (attribute.type === 'coatOfArms' ? (attribute.quantity ?? 1) : 0),
+                0,
+            ) ?? 0),
         0,
     );
 
@@ -85,6 +91,7 @@ export function calculateIncompleteFeatureScore(
     }
 }
 
+/** Groups city components by their tile and city feature identifiers. */
 function getCityComponentsByTile(
     components: FeatureComponent[],
 ): Map<PlacedTile, Map<string, FeatureComponent>> {
@@ -103,6 +110,7 @@ function getCityComponentsByTile(
     return cityComponentsByTile;
 }
 
+/** Finds completed cities adjacent to a field component. */
 function getCompletedCitiesTouchingField(
     cityComponentsByTile: Map<PlacedTile, Map<string, FeatureComponent>>,
     fieldComponent: FeatureComponent,

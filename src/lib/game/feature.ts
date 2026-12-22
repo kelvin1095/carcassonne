@@ -26,6 +26,7 @@ export function getPlacedFeatureKey(
 }
 
 /** Resolves a feature connection to the neighboring cell and opposite connection. */
+/** Returns the tile and feature at the opposite side of a boundary connection. */
 function getBoundaryNeighbour(
     connection: FeatureConnection,
 ): { x: number; y: number; opposite: FeatureConnection } | null {
@@ -59,6 +60,7 @@ function getBoundaryNeighbour(
     }
 }
 
+/** Extracts rotated feature segments and their board coordinates from a placed tile. */
 function getPlacedFeatures(tile: PlacedTile): PlacedFeature[] {
     return getRotatedTileSegments(tile.tile, tile.rotation).flatMap((segment) =>
         segment.features.map((feature) => {

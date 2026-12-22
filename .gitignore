@@ -24,7 +24,6 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
 # Other
-.other
 static/
 .vscode/
 .github/

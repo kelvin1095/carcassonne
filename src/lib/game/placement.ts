@@ -15,17 +15,20 @@ export interface RotatedTileSegment extends TileSegment {
 
 const directions: Direction[] = ['north', 'east', 'south', 'west'];
 
+/** Reads a tile's dimensions, using one cell for tiles without composite segments. */
 function getTileDimensions(tile: TileDefinition): { width: number; height: number } {
     if (tile.segments !== undefined) return { width: tile.width, height: tile.height };
     return { width: 1, height: 1 };
 }
 
+/** Gets every unrotated composite segment or creates the single segment for a simple tile. */
 function getTileSegments(tile: TileDefinition): TileSegment[] {
     if (tile.segments !== undefined) return tile.segments;
 
     return [{ x: 0, y: 0, edges: tile.edges, features: tile.features }];
 }
 
+/** Normalizes a rotation angle into a whole number of clockwise quarter-turns. */
 function getRotationTurns(rotation: number): number {
     const normalized = (((rotation / 90) % 4) + 4) % 4;
     return Math.trunc(normalized);
@@ -48,6 +51,7 @@ export function getRotatedTileOriginOffset(
     return { x, y };
 }
 
+/** Rotates edge directions clockwise once. */
 function rotateEdges(edges: Record<Direction, EdgeType>): Record<Direction, EdgeType> {
     return {
         north: edges.west,

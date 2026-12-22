@@ -87,6 +87,7 @@ export interface TileChoiceDefinition {
 
 export type TileDeckEntry = TileDefinition | TileChoiceDefinition;
 
+/** Checks whether a deck entry represents a choice instead of a fixed tile. */
 export function isTileChoiceDefinition(entry: TileDeckEntry): entry is TileChoiceDefinition {
     return 'kind' in entry && entry.kind === 'choice';
 }
