@@ -4,9 +4,19 @@
 
 - **Finish layered board rendering:** `GameBoard.svelte` already renders tile images separately and computes a tile-border overlay, but `.tile-border-layer` is hidden with `display: none`. Finish and enable the background → tile images → boundary frames rendering, ensuring borders align at different zoom levels and correctly cover shared tile edges; verify preview borders and placement behavior as well.
 
-- Better player settings screen, input name select colour
+- Better player settings screen: input name select colour
 
-- Redesign skip meeple placement button
+- Redesign tile placement and meeple placement box.
+    - Have a large box hover on the bottom side which give the options to do things.
+
+- Redesign player score section
+    - With the tile control freed up, give larger scoring information.
+
+- Add turn order?
+    1. Place tile
+    2. Place meeple
+    3. Score features
+    - How will interrupts work? e.g. dragon/tower/joust/siege etc
 
 ## Expansion
 

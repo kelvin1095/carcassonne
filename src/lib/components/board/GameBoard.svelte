@@ -4,7 +4,6 @@
     import BoardTile from './BoardTile.svelte';
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import type { Player } from '#lib/types/player.ts';
-    import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
     import type { PlacedTile, TileDefinition, TileFeature } from '#lib/types/tiles.ts';
     import { getBoardBounds, getBoardSize, TILE_SIZE, GRID_GAP } from '#lib/game/board.ts';
     import { getRotatedTileDimensions } from '#lib/game/placement.ts';
@@ -16,25 +15,23 @@
         players,
         meeplePlacementTile = null,
         meeplePlacementFeatures = [],
-        meeplePlacementOptions = new Map(),
+        selectedMeepleFeatureId = null,
         dragPosition = null,
         previewTile,
         previewRotation = 0,
         onPlace,
-        onPlaceMeeple,
-        onSkipMeeple,
+        onSelectMeepleFeature,
     }: {
         placedTiles: PlacedTile[];
         players: Player[];
         meeplePlacementTile?: PlacedTile | null;
         meeplePlacementFeatures?: TileFeature[];
-        meeplePlacementOptions?: Map<string, MeeplePlacementOptions>;
+        selectedMeepleFeatureId?: string | null;
         dragPosition?: { x: number; y: number } | null;
         previewTile: TileDefinition | null;
         previewRotation?: number;
         onPlace: (x: number, y: number) => void;
-        onPlaceMeeple: (featureId: string, meepleTypes: MeepleType[]) => boolean;
-        onSkipMeeple: () => void;
+        onSelectMeepleFeature: (featureId: string) => void;
     } = $props();
 
     // Board viewport
@@ -283,9 +280,8 @@
                         placementActive={meeplePlacementTile?.x === placedTile.x &&
                             meeplePlacementTile?.y === placedTile.y}
                         placementFeatures={meeplePlacementFeatures}
-                        placementOptions={meeplePlacementOptions}
-                        {onPlaceMeeple}
-                        {onSkipMeeple}
+                        selectedFeatureId={selectedMeepleFeatureId}
+                        onSelectFeature={onSelectMeepleFeature}
                     />
                 {/each}
                 {#if previewPlacedTile}

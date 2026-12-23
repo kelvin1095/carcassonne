@@ -1,11 +1,10 @@
 <script lang="ts">
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
-    import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
     import { getRotatedAnchor } from '#lib/game/boardView.ts';
     import { getTileFeatures, getRotatedTileDimensions } from '#lib/game/placement.ts';
     import { TILE_SIZE, GRID_GAP, type BoardBounds } from '#lib/game/board.ts';
     import type { Player } from '#lib/types/player.ts';
-    import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
+    import type { MeepleType } from '#lib/types/meeple.ts';
     import type { MeeplePlacement, PlacedTile, TileFeature } from '#lib/types/tiles.ts';
 
     let {
@@ -14,18 +13,16 @@
         players,
         placementActive = false,
         placementFeatures = [],
-        placementOptions = new Map(),
-        onPlaceMeeple,
-        onSkipMeeple,
+        selectedFeatureId = null,
+        onSelectFeature,
     }: {
         placedTile: PlacedTile;
         bounds: BoardBounds;
         players: Player[];
         placementActive?: boolean;
         placementFeatures?: TileFeature[];
-        placementOptions?: Map<string, MeeplePlacementOptions>;
-        onPlaceMeeple: (featureId: string, meepleTypes: MeepleType[]) => boolean;
-        onSkipMeeple: () => void;
+        selectedFeatureId?: string | null;
+        onSelectFeature: (featureId: string) => void;
     } = $props();
 
     const meepleDisplayById = $derived(
@@ -98,13 +95,22 @@
         {/if}
     {/each}
     {#if placementActive}
-        <MeeplePlacementPanel
-            features={placementFeatures}
-            options={placementOptions}
-            rotation={placedTile.rotation}
-            onPlace={onPlaceMeeple}
-            onSkip={onSkipMeeple}
-        />
+        {#each placementFeatures as feature (feature.id)}
+            {@const anchor = getRotatedAnchor(feature.anchor, placedTile.rotation)}
+            {#if anchor}
+                <button
+                    type="button"
+                    class="meeple-placement-point"
+                    class:selected={selectedFeatureId === feature.id}
+                    aria-label={`Choose ${feature.type} for meeple placement`}
+                    title={`Place on ${feature.type}`}
+                    aria-pressed={selectedFeatureId === feature.id}
+                    style={`left: ${anchor.x * 100}%; top: ${anchor.y * 100}%;`}
+                    onpointerdown={(event) => event.stopPropagation()}
+                    onclick={() => onSelectFeature(feature.id)}
+                ></button>
+            {/if}
+        {/each}
     {/if}
 </div>
 
@@ -131,5 +137,64 @@
     .meeple-marker.meeple-big {
         width: 88px;
         height: 88px;
+    }
+    .meeple-placement-point {
+        position: absolute;
+        z-index: 3;
+        display: grid;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        place-items: center;
+        transform: translate(-50%, -50%);
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        pointer-events: auto;
+    }
+    .meeple-placement-point::before {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid #222;
+        box-shadow:
+            0 0 5px 2px rgb(255 255 255 / 80%),
+            0 0 12px 4px rgb(255 255 255 / 45%);
+        content: '';
+        animation: meeple-point-pulse 1.6s ease-in-out infinite;
+    }
+    .meeple-placement-point.selected::before {
+        background: #e3bd70;
+        box-shadow: 0 0 7px 3px rgb(227 189 112 / 90%);
+    }
+    .meeple-placement-point:hover::before,
+    .meeple-placement-point:focus-visible::before {
+        animation-duration: 0.9s;
+    }
+    .meeple-placement-point:focus-visible {
+        outline: 2px solid #e3bd70;
+        outline-offset: 4px;
+    }
+    @keyframes meeple-point-pulse {
+        0%,
+        100% {
+            transform: scale(0.85);
+            box-shadow:
+                0 0 4px 2px rgb(255 255 255 / 65%),
+                0 0 9px 3px rgb(255 255 255 / 35%);
+        }
+        50% {
+            transform: scale(1.2);
+            box-shadow:
+                0 0 7px 3px rgb(255 255 255 / 95%),
+                0 0 16px 7px rgb(255 255 255 / 65%);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .meeple-placement-point::before {
+            animation: none;
+        }
     }
 </style>

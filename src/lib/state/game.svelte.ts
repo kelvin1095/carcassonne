@@ -223,9 +223,9 @@ export class GameState {
         return getAvailableMeepleCounts(player, this.placedTiles);
     }
 
-    /** Advances the next-tile rotation clockwise by 90 degrees. */
-    rotateTile(): void {
-        this.rotation = (this.rotation + 90) % 360;
+    /** Rotates the next tile by 90 degrees. */
+    rotateTile(direction: 'clockwise' | 'anticlockwise' = 'clockwise'): void {
+        this.rotation = (this.rotation + (direction === 'clockwise' ? 90 : 270)) % 360;
     }
 
     /** Begins a tile drag when the primary pointer button is used. */

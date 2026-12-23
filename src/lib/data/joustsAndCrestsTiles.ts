@@ -17,8 +17,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.3994791507720947,
-                    y: 0.30960285663604736,
+                    x: 0.39947,
+                    y: 0.3096,
                 },
             },
             {
@@ -26,8 +26,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north'],
                 anchor: {
-                    x: 0.9463541507720947,
-                    y: 0.2517903566360474,
+                    x: 0.94635,
+                    y: 0.25179,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -36,8 +36,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-south'],
                 anchor: {
-                    x: 0.9557291507720947,
-                    y: 0.6455403566360474,
+                    x: 0.95572,
+                    y: 0.64554,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -46,8 +46,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east'],
                 anchor: {
-                    x: 0.6822916507720947,
-                    y: 0.8783528566360473,
+                    x: 0.68229,
+                    y: 0.87835,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -56,8 +56,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west'],
                 anchor: {
-                    x: 0.27916665077209474,
-                    y: 0.8799153566360474,
+                    x: 0.27916,
+                    y: 0.87991,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -66,8 +66,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'east'],
                 anchor: {
-                    x: 0.9526041507720947,
-                    y: 0.48772785663604734,
+                    x: 0.9526,
+                    y: 0.48772,
                 },
             },
             {
@@ -75,8 +75,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'south'],
                 anchor: {
-                    x: 0.4838541507720947,
-                    y: 0.8846028566360473,
+                    x: 0.48385,
+                    y: 0.8846,
                 },
             },
         ],
@@ -97,8 +97,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.4697916507720947,
-                    y: 0.18147783279418944,
+                    x: 0.46979,
+                    y: 0.18147,
                 },
             },
             {
@@ -106,8 +106,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-north', 'west-south', 'south-west', 'south-east', 'east-south'],
                 anchor: {
-                    x: 0.32291665077209475,
-                    y: 0.6971028327941895,
+                    x: 0.32291,
+                    y: 0.6971,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -116,8 +116,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north'],
                 anchor: {
-                    x: 0.8947916507720948,
-                    y: 0.2892903327941895,
+                    x: 0.89479,
+                    y: 0.28929,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -126,8 +126,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'east'],
                 anchor: {
-                    x: 0.8010416507720948,
-                    y: 0.5002278327941895,
+                    x: 0.80104,
+                    y: 0.50022,
                 },
             },
         ],
@@ -148,8 +148,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.5041666507720948,
-                    y: 0.10491533279418945,
+                    x: 0.50416,
+                    y: 0.10491,
                 },
             },
             {
@@ -157,8 +157,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north', 'east-south', 'south-east', 'south-west', 'west-south'],
                 anchor: {
-                    x: 0.5791666507720947,
-                    y: 0.7721028327941895,
+                    x: 0.57916,
+                    y: 0.7721,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -167,8 +167,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-north'],
                 anchor: {
-                    x: 0.14635415077209474,
-                    y: 0.29241533279418946,
+                    x: 0.14635,
+                    y: 0.29241,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -177,8 +177,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'west'],
                 anchor: {
-                    x: 0.24479165077209472,
-                    y: 0.4924153327941895,
+                    x: 0.24479,
+                    y: 0.49241,
                 },
             },
         ],
@@ -199,8 +199,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.4416666507720947,
-                    y: 0.15335283279418946,
+                    x: 0.44166,
+                    y: 0.15335,
                 },
             },
             {
@@ -208,8 +208,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north'],
                 anchor: {
-                    x: 0.8260416507720947,
-                    y: 0.29397783279418943,
+                    x: 0.82604,
+                    y: 0.29397,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -218,8 +218,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-south', 'south-east', 'west-north'],
                 anchor: {
-                    x: 0.6541666507720947,
-                    y: 0.7346028327941895,
+                    x: 0.65416,
+                    y: 0.7346,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -228,8 +228,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-south', 'south-west'],
                 anchor: {
-                    x: 0.16979165077209474,
-                    y: 0.8517903327941895,
+                    x: 0.16979,
+                    y: 0.85179,
                 },
                 adjacentCityIds: [],
             },
@@ -238,8 +238,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'east'],
                 anchor: {
-                    x: 0.7338541507720947,
-                    y: 0.48929033279418943,
+                    x: 0.73385,
+                    y: 0.48929,
                 },
             },
             {
@@ -247,8 +247,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['west', 'south'],
                 anchor: {
-                    x: 0.2932291507720947,
-                    y: 0.6611653327941894,
+                    x: 0.29322,
+                    y: 0.66116,
                 },
             },
         ],
@@ -269,8 +269,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.44791665077209475,
-                    y: 0.12991533279418946,
+                    x: 0.44791,
+                    y: 0.12991,
                 },
             },
             {
@@ -278,8 +278,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-north'],
                 anchor: {
-                    x: 0.14479165077209472,
-                    y: 0.30647783279418944,
+                    x: 0.14479,
+                    y: 0.30647,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -288,8 +288,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-south', 'south-west', 'east-north'],
                 anchor: {
-                    x: 0.6104166507720947,
-                    y: 0.47835283279418944,
+                    x: 0.61041,
+                    y: 0.47835,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -298,8 +298,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east', 'east-south'],
                 anchor: {
-                    x: 0.8541666507720947,
-                    y: 0.8424153327941895,
+                    x: 0.85416,
+                    y: 0.84241,
                 },
                 adjacentCityIds: [],
             },
@@ -308,8 +308,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'west'],
                 anchor: {
-                    x: 0.2651041507720947,
-                    y: 0.5127278327941894,
+                    x: 0.2651,
+                    y: 0.51272,
                 },
             },
             {
@@ -317,8 +317,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['south', 'east'],
                 anchor: {
-                    x: 0.5854166507720947,
-                    y: 0.8377278327941895,
+                    x: 0.58541,
+                    y: 0.83772,
                 },
             },
         ],
@@ -339,8 +339,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.5072916507720947,
-                    y: 0.11429033279418946,
+                    x: 0.50729,
+                    y: 0.11429,
                 },
             },
             {
@@ -355,8 +355,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                     'east-north',
                 ],
                 anchor: {
-                    x: 0.7354166507720947,
-                    y: 0.44241533279418943,
+                    x: 0.73541,
+                    y: 0.44241,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -365,8 +365,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'monastery',
                 edges: [],
                 anchor: {
-                    x: 0.3166666507720947,
-                    y: 0.6174153327941895,
+                    x: 0.31666,
+                    y: 0.61741,
                 },
             },
         ],
@@ -387,8 +387,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.2572916507720947,
-                    y: 0.29085283279418944,
+                    x: 0.25729,
+                    y: 0.29085,
                 },
             },
             {
@@ -396,8 +396,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north'],
                 anchor: {
-                    x: 0.9010416507720947,
-                    y: 0.35335283279418944,
+                    x: 0.90104,
+                    y: 0.35335,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -406,8 +406,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
-                    x: 0.7916666507720947,
-                    y: 0.7799153327941895,
+                    x: 0.79166,
+                    y: 0.77991,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -416,8 +416,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west'],
                 anchor: {
-                    x: 0.2510416507720947,
-                    y: 0.8939778327941894,
+                    x: 0.25104,
+                    y: 0.89397,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -426,8 +426,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'east'],
                 anchor: {
-                    x: 0.7979166507720947,
-                    y: 0.49710283279418943,
+                    x: 0.79791,
+                    y: 0.4971,
                 },
             },
             {
@@ -435,8 +435,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'south'],
                 anchor: {
-                    x: 0.5244791507720947,
-                    y: 0.8502278327941895,
+                    x: 0.52447,
+                    y: 0.85022,
                 },
             },
         ],
@@ -457,8 +457,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.4932291507720947,
-                    y: 0.11897783279418946,
+                    x: 0.49322,
+                    y: 0.11897,
                 },
             },
             {
@@ -466,8 +466,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north'],
                 anchor: {
-                    x: 0.8432291507720947,
-                    y: 0.33460283279418945,
+                    x: 0.84322,
+                    y: 0.3346,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -476,8 +476,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
-                    x: 0.8088541507720948,
-                    y: 0.7986653327941895,
+                    x: 0.80885,
+                    y: 0.79866,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -486,8 +486,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west', 'west-south'],
                 anchor: {
-                    x: 0.19947915077209472,
-                    y: 0.8221028327941895,
+                    x: 0.19947,
+                    y: 0.8221,
                 },
                 adjacentCityIds: [],
             },
@@ -496,8 +496,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-north'],
                 anchor: {
-                    x: 0.15104165077209472,
-                    y: 0.3283528327941895,
+                    x: 0.15104,
+                    y: 0.32835,
                 },
                 adjacentCityIds: [],
             },
@@ -506,8 +506,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['west', 'south', 'east'],
                 anchor: {
-                    x: 0.3791666507720947,
-                    y: 0.6439778327941894,
+                    x: 0.37916,
+                    y: 0.64397,
                 },
             },
         ],
@@ -528,8 +528,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.21041665077209473,
-                    y: 0.3830403327941895,
+                    x: 0.21041,
+                    y: 0.38304,
                 },
             },
             {
@@ -537,8 +537,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north'],
                 anchor: {
-                    x: 0.8682291507720947,
-                    y: 0.3127278327941895,
+                    x: 0.86822,
+                    y: 0.31272,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -547,8 +547,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west', 'south-east', 'east-south'],
                 anchor: {
-                    x: 0.6604166507720948,
-                    y: 0.7752278327941895,
+                    x: 0.66041,
+                    y: 0.77522,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -557,8 +557,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'east'],
                 anchor: {
-                    x: 0.8026041507720947,
-                    y: 0.49866533279418945,
+                    x: 0.8026,
+                    y: 0.49866,
                 },
             },
         ],
@@ -579,8 +579,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.3744791507720947,
-                    y: 0.37991533279418943,
+                    x: 0.37447,
+                    y: 0.37991,
                 },
             },
             {
@@ -588,8 +588,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north', 'east-south', 'south-east', 'south-west'],
                 anchor: {
-                    x: 0.7135416507720947,
-                    y: 0.8127278327941895,
+                    x: 0.71354,
+                    y: 0.81272,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -611,8 +611,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.36979165077209475,
-                    y: 0.33460283279418945,
+                    x: 0.36979,
+                    y: 0.3346,
                 },
             },
             {
@@ -620,8 +620,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north', 'east-south', 'south-east', 'south-west'],
                 anchor: {
-                    x: 0.6557291507720947,
-                    y: 0.8221028327941895,
+                    x: 0.65572,
+                    y: 0.8221,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -643,8 +643,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-east', 'north-west'],
                 anchor: {
-                    x: 0.25572915077209474,
-                    y: 0.36272783279418946,
+                    x: 0.25572,
+                    y: 0.36272,
                 },
             },
             {
@@ -652,8 +652,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north', 'south-west'],
                 anchor: {
-                    x: 0.31041665077209474,
-                    y: 0.8689778327941895,
+                    x: 0.31041,
+                    y: 0.86897,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -662,8 +662,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
-                    x: 0.8197916507720947,
-                    y: 0.8283528327941895,
+                    x: 0.81979,
+                    y: 0.82835,
                 },
                 adjacentCityIds: [],
             },
@@ -672,8 +672,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['south', 'east'],
                 anchor: {
-                    x: 0.8182291507720947,
-                    y: 0.6502278327941895,
+                    x: 0.81822,
+                    y: 0.65022,
                 },
             },
         ],
@@ -684,8 +684,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
         category: 'prize',
         edges: {
             north: 'city',
-            east: 'road',
-            south: 'field',
+            east: 'field',
+            south: 'road',
             west: 'city',
         },
         features: [
@@ -694,8 +694,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.21979165077209473,
-                    y: 0.36272783279418946,
+                    x: 0.21979,
+                    y: 0.36272,
                 },
             },
             {
@@ -703,8 +703,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north', 'east-south', 'south-east'],
                 anchor: {
-                    x: 0.7838541507720947,
-                    y: 0.6846028327941894,
+                    x: 0.78385,
+                    y: 0.6846,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -713,8 +713,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west'],
                 anchor: {
-                    x: 0.31041665077209474,
-                    y: 0.8830403327941895,
+                    x: 0.31041,
+                    y: 0.88304,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -723,8 +723,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'south'],
                 anchor: {
-                    x: 0.5338541507720947,
-                    y: 0.7877278327941895,
+                    x: 0.53385,
+                    y: 0.78772,
                 },
             },
         ],
@@ -745,8 +745,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'south-west', 'north-east', 'south-east'],
                 anchor: {
-                    x: 0.4260416507720947,
-                    y: 0.08772783279418946,
+                    x: 0.42604,
+                    y: 0.08772,
                 },
             },
             {
@@ -754,8 +754,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-north', 'east-north', 'west-south', 'east-south'],
                 anchor: {
-                    x: 0.23697915077209472,
-                    y: 0.4377278327941895,
+                    x: 0.23697,
+                    y: 0.43772,
                 },
             },
             {
@@ -763,8 +763,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: [],
                 anchor: {
-                    x: 0.32604165077209474,
-                    y: 0.21897783279418945,
+                    x: 0.32604,
+                    y: 0.21897,
                 },
                 adjacentCityIds: ['city_1', 'city_2'],
             },
@@ -773,8 +773,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: [],
                 anchor: {
-                    x: 0.42760415077209474,
-                    y: 0.7096028327941895,
+                    x: 0.4276,
+                    y: 0.7096,
                 },
                 adjacentCityIds: ['city_1', 'city_2'],
             },
@@ -803,8 +803,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                     'east-south',
                 ],
                 anchor: {
-                    x: 0.4447916507720947,
-                    y: 0.31429033279418944,
+                    x: 0.44479,
+                    y: 0.31429,
                 },
             },
             {
@@ -812,8 +812,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east'],
                 anchor: {
-                    x: 0.6916666507720948,
-                    y: 0.8689778327941895,
+                    x: 0.69166,
+                    y: 0.86897,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -822,8 +822,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west'],
                 anchor: {
-                    x: 0.3213541507720947,
-                    y: 0.8689778327941895,
+                    x: 0.32135,
+                    y: 0.86897,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -832,8 +832,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'south'],
                 anchor: {
-                    x: 0.5151041507720947,
-                    y: 0.8627278327941894,
+                    x: 0.5151,
+                    y: 0.86272,
                 },
             },
         ],
@@ -854,8 +854,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
-                    x: 0.5276041507720948,
-                    y: 0.35647783279418943,
+                    x: 0.5276,
+                    y: 0.35647,
                 },
             },
             {
@@ -863,8 +863,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east'],
                 anchor: {
-                    x: 0.6963541507720947,
-                    y: 0.8846028327941895,
+                    x: 0.69635,
+                    y: 0.8846,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -873,8 +873,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west'],
                 anchor: {
-                    x: 0.3401041507720947,
-                    y: 0.8971028327941895,
+                    x: 0.3401,
+                    y: 0.8971,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -883,8 +883,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-south', 'west-north'],
                 anchor: {
-                    x: 0.054166650772094725,
-                    y: 0.40960283279418946,
+                    x: 0.05416,
+                    y: 0.4096,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -893,8 +893,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'north'],
                 anchor: {
-                    x: 0.5010416507720947,
-                    y: 0.8533528327941895,
+                    x: 0.50104,
+                    y: 0.85335,
                 },
             },
         ],
@@ -915,8 +915,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
-                    x: 0.40416665077209474,
-                    y: 0.36272783279418946,
+                    x: 0.40416,
+                    y: 0.36272,
                 },
             },
             {
@@ -924,8 +924,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-north', 'east-south'],
                 anchor: {
-                    x: 0.9432291507720947,
-                    y: 0.40022783279418944,
+                    x: 0.94322,
+                    y: 0.40022,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -934,8 +934,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east'],
                 anchor: {
-                    x: 0.7088541507720947,
-                    y: 0.8846028327941895,
+                    x: 0.70885,
+                    y: 0.8846,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -944,8 +944,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west'],
                 anchor: {
-                    x: 0.27916665077209474,
-                    y: 0.8627278327941894,
+                    x: 0.27916,
+                    y: 0.86272,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -954,8 +954,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'south'],
                 anchor: {
-                    x: 0.48697915077209475,
-                    y: 0.8752278327941895,
+                    x: 0.48697,
+                    y: 0.87522,
                 },
             },
         ],
@@ -976,8 +976,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
-                    x: 0.48697915077209475,
-                    y: 0.05335283279418945,
+                    x: 0.48697,
+                    y: 0.05335,
                 },
             },
             {
@@ -985,8 +985,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-north', 'west-south', 'east-north', 'east-south'],
                 anchor: {
-                    x: 0.17291665077209473,
-                    y: 0.5439778327941894,
+                    x: 0.17291,
+                    y: 0.54397,
                 },
             },
             {
@@ -994,8 +994,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west', 'south-east'],
                 anchor: {
-                    x: 0.41666665077209475,
-                    y: 0.9314778327941895,
+                    x: 0.41666,
+                    y: 0.93147,
                 },
                 adjacentCityIds: ['city_2'],
             },
@@ -1004,8 +1004,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: [],
                 anchor: {
-                    x: 0.49791665077209474,
-                    y: 0.23772783279418946,
+                    x: 0.49791,
+                    y: 0.23772,
                 },
                 adjacentCityIds: ['city_1', 'city_2'],
             },
@@ -1034,8 +1034,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                     'east-north',
                 ],
                 anchor: {
-                    x: 0.42447915077209475,
-                    y: 0.3205403327941895,
+                    x: 0.42447,
+                    y: 0.32054,
                 },
             },
             {
@@ -1043,8 +1043,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east', 'south-west'],
                 anchor: {
-                    x: 0.4604166507720947,
-                    y: 0.8346028327941895,
+                    x: 0.46041,
+                    y: 0.8346,
                 },
                 adjacentCityIds: ['city_1'],
             },
@@ -1066,8 +1066,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
-                    x: 0.5901041507720948,
-                    y: 0.22366533279418946,
+                    x: 0.5901,
+                    y: 0.22366,
                 },
             },
             {
@@ -1075,8 +1075,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'city',
                 edges: ['west-north', 'west-south', 'south-west', 'south-east'],
                 anchor: {
-                    x: 0.20104165077209474,
-                    y: 0.8096028327941894,
+                    x: 0.20104,
+                    y: 0.8096,
                 },
             },
             {
@@ -1084,8 +1084,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: [],
                 anchor: {
-                    x: 0.49010415077209474,
-                    y: 0.6033528327941895,
+                    x: 0.4901,
+                    y: 0.60335,
                 },
                 adjacentCityIds: ['city_1', 'city_2'],
             },
@@ -1107,8 +1107,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['west-north', 'north-west', 'north-east', 'east-north'],
                 anchor: {
-                    x: 0.17447915077209472,
-                    y: 0.19293618202209473,
+                    x: 0.17447,
+                    y: 0.19293,
                 },
                 adjacentCityIds: [],
             },
@@ -1117,8 +1117,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
-                    x: 0.7776041507720948,
-                    y: 0.8741861820220947,
+                    x: 0.7776,
+                    y: 0.87418,
                 },
                 adjacentCityIds: [],
             },
@@ -1127,8 +1127,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-west', 'west-south'],
                 anchor: {
-                    x: 0.11354165077209473,
-                    y: 0.8460611820220947,
+                    x: 0.11354,
+                    y: 0.84606,
                 },
                 adjacentCityIds: [],
             },
@@ -1137,8 +1137,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'north'],
                 anchor: {
-                    x: 0.48229165077209474,
-                    y: 0.06793618202209473,
+                    x: 0.48229,
+                    y: 0.06793,
                 },
             },
             {
@@ -1146,8 +1146,8 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['centre', 'south'],
                 anchor: {
-                    x: 0.31510415077209475,
-                    y: 0.7835611820220947,
+                    x: 0.3151,
+                    y: 0.78356,
                 },
             },
         ],
