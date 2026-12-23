@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import type { FeatureComponent } from './feature.ts';
+import {
+    calculateCompletedFeatureScore,
+    calculateIncompleteFeatureScore,
+} from './featureScoring.ts';
+import { awardFeaturePoints, returnCompletedFeatureMeeples } from './majorityScoring.ts';
+import type { Player } from '#lib/types/player.ts';
+import type { PlacedTile, TileFeature } from '#lib/types/tiles.ts';
+
+function placedTile(id: string, x: number, features: TileFeature[] = []): PlacedTile {
+    return {
+        tile: {
+            id,
+            image: '',
+            category: 'regular',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features,
+        },
+        x,
+        y: 0,
+        rotation: 0,
+        meeples: [],
+    };
+}
+
+function component(
+    type: FeatureComponent['type'],
+    tiles: { tile: PlacedTile; feature: TileFeature }[],
+): FeatureComponent {
+    return {
+        type,
+        complete: false,
+        features: tiles.map(({ tile, feature }) => ({
+            tile,
+            feature,
+            key: `${tile.x},${tile.y}:${feature.id}`,
+            x: tile.x,
+            y: tile.y,
+        })),
+    };
+}
+
+describe('feature scoring', () => {
+    it('scores distinct city tiles once and adds every coat of arms', () => {
+        const firstTile = placedTile('first', 0);
+        const firstFeature: TileFeature = {
+            id: 'city',
+            type: 'city',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+            attributes: [{ type: 'coatOfArms', quantity: 2 }],
+        };
+        const secondTile = placedTile('second', 1);
+        const splitFeature: TileFeature = {
+            id: 'city',
+            type: 'city',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const city = component('city', [
+            { tile: firstTile, feature: firstFeature },
+            { tile: firstTile, feature: { ...firstFeature, id: 'city-second-segment' } },
+            { tile: secondTile, feature: splitFeature },
+        ]);
+
+        expect(calculateCompletedFeatureScore(city)).toBe(12);
+        expect(calculateIncompleteFeatureScore([firstTile, secondTile], city)).toBe(6);
+    });
+
+    it('applies cathedral and inn multipliers to completed features', () => {
+        const tile = placedTile('special', 0);
+        const city = component('city', [
+            {
+                tile,
+                feature: {
+                    id: 'city',
+                    type: 'city',
+                    edges: ['centre'],
+                    anchor: { x: 0.5, y: 0.5 },
+                    attributes: [{ type: 'cathedral' }],
+                },
+            },
+        ]);
+        const road = component('road', [
+            {
+                tile,
+                feature: {
+                    id: 'road',
+                    type: 'road',
+                    edges: ['centre'],
+                    anchor: { x: 0.5, y: 0.5 },
+                    attributes: [{ type: 'inn' }],
+                },
+            },
+        ]);
+
+        expect(calculateCompletedFeatureScore(city)).toBe(3);
+        expect(calculateCompletedFeatureScore(road)).toBe(2);
+    });
+
+    it('awards tied majorities while ignoring builder and pig meeples', () => {
+        const feature: TileFeature = {
+            id: 'road',
+            type: 'road',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const firstTile = placedTile('first', 0, [feature]);
+        const secondTile = placedTile('second', 1, [feature]);
+        firstTile.meeples = [{ meepleId: 'normal-1', featureId: 'road' }];
+        secondTile.meeples = [
+            { meepleId: 'normal-2', featureId: 'road' },
+            { meepleId: 'builder-1', featureId: 'road' },
+        ];
+        const players: Player[] = [
+            {
+                id: 'one',
+                name: 'One',
+                color: '',
+                score: 1,
+                meeples: [{ id: 'normal-1', playerId: 'one', type: 'normal' }],
+            },
+            {
+                id: 'two',
+                name: 'Two',
+                color: '',
+                score: 2,
+                meeples: [
+                    { id: 'normal-2', playerId: 'two', type: 'normal' },
+                    { id: 'builder-1', playerId: 'two', type: 'builder' },
+                ],
+            },
+        ];
+
+        const scored = awardFeaturePoints(
+            players,
+            component('road', [
+                { tile: firstTile, feature },
+                { tile: secondTile, feature },
+            ]),
+            5,
+        );
+
+        expect(scored.map(({ score }) => score)).toEqual([6, 7]);
+    });
+
+    it('returns meeples only from completed feature IDs', () => {
+        const feature: TileFeature = {
+            id: 'city',
+            type: 'city',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const tile = placedTile('mixed', 0, [feature]);
+        tile.meeples = [
+            { meepleId: 'city-meeple', featureId: 'city' },
+            { meepleId: 'field-meeple', featureId: 'field' },
+        ];
+
+        const result = returnCompletedFeatureMeeples(
+            [tile],
+            component('city', [{ tile, feature }]),
+        );
+
+        expect(result[0]?.meeples).toEqual([{ meepleId: 'field-meeple', featureId: 'field' }]);
+        expect(tile.meeples).toHaveLength(2);
+    });
+});

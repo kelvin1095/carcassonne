@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import {
+    getAllFeatureComponents,
+    getCompletedFeaturesForTile,
+    getFeatureComponent,
+} from './feature.ts';
+import type { EdgeType, PlacedTile, SingleTileDefinition, TileFeature } from '#lib/types/tiles.ts';
+
+const fieldEdges: Record<'north' | 'east' | 'south' | 'west', EdgeType> = {
+    north: 'field',
+    east: 'field',
+    south: 'field',
+    west: 'field',
+};
+
+function roadTile(id: string, edges: ('east' | 'west')[], x: number, y: number): PlacedTile {
+    const tile: SingleTileDefinition = {
+        id,
+        image: '',
+        category: 'regular',
+        edges: {
+            ...fieldEdges,
+            ...Object.fromEntries(edges.map((edge) => [edge, 'road'])),
+        },
+        features: [
+            {
+                id: 'road',
+                type: 'road',
+                edges,
+                anchor: { x: 0.5, y: 0.5 },
+            },
+        ],
+    };
+
+    return { tile, x, y, rotation: 0, meeples: [] };
+}
+
+describe('feature components', () => {
+    it('connects a closed road across tiles and marks it complete', () => {
+        const first = roadTile('first', ['east'], 0, 0);
+        const second = roadTile('second', ['west'], 1, 0);
+
+        const component = getFeatureComponent([first, second], 0, 0, 'road');
+
+        expect(component?.complete).toBe(true);
+        expect(component?.features).toHaveLength(2);
+    });
+
+    it('returns one component for a road connected across multiple tiles', () => {
+        const first = roadTile('first', ['east'], 0, 0);
+        const second = roadTile('second', ['west'], 1, 0);
+
+        const components = getAllFeatureComponents([first, second]);
+
+        expect(components).toHaveLength(1);
+        expect(components[0]?.features).toHaveLength(2);
+    });
+
+    it('finds completed components involving the newly placed tile', () => {
+        const first = roadTile('first', ['east'], 0, 0);
+        const second = roadTile('second', ['west'], 1, 0);
+
+        const completed = getCompletedFeaturesForTile([first, second], second);
+
+        expect(completed).toHaveLength(1);
+        expect(completed[0]?.complete).toBe(true);
+    });
+
+    it('marks a road with an unmatched boundary as incomplete', () => {
+        const tile = roadTile('open-road', ['east', 'west'], 0, 0);
+
+        const component = getFeatureComponent([tile], 0, 0, 'road');
+
+        expect(component?.complete).toBe(false);
+    });
+
+    it('completes a monastery only when all eight neighboring cells are occupied', () => {
+        const monasteryFeature: TileFeature = {
+            id: 'monastery',
+            type: 'monastery',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const center: PlacedTile = {
+            tile: {
+                id: 'monastery',
+                image: '',
+                category: 'regular',
+                edges: fieldEdges,
+                features: [monasteryFeature],
+            },
+            x: 0,
+            y: 0,
+            rotation: 0,
+            meeples: [],
+        };
+        const neighbors: PlacedTile[] = [];
+        for (let x = -1; x <= 1; x++) {
+            for (let y = -1; y <= 1; y++) {
+                if (x === 0 && y === 0) continue;
+                neighbors.push({
+                    tile: {
+                        id: `neighbor-${x}-${y}`,
+                        image: '',
+                        category: 'regular',
+                        edges: fieldEdges,
+                        features: [],
+                    },
+                    x,
+                    y,
+                    rotation: 0,
+                    meeples: [],
+                });
+            }
+        }
+
+        expect(getFeatureComponent([center, ...neighbors], 0, 0, 'monastery')?.complete).toBe(true);
+        expect(
+            getFeatureComponent([center, ...neighbors.slice(1)], 0, 0, 'monastery')?.complete,
+        ).toBe(false);
+    });
+});
