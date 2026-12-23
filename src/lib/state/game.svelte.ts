@@ -84,7 +84,11 @@ export class GameState {
     /** Returns the pending tile choice when the Dragon & Fairy river end is next. */
     get nextTileChoice(): TileChoiceDefinition | null {
         const entry = this.tileDeck[0];
-        return entry && isTileChoiceDefinition(entry) ? entry : null;
+        return entry &&
+            isTileChoiceDefinition(entry) &&
+            this.selectedNextTileChoice?.choiceId !== entry.id
+            ? entry
+            : null;
     }
 
     /** Selects a variant for the pending river-end piece. */
@@ -295,7 +299,7 @@ export class GameState {
 
     /** Rotates the next tile by 90 degrees. */
     rotateTile(direction: 'clockwise' | 'anticlockwise' = 'clockwise'): void {
-        this.rotation = (this.rotation + (direction === 'clockwise' ? 90 : 270)) % 360;
+        this.rotation = this.rotation + (direction === 'clockwise' ? 90 : -90);
     }
 
     /** Places the next tile, advances the deck, and begins meeple placement. */

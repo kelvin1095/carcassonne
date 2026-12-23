@@ -21,20 +21,16 @@
     style={`--player-color: ${player.color}`}
 >
     <div class="player-heading">
-        {#if active}
-            <span class="turn-label">
-                <span class="turn-dot"></span>
-                {player.name}'s turn
-            </span>
-        {:else}
+        <div class="player-identity">
+            <span class="player-swatch" aria-hidden="true"></span>
             <span class="player-name">{player.name}</span>
-        {/if}
-        <span class="player-score">
-            <span class="stat-value">{player.score}</span>
-            <span class="stat-label">points</span>
-        </span>
+            {#if active}
+                <span class="active-label"><span class="turn-dot"></span>Active</span>
+            {/if}
+        </div>
+        <span class="player-score"><strong>{player.score}</strong> pts</span>
     </div>
-    <div class="meeple-counts">
+    <div class="meeple-counts" aria-label="Available pieces">
         {#each meepleCounts as meepleCount}
             <span
                 class="meeple-count"
@@ -73,18 +69,19 @@
     li {
         position: relative;
         display: grid;
-        gap: 10px;
+        gap: 7px;
         border: 1px solid #34483b;
-        border-left: 4px solid color-mix(in srgb, var(--player-color) 65%, #19261f);
+        border-left: 4px solid color-mix(in srgb, var(--player-color) 58%, #19261f);
         border-radius: 9px;
         background: #1d2b23;
-        padding: 11px 12px;
+        padding: 9px 10px;
     }
 
     li.active {
         border-color: #796841;
-        border-left-color: color-mix(in srgb, var(--player-color) 65%, #19261f);
-        background: #223128;
+        border-left: 5px solid var(--player-color);
+        background: #26382d;
+        box-shadow: inset 0 0 0 1px rgb(227 189 112 / 8%);
     }
 
     .player-heading {
@@ -92,7 +89,24 @@
         min-width: 0;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 7px;
+    }
+
+    .player-identity {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .player-swatch {
+        width: 13px;
+        height: 13px;
+        flex: 0 0 auto;
+        border: 2px solid rgb(255 255 255 / 25%);
+        border-radius: 50%;
+        background: var(--player-color);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color) 14%, transparent);
     }
 
     .player-name {
@@ -108,31 +122,27 @@
         display: inline-flex;
         flex: 0 0 auto;
         align-items: baseline;
-        gap: 5px;
-    }
-
-    .stat-value {
-        color: #f1e8d1;
-        font-size: 1rem;
-        font-variant-numeric: tabular-nums;
-        font-weight: 600;
-    }
-
-    .stat-label {
+        gap: 4px;
         color: #9eafa2;
-        font-size: 0.7rem;
+        font-size: 0.72rem;
+        font-variant-numeric: tabular-nums;
     }
 
-    .turn-label {
+    .player-score strong {
+        color: #f1e8d1;
+        font-size: 1.08rem;
+    }
+
+    .active-label {
         display: inline-flex;
         flex: 0 0 auto;
         align-items: center;
         gap: 5px;
         border-radius: 999px;
         background: rgb(227 189 112 / 10%);
-        padding: 3px 7px;
+        padding: 2px 6px;
         color: #e3bd70;
-        font-size: 0.9rem;
+        font-size: 0.65rem;
         font-weight: 600;
     }
 
@@ -145,25 +155,30 @@
     }
 
     .meeple-counts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 8px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+        gap: 4px;
         border-top: 1px solid #34483b;
-        padding-top: 8px;
+        padding-top: 6px;
     }
 
     .goods-counts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 10px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
         color: #9eafa2;
         font-size: 0.72rem;
     }
 
     .goods-count {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 4px;
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        border: 1px solid #34483b;
+        border-radius: 6px;
+        background: #19261f;
+        padding: 3px 2px;
+        font-size: 0.66rem;
     }
 
     .goods-count strong {
@@ -173,8 +188,14 @@
 
     .meeple-count {
         display: inline-flex;
+        min-height: 26px;
         align-items: center;
+        justify-content: center;
         gap: 4px;
+        border: 1px solid #34483b;
+        border-radius: 6px;
+        background: #19261f;
+        padding: 3px 4px;
         color: #b6c8ba;
         font-size: 0.72rem;
     }
@@ -185,16 +206,16 @@
     }
 
     .meeple-icon {
-        width: 15px;
-        height: 18px;
+        width: 14px;
+        height: 16px;
         background-color: var(--player-color);
         mask: var(--meeple-mask) center / contain no-repeat;
         -webkit-mask: var(--meeple-mask) center / contain no-repeat;
     }
 
     .meeple-icon.meeple-big {
-        width: 18px;
-        height: 22px;
+        width: 16px;
+        height: 19px;
     }
 
     @keyframes turn-dot-pulse {

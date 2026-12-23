@@ -37,4 +37,29 @@ describe('placeTile', () => {
             placed: false,
         });
     });
+
+    it.each([
+        [-90, 270],
+        [360, 0],
+        [450, 90],
+    ])('normalizes a %s degree rotation to %s degrees', (rotation, expected) => {
+        const existing = createPlacedTile(createTile('existing'));
+        const candidate = createTile('candidate');
+
+        const result = placeTile({ tile: candidate, x: 1, y: 0, rotation }, [existing]);
+
+        expect(result.placedTile?.rotation).toBe(expected);
+    });
+
+    it.each([45, Number.NaN, Number.POSITIVE_INFINITY])(
+        'rejects an invalid %s degree rotation',
+        (rotation) => {
+            const existing = createPlacedTile(createTile('existing'));
+            const candidate = createTile('candidate');
+
+            expect(placeTile({ tile: candidate, x: 1, y: 0, rotation }, [existing])).toEqual({
+                placed: false,
+            });
+        },
+    );
 });

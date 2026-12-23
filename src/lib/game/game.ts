@@ -34,12 +34,17 @@ export function canPlaceTile(request: PlacementRequest, placedTiles: PlacedTile[
         return false;
     }
 
+    if (!Number.isFinite(request.rotation) || request.rotation % 90 !== 0) {
+        return false;
+    }
+
     return riverTileConnects(request.tile, request.x, request.y, request.rotation, placedTiles);
 }
 
 /** Validates a placement request and builds the tile record to add to the board. */
 export function placeTile(request: PlacementRequest, placedTiles: PlacedTile[]): PlacementResult {
     if (!canPlaceTile(request, placedTiles)) return { placed: false };
+    const rotation = ((request.rotation % 360) + 360) % 360;
 
     return {
         placed: true,
@@ -47,7 +52,7 @@ export function placeTile(request: PlacementRequest, placedTiles: PlacedTile[]):
             tile: request.tile,
             x: request.x,
             y: request.y,
-            rotation: request.rotation,
+            rotation: rotation,
             meeples: [],
         },
     };

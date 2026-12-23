@@ -62,15 +62,32 @@ Goods (chicken, wheat, and cloth) scoring rules are implemented.
 
 ### Towers & Thieves
 
+- Tower floor tokens
+    - Max of 20 floor tokens
 - Tower foundation
+    - When a tile with a tower foundation is placed, place a tower floor token.
+    - 1 tower foundation on river, 5 'tower tiles' that come into play with thief symbol.
+    - If a tile is placed in 'tower range', you may place a meeple on the tower.
 - Thief symbol
+    - Place a tower floor on all unoccupied towers (Max height of 5).
+    - If there is at least 1 meeple on any watch tower, score the number on the thief symbol in points
+        - One for every meeple on watch tower.
+        - Then return meeple to player.
+    - If there are no meeple on tower, place the tile next to the scoreboard and draw and place a tower tile instead.
 
 ### Messengers & Mayors
 
 - Mayor
+    - Only can be placed in city instead of a meeple. Can be placed in occupied cities. Has strength of 0 (in case of ties).
+    - When tile with mayor is surrounded by tiles, you can replace an opponents standard meeple with your own.
 - Scarecrow
+    - Only can be placed on field instead of a meeple. Can be placed on occupied fields.
+    - When tile with scarecrow is surrounded by tiles, can swap scarecrow with farmer or lay down to be treated as farmer.
 - Messenger
+    - Only can be placed on road instead of a meeple. After scoring a road, move the messenger to a connected road/city or return to player.
 - Town hall tile can be placed anywhere.
+    - Can be placed instead of drawing a regular tile. Can be placed anywhere, treat all edges as boundary.
+    - Remove mayors without activating their ability
 
 ### Jousts & Crests
 

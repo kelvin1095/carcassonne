@@ -108,11 +108,11 @@ function goodsCityTiles(): [SingleTileDefinition, SingleTileDefinition] {
 }
 
 describe('tile rotation', () => {
-    it('rotates in both directions and wraps around', () => {
+    it('rotates continuously in both directions', () => {
         const game = new GameState([], baseGameTiles[0]);
 
         game.rotateTile('anticlockwise');
-        expect(game.rotation).toBe(270);
+        expect(game.rotation).toBe(-90);
 
         game.rotateTile();
         expect(game.rotation).toBe(0);
@@ -362,6 +362,7 @@ describe('game turns', () => {
         expect(game.nextTile).toBeNull();
         expect(game.chooseNextTileChoice('missing')).toBe(false);
         expect(game.chooseNextTileChoice(firstChoice.id)).toBe(true);
+        expect(game.nextTileChoice).toBeNull();
         expect(game.nextTile).toBe(firstChoice);
         expect(game.placeNextTile(1, 0).placed).toBe(true);
     });
