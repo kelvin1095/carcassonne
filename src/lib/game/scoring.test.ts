@@ -217,4 +217,85 @@ describe('feature scoring', () => {
         expect(result[0]?.meeples).toEqual([{ meepleId: 'field-meeple', featureId: 'field' }]);
         expect(tile.meeples).toHaveLength(2);
     });
+
+    it('returns no completed or incomplete score for unsupported feature types', () => {
+        const tile = placedTile('field', 0);
+        const field = component('field', [
+            {
+                tile,
+                feature: {
+                    id: 'field',
+                    type: 'field',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                    adjacentCityIds: [],
+                },
+            },
+        ]);
+
+        expect(calculateCompletedFeatureScore(field)).toBeNull();
+        expect(calculateIncompleteFeatureScore([tile], field)).toBeNull();
+    });
+
+    it('scores an unfinished monastery for itself and each occupied surrounding cell', () => {
+        const monasteryTile = placedTile('monastery', 0);
+        const neighbors = [
+            { x: -1, y: 0 },
+            { x: 0, y: 1 },
+            { x: 1, y: 1 },
+        ].map(({ x, y }, index) => ({ ...placedTile(`neighbor-${index}`, x), y }));
+        const monastery = component('monastery', [
+            {
+                tile: monasteryTile,
+                feature: {
+                    id: 'monastery',
+                    type: 'monastery',
+                    edges: ['centre'],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            },
+        ]);
+
+        expect(calculateIncompleteFeatureScore([monasteryTile, ...neighbors], monastery)).toBe(4);
+        expect(calculateCompletedFeatureScore({ ...monastery, complete: true })).toBe(9);
+    });
+
+    it('leaves scores unchanged when a feature has no eligible meeple', () => {
+        const feature: TileFeature = {
+            id: 'road',
+            type: 'road',
+            edges: [],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const tile = placedTile('road', 0, [feature]);
+        tile.meeples = [{ meepleId: 'builder', featureId: 'road' }];
+        const players: Player[] = [
+            {
+                id: 'owner',
+                name: 'Owner',
+                color: '',
+                score: 4,
+                meeples: [{ id: 'builder', playerId: 'owner', type: 'builder' }],
+            },
+        ];
+
+        expect(awardFeaturePoints(players, component('road', [{ tile, feature }]), 10)).toBe(
+            players,
+        );
+    });
+
+    it('rejects a placed meeple with no player owner', () => {
+        const feature: TileFeature = {
+            id: 'road',
+            type: 'road',
+            edges: [],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const tile = placedTile('road', 0, [feature]);
+        tile.meeples = [{ meepleId: 'missing', featureId: 'road' }];
+
+        expect(() => awardFeaturePoints([], component('road', [{ tile, feature }]), 1)).toThrow(
+            'No player owns meeple missing',
+        );
+    });
 });

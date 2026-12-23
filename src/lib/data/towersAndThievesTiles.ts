@@ -972,21 +972,21 @@ export const towersAndThievesTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
-                type: 'city',
-                edges: ['east-north', 'east-south', 'south-east', 'south-west'],
+                edges: ['north-east', 'north-west', 'west-north', 'west-south'],
                 anchor: {
                     x: 0.23984,
                     y: 0.25595,
                 },
+                type: 'city',
             },
             {
                 id: 'field_1',
-                type: 'field',
-                edges: ['west-south', 'west-north', 'north-east', 'north-west'],
+                edges: ['east-north', 'east-south', 'south-east', 'south-west'],
                 anchor: {
                     x: 0.60234,
                     y: 0.81689,
                 },
+                type: 'field',
                 adjacentCityIds: ['city_1'],
             },
         ],

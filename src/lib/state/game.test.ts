@@ -90,6 +90,82 @@ describe('tile rotation', () => {
 });
 
 describe('game turns', () => {
+    it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {
+        const startTile = baseGameTiles[0]!;
+        const nextTile = baseGameTiles[1]!;
+        const game = new GameState([startTile, nextTile], startTile);
+
+        expect(game.currentPlayer).toBeNull();
+        expect(game.nextTile).toBeNull();
+
+        game.initializeDeck();
+
+        expect(game.deckReady).toBe(true);
+        expect(game.tileDeck).toEqual([nextTile]);
+        expect(game.nextTile).toBe(nextTile);
+    });
+
+    it('only selects a replacement tile in scoring-lab mode before meeple play', () => {
+        const startTile = baseGameTiles[0]!;
+        const replacement = baseGameTiles[2]!;
+        const normalGame = new GameState([], startTile);
+        const labGame = new GameState([], startTile, [], [], undefined, true);
+        labGame.rotation = 270;
+        labGame.startDragging(0, 10, 20);
+
+        expect(normalGame.selectNextTile(replacement)).toBe(false);
+        expect(labGame.selectNextTile(replacement)).toBe(true);
+        expect(labGame.tileDeck).toEqual([replacement]);
+        expect(labGame.rotation).toBe(0);
+        expect(labGame.dragPosition).toBeNull();
+
+        labGame.turnPhase = 'placing-meeple';
+        expect(labGame.selectNextTile(baseGameTiles[1]!)).toBe(false);
+    });
+
+    it('tracks dragging only for the primary pointer button', () => {
+        const game = new GameState([], baseGameTiles[0]!);
+
+        game.startDragging(2, 10, 20);
+        game.moveDragging(30, 40);
+        expect(game.dragPosition).toBeNull();
+
+        game.startDragging(0, 10, 20);
+        game.moveDragging(30, 40);
+        expect(game.dragPosition).toEqual({ x: 30, y: 40 });
+
+        game.stopDragging();
+        expect(game.dragPosition).toBeNull();
+    });
+
+    it('finishes turns in player order and wraps to the first player', () => {
+        const game = new GameState([], baseGameTiles[0]!);
+        game.initializePlayers(2);
+
+        expect(game.currentPlayer?.id).toBe('player_1');
+        game.finishTurn();
+        expect(game.currentPlayer?.id).toBe('player_2');
+        game.finishTurn();
+        expect(game.currentPlayer?.id).toBe('player_1');
+    });
+
+    it('rejects meeple placement on a connected feature occupied by another tile', () => {
+        const startTile = roadTile('start', ['east']);
+        const game = new GameState([], startTile);
+        game.initializePlayers(2);
+        const occupiedMeeple = game.players[0]!.meeples[0]!;
+        game.placedTiles[0]!.meeples = [{ meepleId: occupiedMeeple.id, featureId: 'road' }];
+        game.currentPlayerIndex = 1;
+        game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
+        game.placeNextTile(1, 0);
+
+        expect(game.getMeeplePlacementOptions('road')).toEqual({
+            primary: [],
+            additional: [],
+        });
+        expect(game.placeMeeple('road', ['normal'])).toBe(false);
+    });
+
     it('places the next tile, advances the deck, and moves to meeple placement', () => {
         const startTile = baseGameTiles[0]!;
         const nextTile = baseGameTiles[1]!;

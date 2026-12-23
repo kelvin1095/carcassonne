@@ -37,6 +37,13 @@ function roadTile(id: string, edges: ('east' | 'west')[], x: number, y: number):
 }
 
 describe('feature components', () => {
+    it('returns null when the requested tile or feature is absent', () => {
+        const tile = roadTile('road', ['east'], 0, 0);
+
+        expect(getFeatureComponent([tile], 5, 5, 'road')).toBeNull();
+        expect(getFeatureComponent([tile], 0, 0, 'missing')).toBeNull();
+    });
+
     it('connects a closed road across tiles and marks it complete', () => {
         const first = roadTile('first', ['east'], 0, 0);
         const second = roadTile('second', ['west'], 1, 0);
@@ -130,5 +137,47 @@ describe('feature components', () => {
         expect(
             getFeatureComponent([center, ...neighbors.slice(1)], 0, 0, 'monastery')?.complete,
         ).toBe(false);
+    });
+
+    it('treats a diagonally adjacent tile as part of monastery completion without requiring contact', () => {
+        const monasteryFeature: TileFeature = {
+            id: 'monastery',
+            type: 'monastery',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const monastery: PlacedTile = {
+            tile: {
+                id: 'monastery',
+                image: '',
+                category: 'regular',
+                edges: fieldEdges,
+                features: [monasteryFeature],
+            },
+            x: 0,
+            y: 0,
+            rotation: 0,
+            meeples: [],
+        };
+        const diagonal: PlacedTile = {
+            tile: {
+                id: 'diagonal',
+                image: '',
+                category: 'regular',
+                edges: fieldEdges,
+                features: [],
+            },
+            x: 1,
+            y: 1,
+            rotation: 0,
+            meeples: [],
+        };
+
+        expect(getFeatureComponentsForTile([monastery, diagonal], diagonal)).toContainEqual(
+            expect.objectContaining({ type: 'monastery', complete: false }),
+        );
+        expect(getFeatureComponentsForTile([monastery, diagonal], { ...diagonal, x: 2 })).toEqual(
+            [],
+        );
     });
 });

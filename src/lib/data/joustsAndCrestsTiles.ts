@@ -891,7 +891,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['centre', 'south'],
                 anchor: {
                     x: 0.50104,
                     y: 0.85335,

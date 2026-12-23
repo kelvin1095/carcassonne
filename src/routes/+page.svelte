@@ -1,220 +1,286 @@
 <svelte:head>
-    <title>Carcassonne — Build your kingdom</title>
+    <title>Kelvin — Code, maths & puzzles</title>
     <meta
         name="description"
-        content="Play Carcassonne online, build a kingdom tile by tile, or explore the tile editor."
+        content="Kelvin's personal website — interactive puzzles, mathematical experiments, and thoughtful software."
+    />
+    <link
+        rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2a24'/%3E%3Cpath d='M17 15h8v15l15-15h10L33 32l18 17H40L25 35v14h-8z' fill='%23f4a261'/%3E%3C/svg%3E"
     />
 </svelte:head>
 
-<main>
-    <nav aria-label="Primary navigation">
-        <a class="brand" href="/" aria-label="Carcassonne home">
-            <span class="brand-mark" aria-hidden="true">
-                <img src="/baseGame/Base_Game_C3_Tile_A.jpeg" alt="" />
-            </span>
-            <span>Carcassonne</span>
+<div class="site-shell">
+    <header class="site-header">
+        <a class="wordmark" href="/" aria-label="Kelvin home">
+            <span class="wordmark-mark" aria-hidden="true">K</span>
+            <span>Kelvin</span>
         </a>
-        <div class="nav-actions">
-            <a class="nav-tool" href="/carcassonne/editor">Developer tools</a>
-            <a class="nav-play" href="/carcassonne/play">
-                Play now <span aria-hidden="true">↗</span>
+
+        <nav aria-label="Primary navigation">
+            <a href="#work">Work</a>
+            <a href="#about">About</a>
+            <a href="https://github.com/kelvin1095" target="_blank" rel="noreferrer">
+                GitHub <span aria-hidden="true">↗</span>
             </a>
-        </div>
-    </nav>
+        </nav>
+    </header>
 
-    <section class="welcome" aria-labelledby="welcome-title">
-        <div class="welcome-copy">
-            <p class="eyebrow"><span></span> Your next great kingdom starts here</p>
-            <h1 id="welcome-title">A world built<br />one tile at a time.</h1>
-            <p class="intro">
-                Shape the countryside, raise grand cities, and send your meeples out to claim their
-                place in a timeless strategy game.
-            </p>
-            <div class="actions">
-                <a class="button button-primary" href="/carcassonne">
-                    Discover the game <span aria-hidden="true">→</span>
+    <main>
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <p class="eyebrow">Code · maths · puzzles</p>
+                <h1 id="hero-title">I turn tricky problems into playful things.</h1>
+                <p class="intro">
+                    Hi, I’m Kelvin. I build small worlds for curious minds—mixing logic, geometry,
+                    and code to make complicated ideas satisfying to explore.
+                </p>
+                <div class="hero-actions">
+                    <a class="button primary" href="#work">
+                        Explore the work <span aria-hidden="true">↓</span>
+                    </a>
+                    <a
+                        class="text-link"
+                        href="https://github.com/kelvin1095"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Find me on GitHub <span aria-hidden="true">↗</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="hero-note" aria-label="A classic dot-connecting puzzle">
+                <div class="note-topline">
+                    <span>A small puzzle</span>
+                    <span class="note-symbol" aria-hidden="true">∑</span>
+                </div>
+                <div class="dot-puzzle" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                    <span></span><span></span><span></span>
+                    <span></span><span></span><span></span>
+                </div>
+                <p>Connect all nine with four straight lines. Don’t lift your pen.</p>
+                <div class="note-footer">
+                    <span>GEOMETRY</span>
+                    <span>LOGIC</span>
+                    <span>NO LIFTING</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="work-section" id="work" aria-labelledby="work-title">
+            <div class="section-heading">
+                <div>
+                    <p class="section-label">Selected work</p>
+                    <h2 id="work-title">Projects with a problem to solve.</h2>
+                </div>
+                <p>
+                    Interactive systems, mathematical tools, and puzzles that reward a closer look.
+                </p>
+            </div>
+
+            <a class="project-card featured-project" href="/carcassonne">
+                <div class="project-visual" aria-hidden="true">
+                    <div class="visual-label">FEATURED PROJECT · 01</div>
+                    <div class="tile tile-one">
+                        <img src="/baseGame/Base_Game_C3_Tile_D.jpeg" alt="" />
+                    </div>
+                    <div class="tile tile-two">
+                        <img src="/baseGame/Base_Game_C3_Tile_H.jpeg" alt="" />
+                    </div>
+                    <div class="tile tile-three">
+                        <img src="/baseGame/Base_Game_C3_Tile_A.jpeg" alt="" />
+                    </div>
+                    <span class="visual-arrow">↗</span>
+                </div>
+
+                <div class="project-copy">
+                    <p class="project-type">Interactive system</p>
+                    <h3>Carcassonne, online.</h3>
+                    <p>
+                        A browser-based tile puzzle with placement constraints, graph connectivity,
+                        local multiplayer, live scoring, and a lot of combinatorial edge cases.
+                    </p>
+                    <div class="project-meta">
+                        <span>SvelteKit</span>
+                        <span>TypeScript</span>
+                        <span>Combinatorics</span>
+                    </div>
+                    <span class="project-link">
+                        View project <span aria-hidden="true">↗</span>
+                    </span>
+                </div>
+            </a>
+
+            <div class="project-grid">
+                <a class="small-project editor-project" href="/carcassonne/editor">
+                    <span class="project-number">02</span>
+                    <div>
+                        <p class="project-type">Puzzle tooling</p>
+                        <h3>Tile logic lab</h3>
+                        <p>
+                            Editors for testing tile rules, feature connections, and scoring
+                            systems.
+                        </p>
+                    </div>
+                    <span class="small-arrow" aria-hidden="true">↗</span>
                 </a>
-                <a class="button button-quiet" href="/carcassonne/play">Jump into a game</a>
-            </div>
-            <div class="quick-facts" aria-label="Game details">
-                <span>1–6 players</span>
-                <span>Build together</span>
-                <span>Every game is unique</span>
-            </div>
-        </div>
 
-        <div class="tile-scene" aria-label="A small landscape of game tiles">
-            <div class="scene-glow"></div>
-            <div class="scene-label"><span>THE COUNTRYSIDE</span><span>001 — ∞</span></div>
-            <div class="tile tile-a"><img src="/baseGame/Base_Game_C3_Tile_D.jpeg" alt="" /></div>
-            <div class="tile tile-b"><img src="/baseGame/Base_Game_C3_Tile_H.jpeg" alt="" /></div>
-            <div class="tile tile-c"><img src="/baseGame/Base_Game_C3_Tile_L.jpeg" alt="" /></div>
-            <div class="tile tile-d"><img src="/baseGame/Base_Game_C3_Tile_R.jpeg" alt="" /></div>
-            <div class="tile tile-e"><img src="/baseGame/Base_Game_C3_Tile_A.jpeg" alt="" /></div>
-            <p class="scene-caption">Place a tile. Make it yours.</p>
-        </div>
-    </section>
+                <a
+                    class="small-project github-project"
+                    href="https://github.com/kelvin1095"
+                    target="_blank"
+                    rel="noreferrer"
+                >
+                    <span class="project-number">03</span>
+                    <div>
+                        <p class="project-type">Open notebook</p>
+                        <h3>Experiments on GitHub</h3>
+                        <p>Code sketches, mathematical curiosities, and works in progress.</p>
+                    </div>
+                    <span class="small-arrow" aria-hidden="true">↗</span>
+                </a>
+            </div>
+        </section>
 
-    <section class="destinations" aria-label="Explore">
-        <a class="destination game-destination" href="/carcassonne">
-            <span class="destination-icon" aria-hidden="true">✦</span>
-            <span class="destination-copy">
-                <span class="destination-kicker">THE GAME</span>
-                <strong>Discover Carcassonne</strong>
-                <span>Learn the game and start building your kingdom.</span>
-            </span>
-            <span class="destination-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="destination editor-destination" href="/carcassonne/editor">
-            <span class="destination-icon editor-icon" aria-hidden="true">⌘</span>
-            <span class="destination-copy">
-                <span class="destination-kicker">THE WORKSHOP</span>
-                <strong>Tile anchor editor</strong>
-                <span>Explore tile features and adjust meeple anchors.</span>
-            </span>
-            <span class="destination-arrow" aria-hidden="true">↗</span>
-        </a>
-    </section>
+        <section class="about-section" id="about" aria-labelledby="about-title">
+            <p class="section-label">A little about me</p>
+            <div class="about-grid">
+                <h2 id="about-title">
+                    Building at the intersection of mathematics, play, and useful software.
+                </h2>
+                <div class="about-copy">
+                    <p>
+                        I’m drawn to problems with hidden structure: clear rules, surprising
+                        patterns, and systems that become more interesting the longer you examine
+                        them.
+                    </p>
+                    <p>
+                        This is a home for the puzzles, tools, and little discoveries I make along
+                        the way.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <footer>
-        <span>Take your place in the countryside.</span><span>CARCASSONNE · ONLINE</span>
+        <a class="wordmark footer-wordmark" href="/" aria-label="Back to home">
+            <span class="wordmark-mark" aria-hidden="true">K</span>
+            <span>Kelvin</span>
+        </a>
+        <p>Made with care for the open web.</p>
+        <a href="https://github.com/kelvin1095" target="_blank" rel="noreferrer">
+            GitHub <span aria-hidden="true">↗</span>
+        </a>
     </footer>
-</main>
+</div>
 
 <style>
-    main {
-        width: min(1200px, calc(100% - 64px));
+    .site-shell {
+        width: min(1160px, calc(100% - 64px));
         min-height: 100vh;
         margin: 0 auto;
-        display: flex;
-        flex-direction: column;
     }
 
-    nav {
-        height: 92px;
+    .site-header {
+        min-height: 96px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid rgb(239 232 210 / 10%);
+        border-bottom: 1px solid #2a3932;
     }
 
-    .brand {
+    .wordmark {
         display: inline-flex;
         align-items: center;
-        gap: 12px;
-        color: #f7f2e7;
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 21px;
-        font-weight: 700;
+        gap: 11px;
+        color: #eef4f0;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
         text-decoration: none;
     }
 
-    .brand-mark {
-        width: 40px;
-        height: 40px;
-        overflow: hidden;
-        border: 1px solid rgb(255 255 255 / 24%);
-        border-radius: 6px;
-        box-shadow: 0 7px 20px rgb(0 0 0 / 25%);
-        transform: rotate(-4deg);
+    .wordmark-mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #d8f27a;
+        color: #111814;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 19px;
+        font-weight: 700;
     }
 
-    .brand-mark img,
-    .tile img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .nav-actions {
+    nav {
         display: flex;
         align-items: center;
-        gap: 28px;
-        font-size: 13px;
-        font-weight: 700;
+        gap: 32px;
     }
 
-    .nav-tool {
-        color: #c0c6bc;
+    nav a,
+    footer a {
+        color: #a6b5ad;
+        font-size: 12px;
+        font-weight: 750;
         text-decoration: none;
     }
 
-    .nav-play {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        padding: 11px 15px;
-        border: 1px solid rgb(214 193 121 / 45%);
-        border-radius: 3px;
-        color: #e4d59f;
-        text-decoration: none;
+    nav a:hover,
+    .text-link:hover,
+    footer a:hover {
+        color: #d8f27a;
     }
 
-    .welcome {
-        min-height: 570px;
-        flex: 1;
+    .hero {
+        min-height: 620px;
         display: grid;
-        grid-template-columns: 1fr 0.94fr;
+        grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.6fr);
         align-items: center;
-        gap: 36px;
-        padding: 40px 0 50px;
-    }
-
-    .welcome-copy {
-        position: relative;
-        z-index: 1;
-        padding: 12px 0 20px;
+        gap: clamp(60px, 10vw, 130px);
+        padding: 80px 4% 90px 0;
     }
 
     .eyebrow,
-    .destination-kicker {
-        color: #cbb879;
+    .section-label,
+    .project-type {
+        margin: 0;
+        color: #9cdcb9;
         font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.17em;
+        font-weight: 850;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
     }
 
-    .eyebrow {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0 0 24px;
-    }
-
-    .eyebrow span {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #d3bd70;
-        box-shadow: 0 0 12px rgb(211 189 112 / 65%);
-    }
-
     h1 {
-        margin: 0;
-        color: #f8f3e8;
+        max-width: 720px;
+        margin: 19px 0 24px;
         font-family: Georgia, 'Times New Roman', serif;
-        font-size: clamp(54px, 6.4vw, 82px);
+        font-size: clamp(60px, 7.2vw, 96px);
         font-weight: 500;
-        letter-spacing: -0.06em;
-        line-height: 0.99;
+        letter-spacing: -0.065em;
+        line-height: 0.98;
         text-wrap: balance;
     }
 
     .intro {
-        max-width: 470px;
-        margin: 25px 0 29px;
-        color: #b7c0b7;
-        font-size: 16px;
-        line-height: 1.75;
+        max-width: 570px;
+        margin: 0;
+        color: #a5b2ab;
+        font-size: 18px;
+        line-height: 1.7;
     }
 
-    .actions {
+    .hero-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
+        gap: 25px;
+        margin-top: 35px;
     }
 
     .button {
@@ -222,154 +288,301 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 20px;
-        padding: 0 17px;
+        gap: 22px;
+        padding: 0 20px;
         border-radius: 3px;
         font-size: 12px;
         font-weight: 800;
         text-decoration: none;
         transition:
-            transform 160ms ease,
-            background 160ms ease;
+            background 160ms ease,
+            transform 160ms ease;
     }
 
-    .button:hover,
-    .destination:hover {
+    .button:hover {
         transform: translateY(-2px);
     }
 
-    .button-primary {
-        background: #d6c179;
-        color: #172016;
+    .primary {
+        border: 1px solid #d8f27a;
+        background: #d8f27a;
+        color: #111814;
     }
 
-    .button-primary:hover {
-        background: #e4d18e;
+    .primary:hover {
+        background: #e5ff91;
     }
 
-    .button-quiet {
-        border: 1px solid rgb(239 232 210 / 18%);
-        color: #e2e4da;
+    .text-link {
+        color: #d6dfda;
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
     }
 
-    .quick-facts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0;
-        margin-top: 37px;
-        color: #929e93;
-        font-size: 10px;
-        font-weight: 700;
-    }
-
-    .quick-facts span + span::before {
-        content: '·';
-        margin: 0 11px;
-        color: #cbb879;
-    }
-
-    .tile-scene {
+    .hero-note {
         position: relative;
-        width: 100%;
-        max-width: 500px;
-        aspect-ratio: 1.05;
-        justify-self: end;
-        isolation: isolate;
+        min-height: 310px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        padding: 23px;
+        border: 1px solid #4b6759;
+        border-radius: 2px;
+        background:
+            linear-gradient(rgb(136 196 163 / 7%) 1px, transparent 1px),
+            linear-gradient(90deg, rgb(136 196 163 / 7%) 1px, transparent 1px), #142019;
+        background-size: 28px 28px;
+        box-shadow: 13px 13px 0 #4e8b6d;
+        transform: rotate(2deg);
     }
 
-    .scene-glow {
+    .hero-note::after {
+        content: '';
         position: absolute;
-        inset: 14%;
-        z-index: -1;
+        width: 170px;
+        height: 170px;
+        right: -70px;
+        bottom: -95px;
+        border: 36px solid rgb(216 242 122 / 7%);
         border-radius: 50%;
-        background: rgb(191 157 79 / 10%);
-        filter: blur(40px);
     }
 
-    .scene-label,
-    .scene-caption {
-        position: absolute;
-        z-index: 5;
-        color: #939b8c;
+    .note-topline,
+    .note-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #8fa198;
         font-size: 9px;
+        font-weight: 850;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+    }
+
+    .note-symbol {
+        color: #d8f27a;
+        font-size: 20px;
+    }
+
+    .dot-puzzle {
+        width: 82px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin: 28px auto 20px;
+    }
+
+    .dot-puzzle span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #d8f27a;
+        box-shadow: 0 0 10px rgb(216 242 122 / 25%);
+    }
+
+    .hero-note > p {
+        margin: 0 0 28px;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(24px, 2.3vw, 31px);
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+    }
+
+    .note-footer {
+        gap: 20px;
+        justify-content: flex-start;
+        color: #b9c9c0;
+        font-size: 8px;
+    }
+
+    .note-footer span + span::before {
+        content: '·';
+        margin-right: 20px;
+        color: #d8f27a;
+    }
+
+    .work-section {
+        padding: 82px 0 110px;
+        border-top: 1px solid #2a3932;
+    }
+
+    .section-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 50px;
+        margin-bottom: 42px;
+    }
+
+    h2,
+    h3 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-weight: 500;
+        letter-spacing: -0.045em;
+    }
+
+    h2 {
+        margin: 12px 0 0;
+        font-size: clamp(38px, 4.5vw, 58px);
+        line-height: 1.05;
+    }
+
+    .section-heading > p {
+        max-width: 340px;
+        margin: 0 0 5px;
+        color: #91a198;
+        font-size: 13px;
+        line-height: 1.65;
+    }
+
+    .project-card {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        overflow: hidden;
+        border: 1px solid #405249;
+        border-radius: 4px;
+        background: #111b17;
+        color: inherit;
+        text-decoration: none;
+        transition:
+            box-shadow 180ms ease,
+            transform 180ms ease;
+    }
+
+    .project-card:hover {
+        border-color: #83bf9d;
+        box-shadow: 8px 8px 0 #315e48;
+        transform: translate(-3px, -3px);
+    }
+
+    .project-visual {
+        position: relative;
+        min-height: 410px;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 50% 50%, rgb(156 220 185 / 14%), transparent 42%), #0a100d;
+    }
+
+    .visual-label {
+        position: absolute;
+        top: 24px;
+        left: 26px;
+        color: #86978e;
+        font-size: 8px;
         font-weight: 800;
         letter-spacing: 0.15em;
     }
 
-    .scene-label {
-        inset: 8% 2% auto;
-        display: flex;
-        justify-content: space-between;
-    }
-
-    .scene-caption {
-        right: 2%;
-        bottom: 3%;
-        margin: 0;
-        color: #d0c28f;
-        letter-spacing: 0.08em;
+    .visual-arrow {
+        position: absolute;
+        right: 24px;
+        bottom: 22px;
+        color: #d8f27a;
+        font-size: 24px;
     }
 
     .tile {
         position: absolute;
-        width: 42%;
+        width: 39%;
         aspect-ratio: 1;
         overflow: hidden;
-        border: 5px solid #d5cfb6;
+        border: 5px solid #e5dcc8;
         border-radius: 3px;
-        background: #d5cfb6;
-        box-shadow: 0 17px 35px rgb(0 0 0 / 37%);
+        box-shadow: 0 18px 35px rgb(0 0 0 / 35%);
     }
 
-    .tile-a {
-        top: 17%;
-        left: 13%;
-        transform: rotate(-11deg);
+    .tile img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
 
-    .tile-b {
+    .tile-one {
+        top: 18%;
+        left: 9%;
+        transform: rotate(-9deg);
+    }
+
+    .tile-two {
         top: 14%;
-        right: 6%;
-        transform: rotate(7deg);
+        right: 9%;
+        transform: rotate(8deg);
     }
 
-    .tile-c {
-        bottom: 12%;
-        left: 5%;
-        transform: rotate(6deg);
-    }
-
-    .tile-d {
-        right: 12%;
-        bottom: 7%;
-        transform: rotate(-7deg);
-    }
-
-    .tile-e {
-        top: 33%;
+    .tile-three {
+        bottom: 9%;
         left: 34%;
         z-index: 2;
-        width: 34%;
-        border-width: 4px;
         transform: rotate(2deg);
     }
 
-    .destinations {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
-        margin: 0 0 38px;
+    .project-copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: clamp(36px, 5vw, 70px);
     }
 
-    .destination {
-        min-height: 114px;
+    .project-copy h3,
+    .small-project h3 {
+        margin: 14px 0 17px;
+        font-size: clamp(34px, 4vw, 50px);
+        line-height: 1;
+    }
+
+    .project-copy > p:not(.project-type),
+    .small-project div > p:last-child {
+        margin: 0;
+        color: #9aaba1;
+        font-size: 13px;
+        line-height: 1.75;
+    }
+
+    .project-meta {
         display: flex;
-        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 25px;
+    }
+
+    .project-meta span {
+        padding: 6px 9px;
+        border: 1px solid #32443b;
+        border-radius: 2px;
+        color: #aebcb4;
+        font-size: 9px;
+        font-weight: 750;
+    }
+
+    .project-link {
+        display: inline-flex;
+        gap: 10px;
+        margin-top: 38px;
+        color: #d8f27a;
+        font-size: 11px;
+        font-weight: 850;
+    }
+
+    .project-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: 16px;
-        padding: 20px 22px;
-        border: 1px solid rgb(239 232 210 / 10%);
+        margin-top: 16px;
+    }
+
+    .small-project {
+        min-height: 250px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: start;
+        gap: 24px;
+        padding: 28px;
+        border: 1px solid #2e3e36;
         border-radius: 4px;
-        background: rgb(255 255 255 / 2%);
+        color: inherit;
         text-decoration: none;
         transition:
             border-color 160ms ease,
@@ -377,175 +590,219 @@
             transform 160ms ease;
     }
 
-    .destination:hover {
-        border-color: rgb(214 193 121 / 40%);
-        background: rgb(255 255 255 / 4%);
+    .small-project:hover {
+        border-color: #5d7a6b;
+        background: #121d18;
+        transform: translateY(-3px);
     }
 
-    .destination-icon {
-        width: 38px;
-        height: 38px;
-        flex: 0 0 38px;
+    .project-number {
+        color: #708178;
+        font-size: 9px;
+        font-weight: 800;
+    }
+
+    .small-project h3 {
+        margin: 12px 0 14px;
+        font-size: 30px;
+    }
+
+    .small-project div {
+        align-self: center;
+    }
+
+    .small-arrow {
+        color: #9cdcb9;
+        font-size: 17px;
+    }
+
+    .about-section {
+        padding: 90px 0 120px;
+        border-top: 1px solid #2a3932;
+    }
+
+    .about-grid {
         display: grid;
-        place-items: center;
-        border: 1px solid rgb(214 193 121 / 30%);
-        border-radius: 50%;
-        color: #d6c179;
-        font-size: 17px;
+        grid-template-columns: 1.15fr 0.65fr;
+        gap: clamp(60px, 10vw, 130px);
+        align-items: end;
     }
 
-    .editor-icon {
-        color: #a4b7a3;
-        border-color: rgb(164 183 163 / 30%);
+    .about-grid h2 {
+        max-width: 690px;
+        margin-top: 20px;
     }
 
-    .destination-copy {
-        min-width: 0;
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    .destination-kicker {
-        font-size: 8px;
-    }
-
-    .destination-copy strong {
-        color: #f0ecdf;
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 17px;
-        font-weight: 600;
-    }
-
-    .destination-copy > span:last-child {
-        color: #9da69b;
-        font-size: 11px;
-        line-height: 1.5;
-    }
-
-    .destination-arrow {
-        align-self: flex-start;
-        color: #b0b6a8;
+    .about-copy {
+        color: #9eada4;
         font-size: 14px;
+        line-height: 1.8;
+    }
+
+    .about-copy p {
+        margin: 0;
+    }
+
+    .about-copy p + p {
+        margin-top: 18px;
     }
 
     footer {
-        min-height: 52px;
-        display: flex;
+        min-height: 100px;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        border-top: 1px solid rgb(239 232 210 / 10%);
-        color: #788579;
-        font-size: 9px;
+        gap: 30px;
+        border-top: 1px solid #2a3932;
     }
 
-    footer span:last-child {
-        letter-spacing: 0.12em;
+    footer p {
+        margin: 0;
+        color: #77877e;
+        font-size: 10px;
     }
 
-    @media (max-width: 760px) {
-        main {
-            width: min(100% - 40px, 560px);
+    footer > a:last-child {
+        justify-self: end;
+    }
+
+    .footer-wordmark {
+        font-size: 14px;
+    }
+
+    .footer-wordmark .wordmark-mark {
+        width: 28px;
+        height: 28px;
+        font-size: 15px;
+    }
+
+    @media (max-width: 820px) {
+        .site-shell {
+            width: min(100% - 40px, 640px);
         }
 
-        nav {
-            height: 76px;
-        }
-
-        .welcome {
+        .hero {
             min-height: 0;
             grid-template-columns: 1fr;
-            gap: 18px;
-            padding: 60px 0 30px;
-        }
-
-        .welcome-copy {
-            padding: 0;
+            gap: 65px;
+            padding: 72px 5px 90px;
         }
 
         h1 {
-            font-size: clamp(54px, 12vw, 76px);
+            max-width: 600px;
         }
 
-        .tile-scene {
-            width: min(100%, 430px);
-            justify-self: center;
+        .hero-note {
+            width: min(100% - 13px, 390px);
+            justify-self: end;
         }
 
-        .destinations {
+        .section-heading {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .project-card {
             grid-template-columns: 1fr;
-            margin-bottom: 28px;
+        }
+
+        .project-visual {
+            min-height: 390px;
+        }
+
+        .about-grid {
+            grid-template-columns: 1fr;
+            gap: 35px;
         }
     }
 
-    @media (max-width: 480px) {
-        main {
+    @media (max-width: 560px) {
+        .site-shell {
             width: calc(100% - 32px);
         }
 
-        .brand {
-            gap: 9px;
-            font-size: 18px;
+        .site-header {
+            min-height: 78px;
         }
 
-        .brand-mark {
-            width: 34px;
-            height: 34px;
+        nav {
+            gap: 17px;
         }
 
-        .nav-actions {
-            gap: 13px;
+        nav a {
             font-size: 11px;
         }
 
-        .nav-play {
-            gap: 6px;
-            padding: 9px 10px;
+        nav a:nth-child(2) {
+            display: none;
         }
 
-        .welcome {
-            padding-top: 46px;
-        }
-
-        .eyebrow {
-            font-size: 9px;
+        .hero {
+            gap: 55px;
+            padding-top: 55px;
         }
 
         h1 {
-            font-size: clamp(47px, 13vw, 61px);
+            font-size: clamp(52px, 15vw, 72px);
         }
 
         .intro {
-            font-size: 14px;
+            font-size: 16px;
         }
 
-        .actions {
-            align-items: stretch;
+        .hero-actions {
+            align-items: flex-start;
             flex-direction: column;
+            gap: 18px;
         }
 
-        .quick-facts {
-            margin-top: 25px;
-            font-size: 9px;
+        .hero-note {
+            min-height: 280px;
+            padding: 20px;
         }
 
-        .quick-facts span + span::before {
-            margin: 0 7px;
+        .work-section,
+        .about-section {
+            padding: 70px 0 85px;
         }
 
-        .destination {
-            gap: 12px;
-            padding: 16px 14px;
+        .project-visual {
+            min-height: 330px;
         }
 
-        .destination-copy strong {
-            font-size: 15px;
+        .project-copy {
+            padding: 32px 25px 38px;
+        }
+
+        .project-copy h3 {
+            font-size: 38px;
+        }
+
+        .project-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .small-project {
+            min-height: 220px;
+            gap: 17px;
+            padding: 23px 19px;
         }
 
         footer {
-            font-size: 8px;
+            grid-template-columns: 1fr auto;
+        }
+
+        footer p {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .button,
+        .project-card,
+        .small-project {
+            transition: none;
         }
     }
 </style>

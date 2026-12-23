@@ -21,7 +21,7 @@ The app provides local games for one to six players, a zoomable tile board with 
 
 ## Routes
 
-- `/` — project home page
+- `/` — personal home page and selected work
 - `/carcassonne` — game overview
 - `/carcassonne/play` — game setup and gameplay
 - `/carcassonne/editor` — developer tools

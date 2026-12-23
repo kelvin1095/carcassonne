@@ -27,6 +27,8 @@
 - Add automated catalog validation for duplicate IDs, invalid feature connections, anchors, field/city references, and asset paths.
 - Add component or browser tests for drag/drop placement, board zoom/pan, meeple controls, and scoring-lab flows.
 
+- Fix issue where game can get stuck if tile drawn has no valid placement locations.
+
 ## Expansion
 
 - Should the abbott meeple be implemented with the monastery only?
