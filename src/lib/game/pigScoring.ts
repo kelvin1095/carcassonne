@@ -1,0 +1,88 @@
+import { getAllFeatureComponents } from '#lib/game/feature.ts';
+import {
+    getCityComponentsByTile,
+    getCompletedCitiesTouchingField,
+} from '#lib/game/fieldScoring.ts';
+import type { PendingPigDecision } from '#lib/types/meeple.ts';
+import type { Player } from '#lib/types/player.ts';
+import type { PlacedTile } from '#lib/types/tiles.ts';
+
+export interface TriggeredPigResult {
+    players: Player[];
+    placedTiles: PlacedTile[];
+    decisions: PendingPigDecision[];
+}
+
+/** Scores and returns every placed pig, retaining farmers for player decisions. */
+export function scoreTriggeredPigs(
+    players: Player[],
+    placedTiles: PlacedTile[],
+): TriggeredPigResult {
+    const components = getAllFeatureComponents(placedTiles);
+    const cityComponentsByTile = getCityComponentsByTile(components);
+    const meepleById = new Map(
+        players.flatMap((player) =>
+            player.meeples.map(
+                (meeple) => [meeple.id, { ...meeple, playerId: player.id }] as const,
+            ),
+        ),
+    );
+    const triggeredPigIds = new Set<string>();
+    const countedPigIds = new Set<string>();
+    const decisions: PendingPigDecision[] = [];
+    let scoredPlayers = players;
+
+    for (const component of components) {
+        if (component.type !== 'field') continue;
+
+        const points = getCompletedCitiesTouchingField(cityComponentsByTile, component).size * 3;
+
+        for (const { tile, feature } of component.features) {
+            for (const placement of tile.meeples) {
+                if (placement.featureId !== feature.id || countedPigIds.has(placement.meepleId)) {
+                    continue;
+                }
+
+                const pig = meepleById.get(placement.meepleId);
+                if (!pig || pig.type !== 'pig') continue;
+
+                countedPigIds.add(pig.id);
+                triggeredPigIds.add(pig.id);
+
+                const farmerId = placement.attachedMeepleId;
+                if (!farmerId) {
+                    throw new Error(`Pig ${pig.id} has no attached farmer`);
+                }
+                const farmer = meepleById.get(farmerId);
+                if (
+                    !farmer ||
+                    farmer.playerId !== pig.playerId ||
+                    (farmer.type !== 'normal' && farmer.type !== 'big')
+                ) {
+                    throw new Error(`Pig ${pig.id} has an invalid attached farmer ${farmerId}`);
+                }
+
+                scoredPlayers = scoredPlayers.map((player) =>
+                    player.id === pig.playerId
+                        ? { ...player, score: player.score + points }
+                        : player,
+                );
+                decisions.push({
+                    pigMeepleId: pig.id,
+                    farmerMeepleId: farmer.id,
+                    playerId: pig.playerId,
+                    points,
+                });
+            }
+        }
+    }
+
+    return {
+        players: scoredPlayers,
+        placedTiles: placedTiles.map((tile) => {
+            const meeples = tile.meeples.filter(({ meepleId }) => !triggeredPigIds.has(meepleId));
+            return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
+        }),
+        decisions,
+    };
+}

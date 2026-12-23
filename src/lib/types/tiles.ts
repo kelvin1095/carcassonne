@@ -95,6 +95,7 @@ export function isTileChoiceDefinition(entry: TileDeckEntry): entry is TileChoic
 export interface MeeplePlacement {
     meepleId: string;
     featureId: string;
+    attachedMeepleId?: string;
 }
 
 export interface PlacedTile {

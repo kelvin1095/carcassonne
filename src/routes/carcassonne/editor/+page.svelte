@@ -30,6 +30,14 @@
             <span>Place normalized meeple positions on tile artwork.</span>
             <span class="tool-arrow" aria-hidden="true">Open →</span>
         </a>
+        <a class="tool-card" href="/carcassonne/editor/scoring">
+            <span class="tool-kicker">Rules</span>
+            <strong>Scoring lab</strong>
+            <span>
+                Select each tile in turn and test completed feature scoring on a live board.
+            </span>
+            <span class="tool-arrow" aria-hidden="true">Open →</span>
+        </a>
     </section>
 </main>
 
@@ -98,7 +106,7 @@
 
     .tool-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         gap: 16px;
         margin-top: 32px;
     }

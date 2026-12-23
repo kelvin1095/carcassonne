@@ -4,3 +4,4 @@ export {
 } from '#lib/game/featureScoring.ts';
 export { awardFeaturePoints, returnCompletedFeatureMeeples } from '#lib/game/majorityScoring.ts';
 export { scoreEndGame } from '#lib/game/endGameScoring.ts';
+export { scoreTriggeredPigs } from '#lib/game/pigScoring.ts';

@@ -10,7 +10,7 @@
     <nav aria-label="Primary navigation">
         <a class="brand" href="/" aria-label="Carcassonne home">
             <span class="brand-mark" aria-hidden="true">
-                <img src="/baseGame/Base_Game_C3_Tile_A.png" alt="" />
+                <img src="/baseGame/Base_Game_C3_Tile_A.jpeg" alt="" />
             </span>
             <span>Carcassonne</span>
         </a>

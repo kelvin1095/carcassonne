@@ -2,7 +2,7 @@ import type { FeatureComponent } from '#lib/game/feature.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
 
-/** Awards points to every player tied for the most meeples in a component. */
+/** Awards points to every player tied for the highest meeple weight in a component. */
 export function awardFeaturePoints(
     players: Player[],
     component: FeatureComponent,
@@ -28,7 +28,8 @@ export function awardFeaturePoints(
 
             meepleCountsByPlayer.set(
                 meepleOwner.playerId,
-                (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) + 1,
+                (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) +
+                    (meepleOwner.type === 'big' ? 2 : 1),
             );
         }
     }

@@ -2,26 +2,32 @@
 
 A browser-based Carcassonne game built with SvelteKit, Svelte 5, TypeScript, and Vite.
 
-The app provides local game setup for one to six players, a tile board with dragging and rotation, meeple placement, player turn tracking, expansion selection, and a utility for editing tile feature anchors.
+The app provides local games for one to six players, a zoomable tile board with dragging and rotation, meeple placement, scoring, partial expansion support, and developer tools for maintaining tile data and testing scoring scenarios.
 
 ## Features
 
 - Solo and local multiplayer games for up to six players
 - Drag-and-drop tile placement on a zoomable board
-- Clockwise tile rotation
+- Clockwise and anticlockwise tile rotation, including composite tiles
 - Tile, edge, river, feature, and occupied-cell placement checks
 - Meeple placement and availability tracking
-- Completed and end-of-game feature scoring
-- Base, river, farmers, and selected expansion tile catalogs
+- Connected roads, cities, fields, and monasteries
+- Completed-feature, field, and end-of-game scoring
+- Large meeple majority weight, builder bonus turns, and triggered pig scoring
+- Base-game, river, farmer, and selected expansion tile catalogs
 - Meeple anchor editor with saved, imported, and exported JSON
 - Tile definition editor with edge and feature editing plus JSON export
+- Scoring lab with repeatable tile selection for testing live board and scoring behavior
 
 ## Routes
 
 - `/` — project home page
-- `/game` — game setup and gameplay
-- `/tiles` — developer tool for positioning meeple anchors on tile artwork
-- `/tiles/definition` — editor for tile edges and features with JSON export
+- `/carcassonne` — game overview
+- `/carcassonne/play` — game setup and gameplay
+- `/carcassonne/editor` — developer tools
+- `/carcassonne/editor/meeple` — meeple anchor editor
+- `/carcassonne/editor/definition` — tile edge and feature editor
+- `/carcassonne/editor/scoring` — live scoring lab
 
 ## Getting started
 
@@ -59,6 +65,7 @@ npm run dev -- --open
 | `npm run check:watch` | Run Svelte and TypeScript checks in watch mode |
 | `npm run lint`        | Check formatting with Prettier                 |
 | `npm run format`      | Format the project with Prettier               |
+| `npm test`            | Run the unit test suite once                   |
 
 ## Project structure
 
@@ -71,8 +78,11 @@ src/
     state/       Reactive game state
     types/       Shared TypeScript types
   routes/
-    game/        Game setup and play screens
-    tiles/       Meeple anchor and tile-definition editors
+    +page.svelte             Project home page
+    carcassonne/
+      +page.svelte           Game overview
+      play/                  Game setup and play screens
+      editor/                Tile, anchor, and scoring tools
   app.html
 static/
   baseGame/     Base-game tile artwork
@@ -96,6 +106,14 @@ Check formatting before opening a change:
 npm run lint
 ```
 
+Run the unit tests:
+
+```sh
+npm test
+```
+
 ## Implementation status
 
-The game has core tile placement, turn, meeple, and scoring systems. Expansion setup and tile catalogs are also present, but full expansion-specific rules are still under development. The setup screen identifies this where applicable.
+The core game loop, tile connectivity, turn handling, meeple placement, majority scoring, completed-feature scoring, farmers, and end-game scoring are implemented.
+
+Expansion support is partial. Inns & Cathedrals scoring and large meeples, plus Traders & Builders builders and pigs, are active. Tile catalogs for additional expansions are available for editing and selected in the scoring lab, while most of their expansion-specific rules remain under development. See [TODO.md](./TODO.md) for the remaining work.

@@ -18,22 +18,22 @@ export const expansionOptions: ExpansionOption[] = [
     {
         id: 'traders-and-builders',
         name: 'Traders & Builders',
-        description: 'Trade goods, builders, pigs, and extra tiles',
+        description: 'Goods, builders, pigs, and extra tiles',
     },
     {
         id: 'dragon-and-fairy',
         name: 'Dragon & Fairy',
-        description: 'Dragon movement, fairy protection, and extra tiles',
+        description: 'Dragons, fairies, dragons eating meeple, and extra tiles',
     },
     {
         id: 'towers-and-thieves',
         name: 'Towers & Thieves',
-        description: 'Towers, tower guards, and capturing meeples',
+        description: 'Towers, thieves, and capturing meeples, and extra tiles',
     },
     {
         id: 'messengers-and-mayors',
         name: 'Messengers & Mayors',
-        description: 'Mayors, wagons, barns, and messengers',
+        description: 'Mayors, scarecrow, barns, and messengers, and extra tiles',
     },
     {
         id: 'jousts-and-crests',

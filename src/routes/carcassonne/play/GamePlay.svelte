@@ -6,17 +6,19 @@
     import { GameState } from '#lib/state/game.svelte.ts';
     import { getTileFeatures } from '#lib/game/placement.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
+    import type { TileDefinition } from '#lib/types/tiles.ts';
 
     type Props = {
         game: GameState;
+        tileCatalog?: { name: string; tiles: TileDefinition[] }[];
     };
 
-    let { game }: Props = $props();
+    let { game, tileCatalog = [] }: Props = $props();
     let meeplePlacementError = $state('');
     let showNextTile = $state(true);
     let selectedMeepleFeatureId = $state<string | null>(null);
     const meeplePlacementFeatures = $derived(
-        game.pendingMeepleTile
+        game.turnPhase === 'placing-meeple' && game.pendingMeepleTile
             ? getTileFeatures(game.pendingMeepleTile.tile).filter(
                   ({ id, anchor }) => anchor && game.canPlaceMeepleOnPendingTile(id),
               )
@@ -31,6 +33,21 @@
                 ]),
             ),
     );
+    const pendingPigDecision = $derived(game.pendingPigDecisions[0] ?? null);
+    const pendingPigPlayer = $derived(
+        pendingPigDecision
+            ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
+            : null,
+    );
+    const controlPlayer = $derived(
+        game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
+    );
+    const pendingBuilderPlayer = $derived(
+        game.pendingBuilderTurn
+            ? game.players.find(({ id }) => id === game.pendingBuilderTurn?.playerId)
+            : null,
+    );
+    const isScoringLab = $derived(tileCatalog.length > 0);
 
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {
@@ -60,6 +77,11 @@
         game.skipMeeple();
     }
 
+    /** Resolves whether the farmer attached to the current pig returns to supply. */
+    function resolvePigDecision(returnFarmer: boolean) {
+        game.resolvePigDecision(returnFarmer);
+    }
+
     function selectMeepleFeature(featureId: string) {
         selectedMeepleFeatureId = featureId;
         meeplePlacementError = '';
@@ -70,13 +92,20 @@
     function chooseRiverEnd(tileId: string) {
         game.chooseNextTileChoice(tileId);
     }
+
+    /** Selects the repeatable tile offered by the scoring lab. */
+    function selectNextTile(event: Event) {
+        const tileId = (event.currentTarget as HTMLSelectElement).value;
+        const tile = tileCatalog.flatMap(({ tiles }) => tiles).find(({ id }) => id === tileId);
+        if (tile) game.selectNextTile(tile);
+    }
 </script>
 
 <div class="game-play">
     <div class="game-header">
         <div>
             <p class="eyebrow">Carcassonne</p>
-            <h1>Build your kingdom</h1>
+            <h1>{isScoringLab ? 'Scoring lab' : 'Build your kingdom'}</h1>
         </div>
     </div>
 
@@ -85,7 +114,9 @@
             <GameBoard
                 placedTiles={game.placedTiles}
                 players={game.players}
-                meeplePlacementTile={game.pendingMeepleTile}
+                meeplePlacementTile={game.turnPhase === 'placing-meeple'
+                    ? game.pendingMeepleTile
+                    : null}
                 {meeplePlacementFeatures}
                 {selectedMeepleFeatureId}
                 dragPosition={game.dragPosition}
@@ -103,9 +134,9 @@
                     <h2 hidden={!showNextTile}>
                         {game.turnPhase === 'placing-meeple'
                             ? 'Meeple placement'
-                            : 'Next Tile'}{game.currentPlayer
-                            ? ` — ${game.currentPlayer.name}`
-                            : ''}
+                            : game.turnPhase === 'resolving-pigs'
+                              ? 'Pig scoring'
+                              : 'Next Tile'}{controlPlayer ? ` — ${controlPlayer.name}` : ''}
                     </h2>
                     <button
                         type="button"
@@ -118,7 +149,7 @@
                     </button>
                 </header>
                 <div class="next-content" id="next-tile-content" hidden={!showNextTile}>
-                    {#if game.turnPhase !== 'placing-meeple' && game.nextTile}
+                    {#if game.turnPhase === 'placing-tile' && game.nextTile}
                         <div
                             class="next-tile"
                             role="group"
@@ -129,7 +160,35 @@
                         </div>
                     {/if}
                     <div class="next-details">
-                        {#if game.deckReady}
+                        {#if game.pendingBuilderTurn}
+                            <p class="builder-turn-status" role="status">
+                                Builder moved next to the deck. {pendingBuilderPlayer?.name ??
+                                    'The player'}
+                                will take another turn.
+                            </p>
+                        {:else if game.builderBonusTurnActive}
+                            <p class="builder-turn-status" role="status">
+                                {controlPlayer?.name ?? 'The player'} is taking their builder bonus turn.
+                            </p>
+                        {/if}
+                        {#if isScoringLab}
+                            <label class="tile-picker">
+                                <span>Next tile</span>
+                                <select
+                                    value={game.nextTile?.id ?? ''}
+                                    disabled={game.turnPhase !== 'placing-tile'}
+                                    onchange={selectNextTile}
+                                >
+                                    {#each tileCatalog as group}
+                                        <optgroup label={group.name}>
+                                            {#each group.tiles as tile (tile.id)}
+                                                <option value={tile.id}>{tile.id}</option>
+                                            {/each}
+                                        </optgroup>
+                                    {/each}
+                                </select>
+                            </label>
+                        {:else if game.deckReady}
                             <p class="tiles-remaining" role="status">
                                 Tiles remaining: <strong>{game.tileDeck.length}</strong>
                             </p>
@@ -147,6 +206,26 @@
                             {#if meeplePlacementError}
                                 <p class="meeple-error" role="status">{meeplePlacementError}</p>
                             {/if}
+                        {:else if game.turnPhase === 'resolving-pigs' && pendingPigDecision}
+                            <div
+                                class="pig-resolution"
+                                role="group"
+                                aria-label="Pig scoring choice"
+                            >
+                                <p>
+                                    {pendingPigPlayer?.name ?? 'Player'} scores
+                                    <strong>{pendingPigDecision.points}</strong> points from their pig.
+                                </p>
+                                <p>Return the attached farmer meeple to supply?</p>
+                                <div class="pig-resolution-buttons">
+                                    <button type="button" onclick={() => resolvePigDecision(false)}>
+                                        Keep farmer
+                                    </button>
+                                    <button type="button" onclick={() => resolvePigDecision(true)}>
+                                        Return farmer
+                                    </button>
+                                </div>
+                            </div>
                         {:else if game.nextTileChoice}
                             <p class="river-end-instruction">
                                 Choose which river-end design to use.
@@ -167,7 +246,7 @@
                                 {/each}
                             </div>
                         {/if}
-                        {#if game.turnPhase !== 'placing-meeple' && game.nextTile}
+                        {#if game.turnPhase === 'placing-tile' && game.nextTile}
                             <div class="rotate-controls">
                                 <button
                                     class="rotate-button"
@@ -184,7 +263,7 @@
                             <p class="tile-instruction">
                                 Drag the tile onto the board to place it.
                             </p>
-                        {:else if game.deckReady && game.turnPhase !== 'placing-meeple' && !game.nextTileChoice}
+                        {:else if game.deckReady && game.turnPhase === 'placing-tile' && !game.nextTileChoice}
                             <p>No more tiles!</p>
                         {/if}
                         {#if game.gameOver}
@@ -205,7 +284,8 @@
                     {#each game.players as player, index}
                         <PlayerCard
                             {player}
-                            active={index === game.currentPlayerIndex}
+                            active={controlPlayer?.id === player.id ||
+                                (!controlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
                         />
                     {/each}
@@ -369,6 +449,28 @@
         color: #f1e8d1;
     }
 
+    .tile-picker {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 14px;
+        color: #b9c6ba;
+        font-size: 0.82rem;
+    }
+
+    .tile-picker select {
+        width: 100%;
+        border: 1px solid #657b69;
+        border-radius: 6px;
+        background: #25372a;
+        padding: 9px 10px;
+        color: #e4ecdf;
+    }
+
+    .tile-picker select:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
     .board-section {
         position: relative;
         display: flex;
@@ -402,6 +504,42 @@
         font-size: 0.82rem;
         line-height: 1.45;
         text-align: center;
+    }
+
+    .pig-resolution {
+        display: grid;
+        gap: 10px;
+        color: #b6c8ba;
+        text-align: center;
+    }
+
+    .pig-resolution p {
+        margin: 0;
+    }
+
+    .pig-resolution strong {
+        color: #f1e8d1;
+    }
+
+    .pig-resolution-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .pig-resolution-buttons button {
+        min-height: 42px;
+        border: 1px solid #657b69;
+        border-radius: 6px;
+        background: #25372a;
+        padding: 8px;
+        color: #e4ecdf;
+        cursor: pointer;
+    }
+
+    .pig-resolution-buttons button:hover,
+    .pig-resolution-buttons button:focus-visible {
+        border-color: #e3bd70;
     }
 
     .next-tile {

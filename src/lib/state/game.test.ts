@@ -1,7 +1,75 @@
 import { describe, expect, it } from 'vitest';
 import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
-import type { TileChoiceDefinition, TileDefinition } from '#lib/types/tiles.ts';
+import type {
+    SingleTileDefinition,
+    TileChoiceDefinition,
+    TileDefinition,
+} from '#lib/types/tiles.ts';
+
+function pigTriggerTiles(coatOfArms: boolean): [SingleTileDefinition, SingleTileDefinition] {
+    const startTile: SingleTileDefinition = {
+        id: 'pig-start',
+        image: '',
+        category: 'start',
+        role: 'start',
+        edges: { north: 'field', east: 'city', south: 'field', west: 'field' },
+        features: [
+            {
+                id: 'city',
+                type: 'city',
+                edges: ['east'],
+                anchor: { x: 0.75, y: 0.5 },
+                ...(coatOfArms ? { attributes: [{ type: 'coatOfArms' as const }] } : {}),
+            },
+        ],
+    };
+    const finishingTile: SingleTileDefinition = {
+        id: 'pig-finish',
+        image: '',
+        category: 'regular',
+        edges: { north: 'field', east: 'field', south: 'field', west: 'city' },
+        features: [
+            {
+                id: 'city',
+                type: 'city',
+                edges: ['west'],
+                anchor: { x: 0.25, y: 0.5 },
+            },
+            {
+                id: 'field',
+                type: 'field',
+                edges: [],
+                anchor: { x: 0.5, y: 0.75 },
+                adjacentCityIds: ['city'],
+            },
+        ],
+    };
+
+    return [startTile, finishingTile];
+}
+
+function roadTile(id: string, roadEdges: ('east' | 'west')[]): SingleTileDefinition {
+    return {
+        id,
+        image: '',
+        category: 'regular',
+        edges: {
+            north: 'field',
+            east: roadEdges.includes('east') ? 'road' : 'field',
+            south: 'field',
+            west: roadEdges.includes('west') ? 'road' : 'field',
+        },
+        features: [
+            {
+                id: 'road',
+                type: 'road',
+                edges: roadEdges,
+                anchor: { x: 0.5, y: 0.5 },
+            },
+        ],
+    };
+}
 
 describe('tile rotation', () => {
     it('rotates in both directions and wraps around', () => {
@@ -54,6 +122,120 @@ describe('game turns', () => {
         expect(game.turnPhase).toBe('placing-tile');
     });
 
+    it('reserves a builder when its owner extends the feature, then grants another turn', () => {
+        const game = new GameState([], roadTile('start', ['east']), ['traders-and-builders']);
+        game.initializePlayers(2);
+        const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
+        const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: normal.id, featureId: 'road' },
+            { meepleId: builder.id, featureId: 'road' },
+        ];
+        game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+
+        expect(game.pendingBuilderTurn).toEqual({
+            playerId: 'player_1',
+            meepleIds: [builder.id],
+        });
+        expect(game.placedTiles[0]?.meeples).toEqual([{ meepleId: normal.id, featureId: 'road' }]);
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'builder',
+            count: 0,
+        });
+
+        game.skipMeeple();
+
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.builderBonusTurnActive).toBe(true);
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'builder',
+            count: 1,
+        });
+    });
+
+    it('grants the bonus when the builder owner completes the feature', () => {
+        const game = new GameState([], roadTile('start', ['east']), ['traders-and-builders']);
+        game.initializePlayers(2);
+        const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
+        const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: normal.id, featureId: 'road' },
+            { meepleId: builder.id, featureId: 'road' },
+        ];
+        game.tileDeck = [roadTile('finish', ['west']), roadTile('spare', [])];
+
+        game.placeNextTile(1, 0);
+        game.skipMeeple();
+
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.players[0]?.score).toBe(2);
+        expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
+        expect(game.builderBonusTurnActive).toBe(true);
+    });
+
+    it('returns a completed builder without granting another turn to a different player', () => {
+        const game = new GameState([], roadTile('start', ['east']), ['traders-and-builders']);
+        game.initializePlayers(2);
+        const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
+        const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: normal.id, featureId: 'road' },
+            { meepleId: builder.id, featureId: 'road' },
+        ];
+        game.currentPlayerIndex = 1;
+        game.tileDeck = [roadTile('finish', ['west']), roadTile('spare', [])];
+
+        game.placeNextTile(1, 0);
+
+        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.placedTiles[0]?.meeples).toHaveLength(2);
+
+        game.skipMeeple();
+
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.builderBonusTurnActive).toBe(false);
+        expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
+    });
+
+    it('keeps another player builder in place when the feature is extended', () => {
+        const game = new GameState([], roadTile('start', ['east']), ['traders-and-builders']);
+        game.initializePlayers(2);
+        const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
+        const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: normal.id, featureId: 'road' },
+            { meepleId: builder.id, featureId: 'road' },
+        ];
+        game.currentPlayerIndex = 1;
+        game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
+
+        game.placeNextTile(1, 0);
+        game.skipMeeple();
+
+        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.placedTiles[0]?.meeples).toEqual([
+            { meepleId: normal.id, featureId: 'road' },
+            { meepleId: builder.id, featureId: 'road' },
+        ]);
+    });
+
+    it('does not trigger from a builder placed during the current meeple phase', () => {
+        const game = new GameState([], roadTile('start', ['east']), ['traders-and-builders']);
+        game.initializePlayers(2);
+        game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
+        game.placeNextTile(1, 0);
+
+        expect(game.placeMeeple('road', ['normal', 'builder'])).toBe(true);
+
+        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.currentPlayerIndex).toBe(1);
+        expect(game.placedTiles[1]?.meeples).toHaveLength(2);
+    });
+
     it('requires a choice before drawing a choice deck entry', () => {
         const startTile = baseGameTiles[0]!;
         const firstChoice = baseGameTiles[1]!;
@@ -96,5 +278,137 @@ describe('game turns', () => {
 
         expect(game.placeNextTile(2, 0)).toEqual({ placed: false });
         expect(game.tileDeck).toEqual([baseGameTiles[2]!]);
+    });
+
+    it('scores a pig placed on the turn that completes a coat-of-arms city', () => {
+        const [startTile, finishingTile] = pigTriggerTiles(true);
+        const game = new GameState([], startTile, ['farmers', 'traders-and-builders']);
+        game.initializePlayers(1);
+        game.tileDeck = [finishingTile];
+        game.placeNextTile(1, 0);
+
+        expect(game.placeMeeple('field', ['normal', 'pig'])).toBe(true);
+
+        expect(game.players[0]?.score).toBe(3);
+        expect(game.turnPhase).toBe('resolving-pigs');
+        expect(game.placedTiles[1]?.meeples).toHaveLength(1);
+        expect(game.placedTiles[1]?.meeples[0]?.meepleId).toBe('player_1_meeple_1');
+        expect(game.pendingPigDecisions[0]).toMatchObject({
+            farmerMeepleId: 'player_1_meeple_1',
+            points: 3,
+        });
+        expect(game.gameOver).toBe(false);
+    });
+
+    it('scores an existing pig when a coat-of-arms city completes after skipping placement', () => {
+        const [startTile, finishingTile] = pigTriggerTiles(true);
+        startTile.features.push({
+            id: 'existing-field',
+            type: 'field',
+            edges: [],
+            anchor: { x: 0.5, y: 0.75 },
+            adjacentCityIds: ['city'],
+        });
+        const game = new GameState([], startTile, ['farmers', 'traders-and-builders']);
+        game.initializePlayers(1);
+        const farmer = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
+        const pig = game.players[0]!.meeples.find(({ type }) => type === 'pig')!;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: farmer.id, featureId: 'existing-field' },
+            {
+                meepleId: pig.id,
+                featureId: 'existing-field',
+                attachedMeepleId: farmer.id,
+            },
+        ];
+        game.tileDeck = [finishingTile];
+        game.placeNextTile(1, 0);
+
+        game.skipMeeple();
+
+        expect(game.players[0]?.score).toBe(3);
+        expect(game.turnPhase).toBe('resolving-pigs');
+        expect(game.pendingPigDecisions).toHaveLength(1);
+        expect(game.placedTiles[0]?.meeples).toEqual([
+            { meepleId: farmer.id, featureId: 'existing-field' },
+        ]);
+    });
+
+    it.each([
+        { returnFarmer: true, finalScore: 3 },
+        { returnFarmer: false, finalScore: 6 },
+    ])(
+        'applies the farmer return choice before final field scoring',
+        ({ returnFarmer, finalScore }) => {
+            const [startTile, finishingTile] = pigTriggerTiles(true);
+            const game = new GameState([], startTile, ['farmers', 'traders-and-builders']);
+            game.initializePlayers(1);
+            game.tileDeck = [finishingTile];
+            game.placeNextTile(1, 0);
+            game.placeMeeple('field', ['normal', 'pig']);
+
+            expect(game.resolvePigDecision(returnFarmer)).toBe(true);
+            expect(game.players[0]?.score).toBe(finalScore);
+            expect(game.gameOver).toBe(true);
+            expect(game.turnPhase).toBe('placing-tile');
+            expect(game.placedTiles.every(({ meeples }) => meeples.length === 0)).toBe(true);
+        },
+    );
+
+    it('does not trigger a pig for a city without a coat of arms', () => {
+        const [startTile, finishingTile] = pigTriggerTiles(false);
+        const spareTile = baseGameTiles[1]!;
+        const game = new GameState([], startTile, ['farmers', 'traders-and-builders']);
+        game.initializePlayers(1);
+        game.tileDeck = [finishingTile, spareTile];
+        game.placeNextTile(1, 0);
+
+        game.placeMeeple('field', ['normal', 'pig']);
+
+        expect(game.players[0]?.score).toBe(0);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.pendingPigDecisions).toEqual([]);
+        expect(game.placedTiles[1]?.meeples).toHaveLength(2);
+    });
+
+    it('waits for every queued farmer decision before advancing the turn', () => {
+        const [startTile] = pigTriggerTiles(true);
+        const game = new GameState([], startTile, ['farmers', 'traders-and-builders']);
+        game.initializePlayers(2);
+        game.tileDeck = [baseGameTiles[1]!];
+        const firstFarmer = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
+        const secondFarmer = game.players[1]!.meeples.find(({ type }) => type === 'normal')!;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: firstFarmer.id, featureId: 'field-1' },
+            { meepleId: secondFarmer.id, featureId: 'field-2' },
+        ];
+        game.turnPhase = 'resolving-pigs';
+        game.pendingPigDecisions = [
+            {
+                pigMeepleId: 'player-1-pig',
+                farmerMeepleId: firstFarmer.id,
+                playerId: 'player_1',
+                points: 3,
+            },
+            {
+                pigMeepleId: 'player-2-pig',
+                farmerMeepleId: secondFarmer.id,
+                playerId: 'player_2',
+                points: 6,
+            },
+        ];
+
+        expect(game.resolvePigDecision(false)).toBe(true);
+        expect(game.turnPhase).toBe('resolving-pigs');
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.pendingPigDecisions).toHaveLength(1);
+        expect(game.placeNextTile(1, 0)).toEqual({ placed: false });
+
+        expect(game.resolvePigDecision(true)).toBe(true);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.currentPlayerIndex).toBe(1);
+        expect(game.placedTiles[0]?.meeples).toEqual([
+            { meepleId: firstFarmer.id, featureId: 'field-1' },
+        ]);
     });
 });

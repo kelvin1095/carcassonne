@@ -213,8 +213,8 @@ export function getAllFeatureComponents(placedTiles: PlacedTile[]): FeatureCompo
     return [...new Set(components.values())];
 }
 
-/** Finds completed components that involve a newly placed tile or surrounding monastery. */
-export function getCompletedFeaturesForTile(
+/** Finds feature components affected by a newly placed tile. */
+export function getFeatureComponentsForTile(
     placedTiles: PlacedTile[],
     placedTile: PlacedTile,
 ): FeatureComponent[] {
@@ -222,15 +222,22 @@ export function getCompletedFeaturesForTile(
 
     return getAllFeatureComponents(placedTiles).filter(
         (component) =>
-            component.complete &&
-            (component.features.some(
+            component.features.some(
                 ({ tile }) => tile.x === placedTile.x && tile.y === placedTile.y,
             ) ||
-                (component.type === 'monastery' &&
-                    component.features.some(({ x, y }) =>
-                        newCells.some(
-                            (cell) => Math.abs(x - cell.x) <= 1 && Math.abs(y - cell.y) <= 1,
-                        ),
-                    ))),
+            (component.type === 'monastery' &&
+                component.features.some(({ x, y }) =>
+                    newCells.some((cell) => Math.abs(x - cell.x) <= 1 && Math.abs(y - cell.y) <= 1),
+                )),
+    );
+}
+
+/** Finds completed components that involve a newly placed tile or surrounding monastery. */
+export function getCompletedFeaturesForTile(
+    placedTiles: PlacedTile[],
+    placedTile: PlacedTile,
+): FeatureComponent[] {
+    return getFeatureComponentsForTile(placedTiles, placedTile).filter(
+        (component) => component.complete,
     );
 }

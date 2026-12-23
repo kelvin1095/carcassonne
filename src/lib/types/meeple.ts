@@ -25,3 +25,10 @@ export interface MeeplePlacementOptions {
     primary: AvailableMeepleType[];
     additional: AvailableMeepleType[];
 }
+
+export interface PendingPigDecision {
+    pigMeepleId: string;
+    farmerMeepleId: string;
+    playerId: string;
+    points: number;
+}

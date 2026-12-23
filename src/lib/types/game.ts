@@ -36,4 +36,4 @@ export interface PlacementResult {
     placedTile?: PlacedTile;
 }
 
-export type TurnPhase = 'placing-tile' | 'placing-meeple';
+export type TurnPhase = 'placing-tile' | 'placing-meeple' | 'resolving-pigs';

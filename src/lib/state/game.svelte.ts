@@ -9,15 +9,20 @@ import {
 } from '#lib/types/tiles.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
 import { placeTile } from '#lib/game/game.ts';
-import { getCompletedFeaturesForTile, getFeatureComponent } from '#lib/game/feature.ts';
+import {
+    getCompletedFeaturesForTile,
+    getFeatureComponent,
+    getFeatureComponentsForTile,
+} from '#lib/game/feature.ts';
 import {
     awardFeaturePoints,
     calculateCompletedFeatureScore,
     returnCompletedFeatureMeeples,
+    scoreTriggeredPigs,
     scoreEndGame,
 } from '#lib/game/scoring.ts';
 import type { Player } from '#lib/types/player.ts';
-import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
+import type { MeeplePlacementOptions, MeepleType, PendingPigDecision } from '#lib/types/meeple.ts';
 import { canPlaceMeepleOnFeature } from '#lib/game/expansionRules.ts';
 import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
 import { getMeeplePlacementOptions, resolveMeeplePlacement } from '#lib/game/meeplePlacement.ts';
@@ -32,6 +37,9 @@ export class GameState {
     currentPlayerIndex = $state(0);
     turnPhase = $state<TurnPhase>('placing-tile');
     pendingMeepleTile = $state<PlacedTile | null>(null);
+    pendingPigDecisions = $state<PendingPigDecision[]>([]);
+    pendingBuilderTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
+    builderBonusTurnActive = $state(false);
     gameOver = $state(false);
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
@@ -49,6 +57,7 @@ export class GameState {
         readonly selectedExpansions: ExpansionId[] = [],
         private readonly openingTiles: TileDefinition[] = [],
         private readonly openingEndChoice?: TileChoiceDefinition,
+        readonly tileSelectionEnabled = false,
     ) {
         this.placedTiles = [
             {
@@ -91,6 +100,20 @@ export class GameState {
         return true;
     }
 
+    /** Replaces the next tile while using the repeatable scoring-lab deck. */
+    selectNextTile(tile: TileDefinition): boolean {
+        if (!this.tileSelectionEnabled || this.gameOver || this.turnPhase !== 'placing-tile') {
+            return false;
+        }
+
+        this.tileDeck = [tile];
+        this.deckReady = true;
+        this.selectedNextTileChoice = null;
+        this.rotation = 0;
+        this.stopDragging();
+        return true;
+    }
+
     /** Reports whether the selected expansion rules permit a base feature type. */
     canPlaceMeeple(featureType: FeatureType): boolean {
         return canPlaceMeepleOnFeature(this.selectedExpansions, featureType);
@@ -124,6 +147,14 @@ export class GameState {
         this.pendingMeepleTile = null;
         this.turnPhase = 'placing-tile';
         if (this.players.length === 0) return;
+
+        if (this.pendingBuilderTurn?.playerId === this.currentPlayer?.id) {
+            this.pendingBuilderTurn = null;
+            this.builderBonusTurnActive = true;
+            return;
+        }
+
+        this.builderBonusTurnActive = false;
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
     }
 
@@ -133,6 +164,8 @@ export class GameState {
         const placement = this.getMeeplePlacement(featureId, meepleTypes);
         if (!pendingTile || !placement) return false;
         const { meeples } = placement;
+        const farmer = meeples.find(({ type }) => type === 'normal' || type === 'big');
+        if (meeples.some(({ type }) => type === 'pig') && !farmer) return false;
 
         this.placedTiles = this.placedTiles.map((tile) =>
             tile.x === pendingTile.x && tile.y === pendingTile.y
@@ -140,15 +173,18 @@ export class GameState {
                       ...tile,
                       meeples: [
                           ...tile.meeples,
-                          ...meeples.map(({ id }) => ({ meepleId: id, featureId })),
+                          ...meeples.map(({ id, type }) => ({
+                              meepleId: id,
+                              featureId,
+                              ...(type === 'pig' ? { attachedMeepleId: farmer?.id } : {}),
+                          })),
                       ],
                   }
                 : tile,
         );
 
         this.resolveCompletedFeatures(pendingTile);
-        this.finishTurn();
-        this.resolveEndGameIfDeckEmpty();
+        this.finishMeeplePhase();
         return true;
     }
 
@@ -204,7 +240,10 @@ export class GameState {
         const usedMeepleIds = new Set(
             this.placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
         );
-        const availableMeeples = currentPlayer.meeples.filter(({ id }) => !usedMeepleIds.has(id));
+        const reservedMeepleIds = new Set(this.pendingBuilderTurn?.meepleIds ?? []);
+        const availableMeeples = currentPlayer.meeples.filter(
+            ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
+        );
 
         return { availableMeeples, featureType: component.type };
     }
@@ -214,13 +253,45 @@ export class GameState {
         const pendingTile = this.pendingMeepleTile;
         if (this.gameOver || this.turnPhase !== 'placing-meeple' || !pendingTile) return;
         this.resolveCompletedFeatures(pendingTile);
-        this.finishTurn();
-        this.resolveEndGameIfDeckEmpty();
+        this.finishMeeplePhase();
+    }
+
+    /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
+    resolvePigDecision(returnFarmer: boolean): boolean {
+        if (this.gameOver || this.turnPhase !== 'resolving-pigs') return false;
+        const decision = this.pendingPigDecisions[0];
+        if (!decision) return false;
+
+        if (returnFarmer) {
+            this.placedTiles = this.placedTiles.map((tile) => ({
+                ...tile,
+                meeples: tile.meeples.filter(
+                    ({ meepleId }) => meepleId !== decision.farmerMeepleId,
+                ),
+            }));
+        }
+        this.pendingPigDecisions = this.pendingPigDecisions.slice(1);
+
+        if (this.pendingPigDecisions.length === 0) {
+            this.finishTurn();
+            this.resolveEndGameIfDeckEmpty();
+        }
+        return true;
     }
 
     /** Counts available meeples by type for the supplied player. */
     getAvailableMeepleCounts(player: Player): { type: MeepleType; count: number }[] {
-        return getAvailableMeepleCounts(player, this.placedTiles);
+        const counts = getAvailableMeepleCounts(player, this.placedTiles);
+        const reservedMeepleIds = new Set(this.pendingBuilderTurn?.meepleIds ?? []);
+        const reservedBuilders = player.meeples.filter(
+            ({ id, type }) => type === 'builder' && reservedMeepleIds.has(id),
+        ).length;
+
+        return counts.map((count) =>
+            count.type === 'builder'
+                ? { ...count, count: Math.max(0, count.count - reservedBuilders) }
+                : count,
+        );
     }
 
     /** Rotates the next tile by 90 degrees. */
@@ -265,7 +336,10 @@ export class GameState {
         if (!result.placed || !result.placedTile) return result;
 
         this.placedTiles = [...this.placedTiles, result.placedTile];
-        this.tileDeck = this.tileDeck.slice(1);
+        this.reserveTriggeredBuilder(result.placedTile);
+        if (!this.tileSelectionEnabled) {
+            this.tileDeck = this.tileDeck.slice(1);
+        }
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.stopDragging();
@@ -273,6 +347,40 @@ export class GameState {
         this.turnPhase = 'placing-meeple';
 
         return result;
+    }
+
+    /** Removes active-player builders whose connected features were extended. */
+    private reserveTriggeredBuilder(placedTile: PlacedTile): void {
+        const currentPlayer = this.currentPlayer;
+        if (!currentPlayer) return;
+
+        const builderIds = new Set(
+            currentPlayer.meeples.filter(({ type }) => type === 'builder').map(({ id }) => id),
+        );
+        const triggeredIds = new Set<string>();
+
+        for (const component of getFeatureComponentsForTile(this.placedTiles, placedTile)) {
+            if (component.type !== 'road' && component.type !== 'city') continue;
+
+            for (const { tile, feature } of component.features) {
+                for (const placement of tile.meeples) {
+                    if (placement.featureId === feature.id && builderIds.has(placement.meepleId)) {
+                        triggeredIds.add(placement.meepleId);
+                    }
+                }
+            }
+        }
+
+        if (triggeredIds.size === 0) return;
+
+        this.placedTiles = this.placedTiles.map((tile) => ({
+            ...tile,
+            meeples: tile.meeples.filter(({ meepleId }) => !triggeredIds.has(meepleId)),
+        }));
+        this.pendingBuilderTurn = {
+            playerId: currentPlayer.id,
+            meepleIds: [...triggeredIds],
+        };
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
@@ -286,11 +394,38 @@ export class GameState {
                 this.placedTiles = returnCompletedFeatureMeeples(this.placedTiles, component);
             }
         }
+
+        const coatOfArmsCityCompleted =
+            this.selectedExpansions.includes('traders-and-builders') &&
+            completedComponents.some(
+                (component) =>
+                    component.type === 'city' &&
+                    component.features.some(({ feature }) =>
+                        feature.attributes?.some(({ type }) => type === 'coatOfArms'),
+                    ),
+            );
+        if (!coatOfArmsCityCompleted) return;
+
+        const result = scoreTriggeredPigs(this.players, this.placedTiles);
+        this.players = result.players;
+        this.placedTiles = result.placedTiles;
+        this.pendingPigDecisions = result.decisions;
+    }
+
+    /** Advances the turn unless pig-triggered farmer choices still need resolving. */
+    private finishMeeplePhase(): void {
+        if (this.pendingPigDecisions.length > 0) {
+            this.turnPhase = 'resolving-pigs';
+            return;
+        }
+
+        this.finishTurn();
+        this.resolveEndGameIfDeckEmpty();
     }
 
     /** Scores unfinished features and fields after the final tile turn is resolved. */
     private resolveEndGameIfDeckEmpty(): void {
-        if (this.tileDeck.length !== 0 || this.gameOver) return;
+        if (this.tileSelectionEnabled || this.tileDeck.length !== 0 || this.gameOver) return;
 
         const result = scoreEndGame(
             this.players,
@@ -300,6 +435,8 @@ export class GameState {
         this.players = result.players;
         this.placedTiles = result.placedTiles;
         this.pendingMeepleTile = null;
+        this.pendingBuilderTurn = null;
+        this.builderBonusTurnActive = false;
         this.turnPhase = 'placing-tile';
         this.gameOver = true;
     }

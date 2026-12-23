@@ -145,6 +145,57 @@ describe('feature scoring', () => {
         expect(scored.map(({ score }) => score)).toEqual([6, 7]);
     });
 
+    it('counts a big meeple as two when determining the majority', () => {
+        const feature: TileFeature = {
+            id: 'road',
+            type: 'road',
+            edges: ['centre'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+
+        const scoresAgainst = (normalMeepleCount: number) => {
+            const bigTile = placedTile('big', 0, [feature]);
+            bigTile.meeples = [{ meepleId: 'big-1', featureId: 'road' }];
+            const normalTiles = Array.from({ length: normalMeepleCount }, (_, index) => {
+                const tile = placedTile(`normal-${index}`, index + 1, [feature]);
+                tile.meeples = [{ meepleId: `normal-${index}`, featureId: 'road' }];
+                return tile;
+            });
+            const players: Player[] = [
+                {
+                    id: 'big-owner',
+                    name: 'Big owner',
+                    color: '',
+                    score: 0,
+                    meeples: [{ id: 'big-1', playerId: 'big-owner', type: 'big' }],
+                },
+                {
+                    id: 'normal-owner',
+                    name: 'Normal owner',
+                    color: '',
+                    score: 0,
+                    meeples: normalTiles.map((_, index) => ({
+                        id: `normal-${index}`,
+                        playerId: 'normal-owner',
+                        type: 'normal',
+                    })),
+                },
+            ];
+
+            return awardFeaturePoints(
+                players,
+                component('road', [
+                    { tile: bigTile, feature },
+                    ...normalTiles.map((tile) => ({ tile, feature })),
+                ]),
+                5,
+            ).map(({ score }) => score);
+        };
+
+        expect(scoresAgainst(1)).toEqual([5, 0]);
+        expect(scoresAgainst(2)).toEqual([5, 5]);
+    });
+
     it('returns meeples only from completed feature IDs', () => {
         const feature: TileFeature = {
             id: 'city',

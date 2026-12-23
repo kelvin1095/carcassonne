@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { scoreTriggeredPigs } from './pigScoring.ts';
+import type { Player } from '#lib/types/player.ts';
+import type { PlacedTile, TileFeature } from '#lib/types/tiles.ts';
+
+function player(id: string): Player {
+    return {
+        id,
+        name: id,
+        color: '',
+        score: 0,
+        meeples: [
+            { id: `${id}-farmer`, playerId: id, type: 'normal' },
+            { id: `${id}-pig`, playerId: id, type: 'pig' },
+        ],
+    };
+}
+
+function farmTile(
+    id: string,
+    x: number,
+    playerId: string,
+    adjacentCityIds: string[] = [`city-${id}`],
+): PlacedTile {
+    const cityFeatures: TileFeature[] = adjacentCityIds.map((cityId) => ({
+        id: cityId,
+        type: 'city',
+        edges: [],
+        anchor: { x: 0.5, y: 0.25 },
+    }));
+    const field: TileFeature = {
+        id: `field-${id}`,
+        type: 'field',
+        edges: [],
+        anchor: { x: 0.5, y: 0.75 },
+        adjacentCityIds,
+    };
+
+    return {
+        tile: {
+            id,
+            image: '',
+            category: 'regular',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [...cityFeatures, field],
+        },
+        x,
+        y: 0,
+        rotation: 0,
+        meeples: [
+            {
+                meepleId: `${playerId}-farmer`,
+                featureId: field.id,
+            },
+            {
+                meepleId: `${playerId}-pig`,
+                featureId: field.id,
+                attachedMeepleId: `${playerId}-farmer`,
+            },
+        ],
+    };
+}
+
+describe('pig scoring', () => {
+    it('scores every pig owner and returns only the pigs', () => {
+        const players = [player('one'), player('two')];
+        const tiles = [
+            farmTile('first', 0, 'one'),
+            farmTile('second', 1, 'two', ['city-second-a', 'city-second-b']),
+        ];
+
+        const result = scoreTriggeredPigs(players, tiles);
+
+        expect(result.players.map(({ score }) => score)).toEqual([3, 6]);
+        expect(result.decisions).toEqual([
+            {
+                pigMeepleId: 'one-pig',
+                farmerMeepleId: 'one-farmer',
+                playerId: 'one',
+                points: 3,
+            },
+            {
+                pigMeepleId: 'two-pig',
+                farmerMeepleId: 'two-farmer',
+                playerId: 'two',
+                points: 6,
+            },
+        ]);
+        expect(result.placedTiles.map(({ meeples }) => meeples)).toEqual([
+            [{ meepleId: 'one-farmer', featureId: 'field-first' }],
+            [{ meepleId: 'two-farmer', featureId: 'field-second' }],
+        ]);
+    });
+
+    it('rejects a pig without a valid attached farmer', () => {
+        const owner = player('owner');
+        const tile = farmTile('invalid', 0, owner.id);
+        delete tile.meeples[1]?.attachedMeepleId;
+
+        expect(() => scoreTriggeredPigs([owner], [tile])).toThrow(
+            'Pig owner-pig has no attached farmer',
+        );
+    });
+});

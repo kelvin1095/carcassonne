@@ -3,6 +3,7 @@ import {
     getAllFeatureComponents,
     getCompletedFeaturesForTile,
     getFeatureComponent,
+    getFeatureComponentsForTile,
 } from './feature.ts';
 import type { EdgeType, PlacedTile, SingleTileDefinition, TileFeature } from '#lib/types/tiles.ts';
 
@@ -64,6 +65,17 @@ describe('feature components', () => {
 
         expect(completed).toHaveLength(1);
         expect(completed[0]?.complete).toBe(true);
+    });
+
+    it('finds incomplete components extended by a newly placed tile', () => {
+        const first = roadTile('first', ['east'], 0, 0);
+        const second = roadTile('second', ['west', 'east'], 1, 0);
+
+        const affected = getFeatureComponentsForTile([first, second], second);
+
+        expect(affected).toHaveLength(1);
+        expect(affected[0]?.complete).toBe(false);
+        expect(affected[0]?.features).toHaveLength(2);
     });
 
     it('marks a road with an unmatched boundary as incomplete', () => {

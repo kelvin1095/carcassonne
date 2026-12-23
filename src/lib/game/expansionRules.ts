@@ -6,6 +6,8 @@ import { riverTiles as riverTiles } from '#lib/data/riverTiles.ts';
 import { innsAndCathedralsTiles } from '#lib/data/innsAndCathedralsTiles.ts';
 import { tradersAndBuildersTiles } from '#lib/data/tradersAndBuildersTiles.ts';
 import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
+import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
+import { messengersAndMayorsTiles } from '#lib/data/messengersAndMayorsTiles.ts';
 
 export interface ExpansionTileSetup {
     startingTile: TileDefinition;
@@ -93,6 +95,8 @@ export function getExpansionTileSetup(
         ...(selected.has('inns-and-cathedrals') ? innsAndCathedralsTiles : []),
         ...(selected.has('traders-and-builders') ? tradersAndBuildersTiles : []),
         ...(selected.has('dragon-and-fairy') ? dragonAndFairyTiles : []),
+        ...(selected.has('towers-and-thieves') ? towersAndThievesTiles : []),
+        ...(selected.has('messengers-and-mayors') ? messengersAndMayorsTiles : []),
     ].filter(({ category }) => category === 'regular');
 
     if (selected.has('river')) {
@@ -105,6 +109,8 @@ export function getExpansionTileSetup(
                           category === 'river' && role !== 'riverStart' && role !== 'riverEnd',
                   )
                 : []),
+            ...(selected.has('towers-and-thieves') ? towersAndThievesTiles : []),
+            ...(selected.has('messengers-and-mayors') ? messengersAndMayorsTiles : []),
         ].filter(({ category }) => category === 'river');
 
         openingTiles = [...openingTiles, ...selectedRiverTiles];
