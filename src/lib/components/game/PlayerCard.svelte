@@ -6,10 +6,12 @@
         player,
         active,
         meepleCounts,
+        showGoods = false,
     }: {
         player: Player;
         active: boolean;
         meepleCounts: { type: MeepleType; count: number }[];
+        showGoods?: boolean;
     } = $props();
 </script>
 
@@ -49,6 +51,22 @@
             </span>
         {/each}
     </div>
+    {#if showGoods}
+        <div class="goods-counts" aria-label="Goods tokens">
+            <span class="goods-count">
+                <strong>{player.goods.chicken}</strong>
+                <span>chicken</span>
+            </span>
+            <span class="goods-count">
+                <strong>{player.goods.wheat}</strong>
+                <span>wheat</span>
+            </span>
+            <span class="goods-count">
+                <strong>{player.goods.cloth}</strong>
+                <span>cloth</span>
+            </span>
+        </div>
+    {/if}
 </li>
 
 <style>
@@ -132,6 +150,25 @@
         gap: 4px 8px;
         border-top: 1px solid #34483b;
         padding-top: 8px;
+    }
+
+    .goods-counts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        color: #9eafa2;
+        font-size: 0.72rem;
+    }
+
+    .goods-count {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    .goods-count strong {
+        color: #f1e8d1;
+        font-variant-numeric: tabular-nums;
     }
 
     .meeple-count {

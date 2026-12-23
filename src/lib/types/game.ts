@@ -19,11 +19,6 @@ export interface GameSetupOptions {
     expansions: ExpansionId[];
 }
 
-export interface DragPosition {
-    x: number;
-    y: number;
-}
-
 export interface PlacementRequest {
     tile: TileDefinition;
     x: number;

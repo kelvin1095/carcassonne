@@ -25,6 +25,11 @@ export function initializePlayers(
             color: playerColors[index],
             score: 0,
             meeples,
+            goods: {
+                chicken: 0,
+                wheat: 0,
+                cloth: 0,
+            },
         };
     });
 }

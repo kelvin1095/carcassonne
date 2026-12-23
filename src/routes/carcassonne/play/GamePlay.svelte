@@ -17,6 +17,7 @@
     let meeplePlacementError = $state('');
     let showNextTile = $state(true);
     let selectedMeepleFeatureId = $state<string | null>(null);
+    let dragPosition = $state<{ x: number; y: number } | null>(null);
     const meeplePlacementFeatures = $derived(
         game.turnPhase === 'placing-meeple' && game.pendingMeepleTile
             ? getTileFeatures(game.pendingMeepleTile.tile).filter(
@@ -52,12 +53,21 @@
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {
         event.preventDefault();
-        game.startDragging(event.button, event.clientX, event.clientY);
+        if (event.button === 0) dragPosition = { x: event.clientX, y: event.clientY };
     }
 
     /** Updates the fixed-position preview while the pointer moves. */
     function moveDragging(event: PointerEvent) {
-        game.moveDragging(event.clientX, event.clientY);
+        if (dragPosition) dragPosition = { x: event.clientX, y: event.clientY };
+    }
+
+    function stopDragging() {
+        dragPosition = null;
+    }
+
+    function placeNextTile(x: number, y: number) {
+        stopDragging();
+        return game.placeNextTile(x, y);
     }
 
     /** Attempts to place the current player's meeple and records a useful UI error. */
@@ -95,6 +105,7 @@
 
     /** Selects the repeatable tile offered by the scoring lab. */
     function selectNextTile(event: Event) {
+        stopDragging();
         const tileId = (event.currentTarget as HTMLSelectElement).value;
         const tile = tileCatalog.flatMap(({ tiles }) => tiles).find(({ id }) => id === tileId);
         if (tile) game.selectNextTile(tile);
@@ -119,10 +130,10 @@
                     : null}
                 {meeplePlacementFeatures}
                 {selectedMeepleFeatureId}
-                dragPosition={game.dragPosition}
+                {dragPosition}
                 previewTile={game.nextTile}
                 previewRotation={game.rotation}
-                onPlace={(x, y) => game.placeNextTile(x, y)}
+                onPlace={placeNextTile}
                 onSelectMeepleFeature={selectMeepleFeature}
             />
             <section
@@ -153,7 +164,7 @@
                         <div
                             class="next-tile"
                             role="group"
-                            class:dragging={game.dragPosition !== null}
+                            class:dragging={dragPosition !== null}
                             onpointerdown={startDragging}
                         >
                             <TileDisplay tile={game.nextTile} rotation={game.rotation} />
@@ -199,7 +210,6 @@
                                 options={meeplePlacementOptions}
                                 playerColor={game.currentPlayer?.color}
                                 selectedFeatureId={selectedMeepleFeatureId}
-                                onBack={() => (selectedMeepleFeatureId = null)}
                                 onPlace={placeMeeple}
                                 onSkip={skipMeeple}
                             />
@@ -287,18 +297,19 @@
                             active={controlPlayer?.id === player.id ||
                                 (!controlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
+                            showGoods={game.selectedExpansions.includes('traders-and-builders')}
                         />
                     {/each}
                 </ul>
             </section>
         </aside>
 
-        {#if game.dragPosition && game.nextTile}
+        {#if dragPosition && game.nextTile}
             <div
                 class="drag-preview"
                 style={`
-                left: ${game.dragPosition.x}px;
-                top: ${game.dragPosition.y}px;
+                left: ${dragPosition.x}px;
+                top: ${dragPosition.y}px;
             `}
             >
                 <TileDisplay tile={game.nextTile} rotation={game.rotation} />
@@ -309,8 +320,8 @@
 
 <svelte:window
     onpointermove={moveDragging}
-    onpointerup={() => game.stopDragging()}
-    onpointercancel={() => game.stopDragging()}
+    onpointerup={stopDragging}
+    onpointercancel={stopDragging}
 />
 
 <style>

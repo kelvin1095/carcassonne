@@ -71,6 +71,42 @@ function roadTile(id: string, roadEdges: ('east' | 'west')[]): SingleTileDefinit
     };
 }
 
+function goodsCityTiles(): [SingleTileDefinition, SingleTileDefinition] {
+    return [
+        {
+            id: 'goods-start',
+            image: '',
+            category: 'start',
+            role: 'start',
+            edges: { north: 'field', east: 'city', south: 'field', west: 'field' },
+            features: [
+                {
+                    id: 'city',
+                    type: 'city',
+                    edges: ['east'],
+                    anchor: { x: 0.75, y: 0.5 },
+                    attributes: [{ type: 'wheat', quantity: 2 }, { type: 'cloth' }],
+                },
+            ],
+        },
+        {
+            id: 'goods-finish',
+            image: '',
+            category: 'regular',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'city' },
+            features: [
+                {
+                    id: 'city',
+                    type: 'city',
+                    edges: ['west'],
+                    anchor: { x: 0.25, y: 0.5 },
+                    attributes: [{ type: 'chicken' }],
+                },
+            ],
+        },
+    ];
+}
+
 describe('tile rotation', () => {
     it('rotates in both directions and wraps around', () => {
         const game = new GameState([], baseGameTiles[0]);
@@ -111,31 +147,13 @@ describe('game turns', () => {
         const normalGame = new GameState([], startTile);
         const labGame = new GameState([], startTile, [], [], undefined, true);
         labGame.rotation = 270;
-        labGame.startDragging(0, 10, 20);
-
         expect(normalGame.selectNextTile(replacement)).toBe(false);
         expect(labGame.selectNextTile(replacement)).toBe(true);
         expect(labGame.tileDeck).toEqual([replacement]);
         expect(labGame.rotation).toBe(0);
-        expect(labGame.dragPosition).toBeNull();
 
         labGame.turnPhase = 'placing-meeple';
         expect(labGame.selectNextTile(baseGameTiles[1]!)).toBe(false);
-    });
-
-    it('tracks dragging only for the primary pointer button', () => {
-        const game = new GameState([], baseGameTiles[0]!);
-
-        game.startDragging(2, 10, 20);
-        game.moveDragging(30, 40);
-        expect(game.dragPosition).toBeNull();
-
-        game.startDragging(0, 10, 20);
-        game.moveDragging(30, 40);
-        expect(game.dragPosition).toEqual({ x: 30, y: 40 });
-
-        game.stopDragging();
-        expect(game.dragPosition).toBeNull();
     });
 
     it('finishes turns in player order and wraps to the first player', () => {
@@ -274,6 +292,22 @@ describe('game turns', () => {
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.builderBonusTurnActive).toBe(false);
         expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
+    });
+
+    it('awards completed-city goods to the tile placer instead of the city scorer', () => {
+        const [startTile, finishingTile] = goodsCityTiles();
+        const game = new GameState([], startTile, ['traders-and-builders']);
+        game.initializePlayers(2);
+        const cityMeeple = game.players[1]!.meeples.find(({ type }) => type === 'normal')!;
+        game.placedTiles[0]!.meeples = [{ meepleId: cityMeeple.id, featureId: 'city' }];
+        game.tileDeck = [finishingTile, baseGameTiles[1]!];
+
+        game.placeNextTile(1, 0);
+        game.skipMeeple();
+
+        expect(game.players[0]?.goods).toEqual({ chicken: 1, wheat: 2, cloth: 1 });
+        expect(game.players[1]?.goods).toEqual({ chicken: 0, wheat: 0, cloth: 0 });
+        expect(game.players[1]?.score).toBe(4);
     });
 
     it('keeps another player builder in place when the feature is extended', () => {

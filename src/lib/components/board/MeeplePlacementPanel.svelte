@@ -10,7 +10,6 @@
         options,
         playerColor,
         selectedFeatureId,
-        onBack,
         onPlace,
         onSkip,
     }: {
@@ -18,7 +17,6 @@
         options: Map<string, MeeplePlacementOptions>;
         playerColor: string | undefined;
         selectedFeatureId: string | null;
-        onBack: () => void;
         onPlace: (featureId: string, meepleTypes: MeepleType[]) => boolean;
         onSkip: () => void;
     } = $props();

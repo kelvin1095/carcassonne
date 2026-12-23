@@ -3,13 +3,14 @@ import { scoreEndGame } from './endGameScoring.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileFeature } from '#lib/types/tiles.ts';
 
-function player(): Player {
+function player(id = 'player'): Player {
     return {
-        id: 'player',
-        name: 'Player',
+        id,
+        name: id,
         color: '',
         score: 0,
-        meeples: [{ id: 'meeple', playerId: 'player', type: 'normal' }],
+        goods: { chicken: 0, wheat: 0, cloth: 0 },
+        meeples: [{ id: `${id}-meeple`, playerId: id, type: 'normal' }],
     };
 }
 
@@ -46,7 +47,7 @@ describe('end-game scoring', () => {
             'road-tile',
             0,
             [road],
-            [{ meepleId: 'meeple', featureId: 'road' }],
+            [{ meepleId: 'player-meeple', featureId: 'road' }],
         );
 
         const result = scoreEndGame([player()], [tile], false);
@@ -66,13 +67,15 @@ describe('end-game scoring', () => {
             'completed-road',
             0,
             [road],
-            [{ meepleId: 'meeple', featureId: 'road' }],
+            [{ meepleId: 'player-meeple', featureId: 'road' }],
         );
 
         const result = scoreEndGame([player()], [tile], false);
 
         expect(result.players[0]?.score).toBe(0);
-        expect(result.placedTiles[0]?.meeples).toEqual([{ meepleId: 'meeple', featureId: 'road' }]);
+        expect(result.placedTiles[0]?.meeples).toEqual([
+            { meepleId: 'player-meeple', featureId: 'road' },
+        ]);
     });
 
     it('scores a farmer for one completed adjacent city', () => {
@@ -93,7 +96,7 @@ describe('end-game scoring', () => {
             'farm',
             0,
             [city, field],
-            [{ meepleId: 'meeple', featureId: 'field' }],
+            [{ meepleId: 'player-meeple', featureId: 'field' }],
         );
 
         const included = scoreEndGame([player()], [tile], true);
@@ -103,7 +106,21 @@ describe('end-game scoring', () => {
         expect(included.placedTiles[0]?.meeples).toEqual([]);
         expect(excluded.players[0]?.score).toBe(0);
         expect(excluded.placedTiles[0]?.meeples).toEqual([
-            { meepleId: 'meeple', featureId: 'field' },
+            { meepleId: 'player-meeple', featureId: 'field' },
+        ]);
+    });
+
+    it('applies goods majorities only when Traders & Builders is enabled', () => {
+        const players = [player('one'), player('two'), player('three')];
+        players[0]!.goods = { chicken: 1, wheat: 2, cloth: 0 };
+        players[1]!.goods = { chicken: 0, wheat: 2, cloth: 3 };
+        players[2]!.goods = { chicken: 0, wheat: 1, cloth: 3 };
+
+        expect(scoreEndGame(players, [], false, true).players.map(({ score }) => score)).toEqual([
+            20, 20, 10,
+        ]);
+        expect(scoreEndGame(players, [], false).players.map(({ score }) => score)).toEqual([
+            0, 0, 0,
         ]);
     });
 

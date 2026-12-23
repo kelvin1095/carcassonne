@@ -7,12 +7,14 @@ import {
     getCityComponentsByTile,
     getCompletedCitiesTouchingField,
 } from '#lib/game/fieldScoring.ts';
+import { scoreGoodsMajorities } from '#lib/game/goodsScoring.ts';
 
 /** Scores every unfinished feature and every field for completed cities at game end. */
 export function scoreEndGame(
     players: Player[],
     placedTiles: PlacedTile[],
     includeFields: boolean,
+    includeGoods = false,
 ): { players: Player[]; placedTiles: PlacedTile[] } {
     let scoredPlayers = players;
     let scoredTiles = placedTiles;
@@ -36,5 +38,8 @@ export function scoreEndGame(
         scoredTiles = returnCompletedFeatureMeeples(scoredTiles, component);
     }
 
-    return { players: scoredPlayers, placedTiles: scoredTiles };
+    return {
+        players: includeGoods ? scoreGoodsMajorities(scoredPlayers) : scoredPlayers,
+        placedTiles: scoredTiles,
+    };
 }

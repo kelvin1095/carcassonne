@@ -119,6 +119,7 @@ describe('feature scoring', () => {
                 name: 'One',
                 color: '',
                 score: 1,
+                goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [{ id: 'normal-1', playerId: 'one', type: 'normal' }],
             },
             {
@@ -126,6 +127,7 @@ describe('feature scoring', () => {
                 name: 'Two',
                 color: '',
                 score: 2,
+                goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [
                     { id: 'normal-2', playerId: 'two', type: 'normal' },
                     { id: 'builder-1', playerId: 'two', type: 'builder' },
@@ -167,6 +169,7 @@ describe('feature scoring', () => {
                     name: 'Big owner',
                     color: '',
                     score: 0,
+                    goods: { chicken: 0, wheat: 0, cloth: 0 },
                     meeples: [{ id: 'big-1', playerId: 'big-owner', type: 'big' }],
                 },
                 {
@@ -174,6 +177,7 @@ describe('feature scoring', () => {
                     name: 'Normal owner',
                     color: '',
                     score: 0,
+                    goods: { chicken: 0, wheat: 0, cloth: 0 },
                     meeples: normalTiles.map((_, index) => ({
                         id: `normal-${index}`,
                         playerId: 'normal-owner',
@@ -275,6 +279,7 @@ describe('feature scoring', () => {
                 name: 'Owner',
                 color: '',
                 score: 4,
+                goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [{ id: 'builder', playerId: 'owner', type: 'builder' }],
             },
         ];

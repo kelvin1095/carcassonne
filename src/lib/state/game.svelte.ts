@@ -1,4 +1,4 @@
-import type { DragPosition, ExpansionId, PlacementResult, TurnPhase } from '#lib/types/game.ts';
+import type { ExpansionId, PlacementResult, TurnPhase } from '#lib/types/game.ts';
 import {
     isTileChoiceDefinition,
     type PlacedTile,
@@ -20,6 +20,7 @@ import {
     returnCompletedFeatureMeeples,
     scoreTriggeredPigs,
     scoreEndGame,
+    awardCompletedCityGoods,
 } from '#lib/game/scoring.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacementOptions, MeepleType, PendingPigDecision } from '#lib/types/meeple.ts';
@@ -32,7 +33,6 @@ export class GameState {
     deckReady = $state(false);
     placedTiles = $state<PlacedTile[]>([]);
     rotation = $state(0);
-    dragPosition = $state<DragPosition | null>(null);
     players = $state<Player[]>([]);
     currentPlayerIndex = $state(0);
     turnPhase = $state<TurnPhase>('placing-tile');
@@ -110,7 +110,6 @@ export class GameState {
         this.deckReady = true;
         this.selectedNextTileChoice = null;
         this.rotation = 0;
-        this.stopDragging();
         return true;
     }
 
@@ -299,23 +298,6 @@ export class GameState {
         this.rotation = (this.rotation + (direction === 'clockwise' ? 90 : 270)) % 360;
     }
 
-    /** Begins a tile drag when the primary pointer button is used. */
-    startDragging(button: number, x: number, y: number): void {
-        if (button !== 0) return;
-        this.dragPosition = { x, y };
-    }
-
-    /** Updates the drag preview position while a tile is being dragged. */
-    moveDragging(x: number, y: number): void {
-        if (!this.dragPosition) return;
-        this.dragPosition = { x, y };
-    }
-
-    /** Clears the active tile drag state. */
-    stopDragging(): void {
-        this.dragPosition = null;
-    }
-
     /** Places the next tile, advances the deck, and begins meeple placement. */
     placeNextTile(x: number, y: number): PlacementResult {
         if (this.gameOver || this.turnPhase !== 'placing-tile') return { placed: false };
@@ -342,7 +324,6 @@ export class GameState {
         }
         this.selectedNextTileChoice = null;
         this.rotation = 0;
-        this.stopDragging();
         this.pendingMeepleTile = result.placedTile;
         this.turnPhase = 'placing-meeple';
 
@@ -386,6 +367,7 @@ export class GameState {
     /** Scores and returns meeples from features completed by the pending tile. */
     private resolveCompletedFeatures(placedTile: PlacedTile): void {
         const completedComponents = getCompletedFeaturesForTile(this.placedTiles, placedTile);
+        const includeGoods = this.selectedExpansions.includes('traders-and-builders');
 
         for (const component of completedComponents) {
             const score = calculateCompletedFeatureScore(component);
@@ -393,10 +375,18 @@ export class GameState {
                 this.players = awardFeaturePoints(this.players, component, score);
                 this.placedTiles = returnCompletedFeatureMeeples(this.placedTiles, component);
             }
+
+            if (includeGoods && this.currentPlayer) {
+                this.players = awardCompletedCityGoods(
+                    this.players,
+                    component,
+                    this.currentPlayer.id,
+                );
+            }
         }
 
         const coatOfArmsCityCompleted =
-            this.selectedExpansions.includes('traders-and-builders') &&
+            includeGoods &&
             completedComponents.some(
                 (component) =>
                     component.type === 'city' &&
@@ -431,6 +421,7 @@ export class GameState {
             this.players,
             this.placedTiles,
             this.selectedExpansions.includes('farmers'),
+            this.selectedExpansions.includes('traders-and-builders'),
         );
         this.players = result.players;
         this.placedTiles = result.placedTiles;

@@ -9,6 +9,7 @@ function player(id: string): Player {
         name: id,
         color: '',
         score: 0,
+        goods: { chicken: 0, wheat: 0, cloth: 0 },
         meeples: [
             { id: `${id}-farmer`, playerId: id, type: 'normal' },
             { id: `${id}-pig`, playerId: id, type: 'pig' },

@@ -40,11 +40,8 @@ The large meeple, inn, and cathedral scoring rules are implemented.
 
 ### Traders & Builders
 
-Builder bonus turns and pig placement/triggered scoring are implemented.
-
-- Track chicken, wheat, and cloth goods in completed cities.
-    - Award one token per matching city attribute to the player who completes the city.
-    - Award 10 points to the player with the most of each good, including ties.
+Builder bonus turns, pig placement/triggered scoring are implemented.
+Goods (chicken, wheat, and cloth) scoring rules are implemented.
 
 ### Dragon & Fairy
 
