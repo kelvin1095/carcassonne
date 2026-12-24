@@ -95,8 +95,8 @@ export function isTileChoiceDefinition(entry: TileDeckEntry): entry is TileChoic
 export interface MeeplePlacement {
     meepleId: string;
     featureId: string;
-    cellX?: number;
-    cellY?: number;
+    cellX: number;
+    cellY: number;
     attachedMeepleId?: string;
 }
 

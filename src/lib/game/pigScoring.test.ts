@@ -52,10 +52,14 @@ function farmTile(
             {
                 meepleId: `${playerId}-farmer`,
                 featureId: field.id,
+                cellX: x,
+                cellY: 0,
             },
             {
                 meepleId: `${playerId}-pig`,
                 featureId: field.id,
+                cellX: x,
+                cellY: 0,
                 attachedMeepleId: `${playerId}-farmer`,
             },
         ],
@@ -88,8 +92,8 @@ describe('pig scoring', () => {
             },
         ]);
         expect(result.placedTiles.map(({ meeples }) => meeples)).toEqual([
-            [{ meepleId: 'one-farmer', featureId: 'field-first' }],
-            [{ meepleId: 'two-farmer', featureId: 'field-second' }],
+            [{ meepleId: 'one-farmer', featureId: 'field-first', cellX: 0, cellY: 0 }],
+            [{ meepleId: 'two-farmer', featureId: 'field-second', cellX: 1, cellY: 0 }],
         ]);
     });
 

@@ -98,7 +98,7 @@ describe('players', () => {
             x: 0,
             y: 0,
             rotation: 0,
-            meeples: [{ meepleId: placedBuilder.id, featureId: 'road' }],
+            meeples: [{ meepleId: placedBuilder.id, featureId: 'road', cellX: 0, cellY: 0 }],
         };
 
         const counts = getAvailableMeepleCounts(player, [placedTile]);

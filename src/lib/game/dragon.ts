@@ -1,4 +1,5 @@
 import { getRotatedTileSegments } from '#lib/game/placement.ts';
+import type { DragonState } from '#lib/types/game.ts';
 import type { Direction, PlacedTile, TileFeature } from '#lib/types/tiles.ts';
 
 interface DragonHoardLocation {
@@ -13,6 +14,16 @@ const directionOffsets: Record<Direction, { x: number; y: number }> = {
     south: { x: 0, y: 1 },
     west: { x: -1, y: 0 },
 };
+
+function getOccupiedCells(placedTiles: PlacedTile[]): Set<string> {
+    return new Set(
+        placedTiles.flatMap((tile) =>
+            getRotatedTileSegments(tile.tile, tile.rotation).map(
+                (segment) => `${tile.x + segment.x},${tile.y + segment.y}`,
+            ),
+        ),
+    );
+}
 
 /** Returns every rotated board cell containing a dragon hoard on a tile. */
 export function getDragonHoardCells(tile: PlacedTile): { x: number; y: number }[] {
@@ -54,33 +65,34 @@ export function getDragonDirectionOptions(
     const hoard = getDragonHoardLocation(hoardTile);
     if (!hoard) return [];
 
-    const occupiedCells = new Set<string>();
+    return getDragonDirectionOptionsForCell(placedTiles, hoard.x, hoard.y);
+}
+
+/** Finds the valid directions from an arbitrary occupied dragon cell. */
+export function getDragonDirectionOptionsForCell(
+    placedTiles: PlacedTile[],
+    cellX: number,
+    cellY: number,
+): Direction[] {
+    const occupiedCells = getOccupiedCells(placedTiles);
     const meepleCells = new Set<string>();
 
     for (const tile of placedTiles) {
-        const segments = getRotatedTileSegments(tile.tile, tile.rotation);
-        for (const segment of segments) {
-            occupiedCells.add(`${tile.x + segment.x},${tile.y + segment.y}`);
-        }
-
-        for (const { featureId } of tile.meeples) {
-            const segment = segments.find((candidate) =>
-                candidate.features.some(({ id }) => id === featureId),
-            );
-            if (segment) meepleCells.add(`${tile.x + segment.x},${tile.y + segment.y}`);
+        for (const meeple of tile.meeples) {
+            meepleCells.add(`${meeple.cellX},${meeple.cellY}`);
         }
     }
 
     const directions = Object.keys(directionOffsets) as Direction[];
     const adjacentDirections = directions.filter((direction) => {
         const offset = directionOffsets[direction];
-        return occupiedCells.has(`${hoard.x + offset.x},${hoard.y + offset.y}`);
+        return occupiedCells.has(`${cellX + offset.x},${cellY + offset.y}`);
     });
 
     const visibleMeepleDirections = adjacentDirections.filter((direction) => {
         const offset = directionOffsets[direction];
-        let x = hoard.x + offset.x;
-        let y = hoard.y + offset.y;
+        let x = cellX + offset.x;
+        let y = cellY + offset.y;
 
         while (occupiedCells.has(`${x},${y}`)) {
             if (meepleCells.has(`${x},${y}`)) return true;
@@ -92,4 +104,55 @@ export function getDragonDirectionOptions(
     });
 
     return visibleMeepleDirections.length > 0 ? visibleMeepleDirections : adjacentDirections;
+}
+
+/** Moves the dragon to the end of its current line and removes meeples from crossed cells. */
+export function sweepDragon(
+    placedTiles: PlacedTile[],
+    dragon: DragonState,
+): { placedTiles: PlacedTile[]; dragon: DragonState } {
+    const occupiedCells = getOccupiedCells(placedTiles);
+    const offset = directionOffsets[dragon.direction];
+    const sweptCells = new Set<string>();
+    let cellX = dragon.cellX;
+    let cellY = dragon.cellY;
+
+    while (occupiedCells.has(`${cellX + offset.x},${cellY + offset.y}`)) {
+        cellX += offset.x;
+        cellY += offset.y;
+        sweptCells.add(`${cellX},${cellY}`);
+    }
+
+    const eatenMeepleIds = new Set(
+        placedTiles.flatMap((tile) =>
+            tile.meeples
+                .filter(({ cellX, cellY }) => sweptCells.has(`${cellX},${cellY}`))
+                .map(({ meepleId }) => meepleId),
+        ),
+    );
+    let removedAttachedMeeple: boolean;
+
+    do {
+        removedAttachedMeeple = false;
+        for (const tile of placedTiles) {
+            for (const meeple of tile.meeples) {
+                if (
+                    meeple.attachedMeepleId &&
+                    eatenMeepleIds.has(meeple.attachedMeepleId) &&
+                    !eatenMeepleIds.has(meeple.meepleId)
+                ) {
+                    eatenMeepleIds.add(meeple.meepleId);
+                    removedAttachedMeeple = true;
+                }
+            }
+        }
+    } while (removedAttachedMeeple);
+
+    return {
+        placedTiles: placedTiles.map((tile) => {
+            const meeples = tile.meeples.filter(({ meepleId }) => !eatenMeepleIds.has(meepleId));
+            return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
+        }),
+        dragon: { ...dragon, cellX, cellY },
+    };
 }

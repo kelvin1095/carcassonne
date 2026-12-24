@@ -1,7 +1,11 @@
 <script lang="ts">
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import { getRotatedAnchor } from '#lib/game/boardView.ts';
-    import { getTileFeatures, getRotatedTileDimensions } from '#lib/game/placement.ts';
+    import {
+        getRotatedTileSegments,
+        getTileFeatures,
+        getRotatedTileDimensions,
+    } from '#lib/game/placement.ts';
     import { TILE_SIZE, GRID_GAP, type BoardBounds } from '#lib/game/board.ts';
     import type { Player } from '#lib/types/player.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
@@ -55,8 +59,22 @@
                 : 180,
     );
     const dragonAnchor = $derived.by(() => {
-        if (!dragon || dragon.tileX !== placedTile.x || dragon.tileY !== placedTile.y) return null;
-        return getRotatedAnchor(featuresById.get(dragon.featureId)?.anchor, placedTile.rotation);
+        if (!dragon) return null;
+        const dimensions = getRotatedTileDimensions(placedTile.tile, placedTile.rotation);
+        const relativeX = dragon.cellX - placedTile.x;
+        const relativeY = dragon.cellY - placedTile.y;
+        const containsCell = getRotatedTileSegments(placedTile.tile, placedTile.rotation).some(
+            (segment) => segment.x === relativeX && segment.y === relativeY,
+        );
+        if (!containsCell) {
+            return null;
+        }
+        const width = dimensions.width * TILE_SIZE + (dimensions.width - 1) * GRID_GAP;
+        const height = dimensions.height * TILE_SIZE + (dimensions.height - 1) * GRID_GAP;
+        return {
+            x: (relativeX * (TILE_SIZE + GRID_GAP) + TILE_SIZE / 2) / width,
+            y: (relativeY * (TILE_SIZE + GRID_GAP) + TILE_SIZE / 2) / height,
+        };
     });
 
     /** Resolves a meeple placement into its anchor and player appearance. */

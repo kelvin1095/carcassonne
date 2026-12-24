@@ -32,15 +32,16 @@ export interface PlacementResult {
 }
 
 export interface DragonState {
-    tileX: number;
-    tileY: number;
-    featureId: string;
+    cellX: number;
+    cellY: number;
     direction: Direction;
 }
 
 export type TurnPhase =
     | 'placing-tile'
     | 'placing-dragon'
+    | 'orienting-dragon-after-first-sweep'
+    | 'orienting-dragon-after-second-sweep'
     | 'placing-meeple'
     | 'resolving-pigs'
     | 'builder-double-turn-ack';

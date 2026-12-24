@@ -65,6 +65,13 @@
         game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
+    const dragonPlacementStep = $derived(
+        game.turnPhase === 'placing-dragon'
+            ? 'hoard'
+            : game.turnPhase === 'orienting-dragon-after-first-sweep'
+              ? 'first-sweep'
+              : 'second-sweep',
+    );
     const activeMode = $derived(resolveActiveMode());
 
     function resolveActiveMode(): ControlMode {
@@ -72,7 +79,13 @@
         if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
         if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
         if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'place_meeple';
-        if (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) return 'dragon';
+        if (
+            (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) ||
+            game.turnPhase === 'orienting-dragon-after-first-sweep' ||
+            game.turnPhase === 'orienting-dragon-after-second-sweep'
+        ) {
+            return 'dragon';
+        }
         if (game.turnPhase === 'placing-tile' && (game.nextTile || game.nextTileChoice)) {
             return 'place_tile';
         }
@@ -276,6 +289,7 @@
             <DragonPlacementPanel
                 playerName={controlPlayer?.name ?? 'Player'}
                 options={dragonDirectionOptions}
+                step={dragonPlacementStep}
                 onPlace={(direction) => game.placeDragon(direction)}
                 onHide={() => (showControls = false)}
             />

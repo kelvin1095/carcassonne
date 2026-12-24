@@ -9,7 +9,12 @@ import {
     type Direction,
     type MeeplePlacementTarget,
 } from '#lib/types/tiles.ts';
-import { getDragonDirectionOptions, getDragonHoardLocation } from '#lib/game/dragon.ts';
+import {
+    getDragonDirectionOptions,
+    getDragonDirectionOptionsForCell,
+    getDragonHoardLocation,
+    sweepDragon,
+} from '#lib/game/dragon.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
 import { placeTile } from '#lib/game/game.ts';
 import {
@@ -106,6 +111,7 @@ export class GameState {
 
         this.selectedNextTileChoice = { choiceId: choice.id, tile };
         this.rotation = 0;
+        this.activateDragonSymbol();
         return true;
     }
 
@@ -119,6 +125,7 @@ export class GameState {
         this.deckReady = true;
         this.selectedNextTileChoice = null;
         this.rotation = 0;
+        this.activateDragonSymbol();
         return true;
     }
 
@@ -217,27 +224,53 @@ export class GameState {
 
     /** Returns the valid absolute board directions for the pending dragon placement. */
     getDragonDirectionOptions(): Direction[] {
-        if (this.turnPhase !== 'placing-dragon' || !this.pendingMeepleTile) return [];
-        return getDragonDirectionOptions(this.placedTiles, this.pendingMeepleTile);
+        if (this.turnPhase === 'placing-dragon' && this.pendingMeepleTile) {
+            return getDragonDirectionOptions(this.placedTiles, this.pendingMeepleTile);
+        }
+        if (
+            this.dragon &&
+            (this.turnPhase === 'orienting-dragon-after-first-sweep' ||
+                this.turnPhase === 'orienting-dragon-after-second-sweep')
+        ) {
+            return getDragonDirectionOptionsForCell(
+                this.placedTiles,
+                this.dragon.cellX,
+                this.dragon.cellY,
+            );
+        }
+        return [];
     }
 
-    /** Moves and orients the neutral dragon, then finishes the turn. */
+    /** Orients a hoard or sweep destination, triggering the next dragon action when needed. */
     placeDragon(direction: Direction): boolean {
         const pendingTile = this.pendingMeepleTile;
-        if (this.gameOver || this.turnPhase !== 'placing-dragon' || !pendingTile) return false;
+        if (this.gameOver) return false;
         if (!this.getDragonDirectionOptions().includes(direction)) return false;
 
-        const hoard = getDragonHoardLocation(pendingTile);
-        if (!hoard) return false;
+        if (this.turnPhase === 'placing-dragon' && pendingTile) {
+            const hoard = getDragonHoardLocation(pendingTile);
+            if (!hoard) return false;
 
-        this.dragon = {
-            tileX: pendingTile.x,
-            tileY: pendingTile.y,
-            featureId: hoard.feature.id,
-            direction,
-        };
-        this.finishTurn();
-        this.resolveEndGameIfDeckEmpty();
+            this.dragon = { cellX: hoard.x, cellY: hoard.y, direction };
+            this.finishTurn();
+            this.resolveEndGameIfDeckEmpty();
+            return true;
+        }
+
+        if (!this.dragon) return false;
+        this.dragon = { ...this.dragon, direction };
+
+        if (this.turnPhase === 'orienting-dragon-after-first-sweep') {
+            const result = sweepDragon(this.placedTiles, this.dragon);
+            this.placedTiles = result.placedTiles;
+            this.dragon = result.dragon;
+            this.turnPhase = 'orienting-dragon-after-second-sweep';
+        } else if (this.turnPhase === 'orienting-dragon-after-second-sweep') {
+            this.turnPhase = 'placing-tile';
+        } else {
+            return false;
+        }
+
         return true;
     }
 
@@ -251,6 +284,7 @@ export class GameState {
         );
         this.selectedNextTileChoice = null;
         this.deckReady = true;
+        this.activateDragonSymbol();
     }
 
     /** Initializes numbered players and their starting sets of meeples. */
@@ -272,6 +306,7 @@ export class GameState {
 
         this.builderDoubleTurnActive = false;
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+        this.activateDragonSymbol();
     }
 
     /** Starts the second tile placement of a builder double turn after acknowledgment. */
@@ -287,6 +322,7 @@ export class GameState {
         this.pendingBuilderDoubleTurn = null;
         this.builderDoubleTurnActive = true;
         this.turnPhase = 'placing-tile';
+        this.activateDragonSymbol();
         return true;
     }
 
@@ -508,6 +544,23 @@ export class GameState {
             playerId: currentPlayer.id,
             meepleIds: [...triggeredIds],
         };
+    }
+
+    /** Starts the two-sweep interrupt when the current tile bears a dragon symbol. */
+    private activateDragonSymbol(): void {
+        if (
+            this.gameOver ||
+            this.turnPhase !== 'placing-tile' ||
+            this.nextTile?.effect !== 'dragon' ||
+            !this.dragon
+        ) {
+            return;
+        }
+
+        const result = sweepDragon(this.placedTiles, this.dragon);
+        this.placedTiles = result.placedTiles;
+        this.dragon = result.dragon;
+        this.turnPhase = 'orienting-dragon-after-first-sweep';
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */

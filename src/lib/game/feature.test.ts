@@ -5,6 +5,7 @@ import {
     getFeatureComponent,
     getFeatureComponentsForTile,
 } from './feature.ts';
+import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
 import type { EdgeType, PlacedTile, SingleTileDefinition, TileFeature } from '#lib/types/tiles.ts';
 
 const fieldEdges: Record<'north' | 'east' | 'south' | 'west', EdgeType> = {
@@ -136,6 +137,48 @@ describe('feature components', () => {
         expect(getFeatureComponent([center, ...neighbors], 0, 0, 'monastery')?.complete).toBe(true);
         expect(
             getFeatureComponent([center, ...neighbors.slice(1)], 0, 0, 'monastery')?.complete,
+        ).toBe(false);
+    });
+
+    it('counts both cells of the Dragon & Fairy river start for monastery completion', () => {
+        const riverStart = dragonAndFairyTiles.find(({ role }) => role === 'riverStart');
+        if (!riverStart) throw new Error('Expected the Dragon & Fairy river start tile');
+
+        const start: PlacedTile = {
+            tile: riverStart,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            meeples: [],
+        };
+        const surroundingCells = [
+            [-1, -1],
+            [0, -1],
+            [1, -1],
+            [-1, 0],
+            [-1, 1],
+            [0, 1],
+            [1, 1],
+        ];
+        const neighbors = surroundingCells.map(([x, y], index) => ({
+            tile: {
+                id: `neighbor-${index}`,
+                image: '',
+                category: 'regular' as const,
+                edges: fieldEdges,
+                features: [],
+            },
+            x: x ?? 0,
+            y: y ?? 0,
+            rotation: 0,
+            meeples: [],
+        }));
+
+        expect(getFeatureComponent([start, ...neighbors], 0, 0, 'monastery_1')?.complete).toBe(
+            true,
+        );
+        expect(
+            getFeatureComponent([start, ...neighbors.slice(1)], 0, 0, 'monastery_1')?.complete,
         ).toBe(false);
     });
 

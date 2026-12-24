@@ -181,7 +181,9 @@ describe('game turns', () => {
         const game = new GameState([], startTile, ['dragon-and-fairy']);
         game.initializePlayers(1);
         const occupiedMeeple = game.players[0]!.meeples[0]!;
-        game.placedTiles[0]!.meeples = [{ meepleId: occupiedMeeple.id, featureId: 'road' }];
+        game.placedTiles[0]!.meeples = [
+            { meepleId: occupiedMeeple.id, featureId: 'road', cellX: 0, cellY: 0 },
+        ];
         game.currentPlayerIndex = 0;
         game.tileDeck = [portalTile, baseGameTiles[1]!];
 
@@ -370,9 +372,8 @@ describe('game turns', () => {
         const game = new GameState([], startTile, ['dragon-and-fairy']);
         game.initializePlayers(1);
         game.dragon = {
-            tileX: -10,
-            tileY: -10,
-            featureId: 'old-hoard',
+            cellX: -10,
+            cellY: -10,
             direction: 'north',
         };
         game.tileDeck = [hoardTile, baseGameTiles[1]!];
@@ -388,13 +389,84 @@ describe('game turns', () => {
         expect(game.placeDragon('east')).toBe(false);
         expect(game.placeDragon('west')).toBe(true);
         expect(game.dragon).toEqual({
-            tileX: 1,
-            tileY: 0,
-            featureId: 'hoard',
+            cellX: 2,
+            cellY: 0,
             direction: 'west',
         });
         expect(game.turnPhase).toBe('placing-tile');
-        expect(game.dragon?.tileX).toBe(1);
+        expect(game.dragon?.cellX).toBe(2);
+    });
+
+    it('runs two dragon sweeps before placing a symbol tile', () => {
+        const startTile = roadTile('dragon-start', []);
+        const symbolTile: SingleTileDefinition = {
+            id: 'dragon-symbol',
+            image: '',
+            category: 'regular',
+            effect: 'dragon',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy'], [], undefined, true);
+        game.initializePlayers(1);
+        game.placedTiles.push(
+            {
+                tile: { ...startTile, id: 'east' },
+                x: 1,
+                y: 0,
+                rotation: 0,
+                meeples: [
+                    {
+                        meepleId: 'player_1_meeple_1',
+                        featureId: 'road_1',
+                        cellX: 1,
+                        cellY: 0,
+                    },
+                ],
+            },
+            {
+                tile: { ...startTile, id: 'far-east' },
+                x: 2,
+                y: 0,
+                rotation: 0,
+                meeples: [],
+            },
+        );
+        game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
+
+        expect(game.selectNextTile(symbolTile)).toBe(true);
+        expect(game.turnPhase).toBe('orienting-dragon-after-first-sweep');
+        expect(game.dragon).toEqual({ cellX: 2, cellY: 0, direction: 'east' });
+        expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
+        expect(game.tileDeck).toEqual([symbolTile]);
+        expect(game.placeNextTile(3, 0)).toEqual({ placed: false });
+
+        expect(game.placeDragon('west')).toBe(true);
+        expect(game.turnPhase).toBe('orienting-dragon-after-second-sweep');
+        expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'west' });
+
+        expect(game.placeDragon('east')).toBe(true);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.tileDeck).toEqual([symbolTile]);
+        expect(game.placeNextTile(3, 0).placed).toBe(true);
+    });
+
+    it('skips dragon-symbol sweeps when no dragon is active', () => {
+        const startTile = roadTile('inactive-dragon-start', []);
+        const symbolTile: SingleTileDefinition = {
+            id: 'inactive-dragon-symbol',
+            image: '',
+            category: 'regular',
+            effect: 'dragon',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy'], [], undefined, true);
+
+        expect(game.selectNextTile(symbolTile)).toBe(true);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
     });
 
     it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {
@@ -443,7 +515,9 @@ describe('game turns', () => {
         const game = new GameState([], startTile);
         game.initializePlayers(2);
         const occupiedMeeple = game.players[0]!.meeples[0]!;
-        game.placedTiles[0]!.meeples = [{ meepleId: occupiedMeeple.id, featureId: 'road' }];
+        game.placedTiles[0]!.meeples = [
+            { meepleId: occupiedMeeple.id, featureId: 'road', cellX: 0, cellY: 0 },
+        ];
         game.currentPlayerIndex = 1;
         game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
         game.placeNextTile(1, 0);
@@ -498,8 +572,8 @@ describe('game turns', () => {
         const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
         const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
         game.placedTiles[0]!.meeples = [
-            { meepleId: normal.id, featureId: 'road' },
-            { meepleId: builder.id, featureId: 'road' },
+            { meepleId: normal.id, featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: builder.id, featureId: 'road', cellX: 0, cellY: 0 },
         ];
         game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
 
@@ -509,7 +583,9 @@ describe('game turns', () => {
             playerId: 'player_1',
             meepleIds: [builder.id],
         });
-        expect(game.placedTiles[0]?.meeples).toEqual([{ meepleId: normal.id, featureId: 'road' }]);
+        expect(game.placedTiles[0]?.meeples).toEqual([
+            { meepleId: normal.id, featureId: 'road', cellX: 0, cellY: 0 },
+        ]);
         expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
             type: 'builder',
             count: 0,
@@ -542,8 +618,8 @@ describe('game turns', () => {
         const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
         const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
         game.placedTiles[0]!.meeples = [
-            { meepleId: normal.id, featureId: 'road' },
-            { meepleId: builder.id, featureId: 'road' },
+            { meepleId: normal.id, featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: builder.id, featureId: 'road', cellX: 0, cellY: 0 },
         ];
         game.tileDeck = [roadTile('finish', ['west']), roadTile('spare', [])];
 
@@ -575,8 +651,8 @@ describe('game turns', () => {
         const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
         const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
         game.placedTiles[0]!.meeples = [
-            { meepleId: normal.id, featureId: 'road' },
-            { meepleId: builder.id, featureId: 'road' },
+            { meepleId: normal.id, featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: builder.id, featureId: 'road', cellX: 0, cellY: 0 },
         ];
         game.currentPlayerIndex = 1;
         game.tileDeck = [roadTile('finish', ['west']), roadTile('spare', [])];
@@ -598,7 +674,9 @@ describe('game turns', () => {
         const game = new GameState([], startTile, ['traders-and-builders']);
         game.initializePlayers(2);
         const cityMeeple = game.players[1]!.meeples.find(({ type }) => type === 'normal')!;
-        game.placedTiles[0]!.meeples = [{ meepleId: cityMeeple.id, featureId: 'city' }];
+        game.placedTiles[0]!.meeples = [
+            { meepleId: cityMeeple.id, featureId: 'city', cellX: 0, cellY: 0 },
+        ];
         game.tileDeck = [finishingTile, baseGameTiles[1]!];
 
         game.placeNextTile(1, 0);
@@ -615,8 +693,8 @@ describe('game turns', () => {
         const normal = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
         const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
         game.placedTiles[0]!.meeples = [
-            { meepleId: normal.id, featureId: 'road' },
-            { meepleId: builder.id, featureId: 'road' },
+            { meepleId: normal.id, featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: builder.id, featureId: 'road', cellX: 0, cellY: 0 },
         ];
         game.currentPlayerIndex = 1;
         game.tileDeck = [roadTile('extension', ['west', 'east']), roadTile('spare', [])];
@@ -627,8 +705,8 @@ describe('game turns', () => {
         expect(game.pendingBuilderDoubleTurn).toBeNull();
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.placedTiles[0]?.meeples).toEqual([
-            { meepleId: normal.id, featureId: 'road' },
-            { meepleId: builder.id, featureId: 'road' },
+            { meepleId: normal.id, featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: builder.id, featureId: 'road', cellX: 0, cellY: 0 },
         ]);
     });
 
@@ -724,10 +802,17 @@ describe('game turns', () => {
         const farmer = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
         const pig = game.players[0]!.meeples.find(({ type }) => type === 'pig')!;
         game.placedTiles[0]!.meeples = [
-            { meepleId: farmer.id, featureId: 'existing-field' },
+            {
+                meepleId: farmer.id,
+                featureId: 'existing-field',
+                cellX: 0,
+                cellY: 0,
+            },
             {
                 meepleId: pig.id,
                 featureId: 'existing-field',
+                cellX: 0,
+                cellY: 0,
                 attachedMeepleId: farmer.id,
             },
         ];
@@ -740,7 +825,7 @@ describe('game turns', () => {
         expect(game.turnPhase).toBe('resolving-pigs');
         expect(game.pendingPigDecisions).toHaveLength(1);
         expect(game.placedTiles[0]?.meeples).toEqual([
-            { meepleId: farmer.id, featureId: 'existing-field' },
+            { meepleId: farmer.id, featureId: 'existing-field', cellX: 0, cellY: 0 },
         ]);
     });
 
@@ -789,8 +874,8 @@ describe('game turns', () => {
         const firstFarmer = game.players[0]!.meeples.find(({ type }) => type === 'normal')!;
         const secondFarmer = game.players[1]!.meeples.find(({ type }) => type === 'normal')!;
         game.placedTiles[0]!.meeples = [
-            { meepleId: firstFarmer.id, featureId: 'field-1' },
-            { meepleId: secondFarmer.id, featureId: 'field-2' },
+            { meepleId: firstFarmer.id, featureId: 'field-1', cellX: 0, cellY: 0 },
+            { meepleId: secondFarmer.id, featureId: 'field-2', cellX: 0, cellY: 0 },
         ];
         game.turnPhase = 'resolving-pigs';
         game.pendingPigDecisions = [
@@ -818,7 +903,7 @@ describe('game turns', () => {
         expect(game.turnPhase).toBe('placing-tile');
         expect(game.currentPlayerIndex).toBe(1);
         expect(game.placedTiles[0]?.meeples).toEqual([
-            { meepleId: firstFarmer.id, featureId: 'field-1' },
+            { meepleId: firstFarmer.id, featureId: 'field-1', cellX: 0, cellY: 0 },
         ]);
     });
 });

@@ -50,11 +50,17 @@ Goods (chicken, wheat, and cloth) scoring rules are implemented.
     - The player orients it toward an adjacent occupied tile.
     - Continuous line of sight containing a meeple restricts orientation to those directions.
     - Meeples cannot be placed on features in the dragon-hoard cell.
-- A dragon symbol activates the dragon.
-    - The player who places the dragon symbol decides the second sweep direction.
-    - Orient dragon according to rules above.
+- **Implemented: dragon symbols**
+    - Before placing the symbol tile, the dragon is activated twice.
+    - The dragon does one sweep (moves forward in a straight line until there are no more tiles) in the direction it is facing.
+        - All meeple gets 'eaten' and returned to the player without scoring.
+    - The player who drew the dragon symbol tile then picks the direction the dragon faces at the end of the first sweep.
+        - The rules are the same as placing on dragon hoard.
+    - The dragon then does a second sweep eating meeples in its path.
+    - The player picks the next orientation of the dragon according to the same rules.
     - Then place tile and proceed with turn normally.
-- The player that completes a feature but scores no points can assign the fairy to one of their meeple.
+- When the player completes a road or city but scored no points, they can assign the fairy to one of their meeple.
+    - This is independent of if another player scored points from the road or city.
     - Fairy protects meeple from dragon. Remove dragon from play.
     - Bonus 3 points if feature the meeple the fairy is attached to is complete.
     - At the start of the next turn, the player decides where to place the dragon.

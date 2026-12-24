@@ -47,7 +47,7 @@ describe('end-game scoring', () => {
             'road-tile',
             0,
             [road],
-            [{ meepleId: 'player-meeple', featureId: 'road' }],
+            [{ meepleId: 'player-meeple', featureId: 'road', cellX: 0, cellY: 0 }],
         );
 
         const result = scoreEndGame([player()], [tile], false);
@@ -67,14 +67,14 @@ describe('end-game scoring', () => {
             'completed-road',
             0,
             [road],
-            [{ meepleId: 'player-meeple', featureId: 'road' }],
+            [{ meepleId: 'player-meeple', featureId: 'road', cellX: 0, cellY: 0 }],
         );
 
         const result = scoreEndGame([player()], [tile], false);
 
         expect(result.players[0]?.score).toBe(0);
         expect(result.placedTiles[0]?.meeples).toEqual([
-            { meepleId: 'player-meeple', featureId: 'road' },
+            { meepleId: 'player-meeple', featureId: 'road', cellX: 0, cellY: 0 },
         ]);
     });
 
@@ -96,7 +96,7 @@ describe('end-game scoring', () => {
             'farm',
             0,
             [city, field],
-            [{ meepleId: 'player-meeple', featureId: 'field' }],
+            [{ meepleId: 'player-meeple', featureId: 'field', cellX: 0, cellY: 0 }],
         );
 
         const included = scoreEndGame([player()], [tile], true);
@@ -106,7 +106,7 @@ describe('end-game scoring', () => {
         expect(included.placedTiles[0]?.meeples).toEqual([]);
         expect(excluded.players[0]?.score).toBe(0);
         expect(excluded.placedTiles[0]?.meeples).toEqual([
-            { meepleId: 'player-meeple', featureId: 'field' },
+            { meepleId: 'player-meeple', featureId: 'field', cellX: 0, cellY: 0 },
         ]);
     });
 

@@ -4,11 +4,13 @@
     let {
         playerName,
         options,
+        step,
         onPlace,
         onHide,
     }: {
         playerName: string;
         options: Direction[];
+        step: 'hoard' | 'first-sweep' | 'second-sweep';
         onPlace: (direction: Direction) => void;
         onHide: () => void;
     } = $props();
@@ -27,7 +29,11 @@
         <span class="player-indicator" aria-hidden="true"></span>
         <span>
             <strong class="active-player">{playerName}</strong>
-            <span class="interrupt-title">Dragon placement</span>
+            <span class="interrupt-title">
+                {step === 'hoard'
+                    ? 'Dragon placement'
+                    : `Dragon sweep ${step === 'first-sweep' ? '1' : '2'}`}
+            </span>
         </span>
     </div>
     <button type="button" class="control-toggle" aria-expanded="true" onclick={onHide}>
@@ -41,9 +47,13 @@
         <div class="choice-copy">
             <p class="body-title">Choose the dragon's direction</p>
             <p class="body-muted">
-                {options.length > 0
-                    ? 'Face the dragon toward a visible meeple, or toward any connected tile if none are visible.'
-                    : 'No valid direction is available.'}
+                {step === 'first-sweep'
+                    ? 'The first sweep is complete. Choose where the dragon faces for its second sweep.'
+                    : step === 'second-sweep'
+                      ? 'The second sweep is complete. Choose the dragon’s direction for its next activation.'
+                      : options.length > 0
+                        ? 'Face the dragon toward a visible meeple, or toward any connected tile if none are visible.'
+                        : 'No valid direction is available.'}
             </p>
         </div>
         <div class="dragon-directions">
@@ -79,7 +89,11 @@
         disabled={!selectedDirection}
         onclick={() => selectedDirection && onPlace(selectedDirection)}
     >
-        Place dragon
+        {step === 'hoard'
+            ? 'Place dragon'
+            : step === 'first-sweep'
+              ? 'Start second sweep'
+              : 'Continue turn'}
     </button>
 </footer>
 
