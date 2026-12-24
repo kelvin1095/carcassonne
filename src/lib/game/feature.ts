@@ -15,6 +15,13 @@ export interface FeatureComponent {
     complete: boolean;
 }
 
+interface FeatureIndex {
+    allFeatures: PlacedFeature[];
+    featuresByCell: Map<string, PlacedFeature[]>;
+    featuresByTile: Map<PlacedTile, PlacedFeature[]>;
+    occupiedCells: Set<string>;
+}
+
 /** Builds a stable identifier for a feature segment on the board. */
 export function getPlacedFeatureKey(
     tile: PlacedTile,
@@ -77,28 +84,11 @@ export function getPlacedFeatures(tile: PlacedTile): PlacedFeature[] {
     );
 }
 
-/**
- * Finds the complete connected component for one logical feature on a tile.
- * Matching feature IDs across composite segments represent the same feature.
- */
-export function getFeatureComponent(
-    placedTiles: PlacedTile[],
-    startX: number,
-    startY: number,
-    startFeatureId: string,
-): FeatureComponent | null {
-    const startTile = placedTiles.find((tile) => tile.x === startX && tile.y === startY);
-    if (!startTile) return null;
-
+function createFeatureIndex(placedTiles: PlacedTile[]): FeatureIndex {
     const allFeatures = placedTiles.flatMap(getPlacedFeatures);
-    const startFeatures = allFeatures.filter(
-        ({ tile, feature }) => tile === startTile && feature.id === startFeatureId,
-    );
-    const startFeature = startFeatures[0];
-    if (!startFeature) return null;
-
     const featuresByCell = new Map<string, PlacedFeature[]>();
     const featuresByTile = new Map<PlacedTile, PlacedFeature[]>();
+
     for (const placedFeature of allFeatures) {
         const cellKey = `${placedFeature.x},${placedFeature.y}`;
         const cellFeatures = featuresByCell.get(cellKey) ?? [];
@@ -109,11 +99,27 @@ export function getFeatureComponent(
         tileFeatures.push(placedFeature);
         featuresByTile.set(placedFeature.tile, tileFeatures);
     }
-    const occupiedCells = new Set(
-        placedTiles.flatMap((tile) => getOccupiedTileCells(tile).map(({ x, y }) => `${x},${y}`)),
-    );
 
-    const visited = new Map<string, PlacedFeature>();
+    return {
+        allFeatures,
+        featuresByCell,
+        featuresByTile,
+        occupiedCells: new Set(
+            placedTiles.flatMap((tile) =>
+                getOccupiedTileCells(tile).map(({ x, y }) => `${x},${y}`),
+            ),
+        ),
+    };
+}
+
+function getFeatureComponentFromIndex(
+    index: FeatureIndex,
+    startFeatures: PlacedFeature[],
+    visited: Map<string, PlacedFeature>,
+): FeatureComponent | null {
+    const startFeature = startFeatures[0];
+    if (!startFeature) return null;
+
     const queue = [...startFeatures];
     let open = false;
     let queueIndex = 0;
@@ -123,7 +129,7 @@ export function getFeatureComponent(
         if (!current || visited.has(current.key)) continue;
         visited.set(current.key, current);
 
-        for (const placedFeature of featuresByTile.get(current.tile) ?? []) {
+        for (const placedFeature of index.featuresByTile.get(current.tile) ?? []) {
             if (
                 current.feature.type !== 'road' &&
                 placedFeature.feature.id !== current.feature.id &&
@@ -142,9 +148,9 @@ export function getFeatureComponent(
             const neighbourOffset = getBoundaryNeighbour(connection);
             if (!neighbourOffset) continue;
 
-            const neighbourX = current.x + neighbourOffset.x;
-            const neighbourY = current.y + neighbourOffset.y;
-            const neighbourFeatures = featuresByCell.get(`${neighbourX},${neighbourY}`);
+            const neighbourFeatures = index.featuresByCell.get(
+                `${current.x + neighbourOffset.x},${current.y + neighbourOffset.y}`,
+            );
 
             if (!neighbourFeatures) {
                 open = true;
@@ -182,7 +188,7 @@ export function getFeatureComponent(
             [1, 1],
         ];
         complete = neighbours.every(([dx, dy]) =>
-            occupiedCells.has(`${startFeature.x + dx},${startFeature.y + dy}`),
+            index.occupiedCells.has(`${startFeature.x + (dx ?? 0)},${startFeature.y + (dy ?? 0)}`),
         );
     }
 
@@ -193,24 +199,50 @@ export function getFeatureComponent(
     };
 }
 
+/**
+ * Finds the complete connected component for one logical feature on a tile.
+ * Matching feature IDs across composite segments represent the same feature.
+ */
+export function getFeatureComponent(
+    placedTiles: PlacedTile[],
+    startX: number,
+    startY: number,
+    startFeatureId: string,
+): FeatureComponent | null {
+    const startTile = placedTiles.find((tile) => tile.x === startX && tile.y === startY);
+    if (!startTile) return null;
+
+    const index = createFeatureIndex(placedTiles);
+    const startFeatures = (index.featuresByTile.get(startTile) ?? []).filter(
+        ({ tile, feature }) => tile === startTile && feature.id === startFeatureId,
+    );
+    return getFeatureComponentFromIndex(index, startFeatures, new Map());
+}
+
 /** Finds the unique connected feature components across every placed tile. */
 export function getAllFeatureComponents(placedTiles: PlacedTile[]): FeatureComponent[] {
-    const components = new Map<string, FeatureComponent>();
+    const index = createFeatureIndex(placedTiles);
+    const visited = new Map<string, PlacedFeature>();
+    const components: FeatureComponent[] = [];
 
-    for (const tile of placedTiles) {
-        for (const feature of getPlacedFeatures(tile)) {
-            if (components.has(feature.key)) continue;
+    for (const feature of index.allFeatures) {
+        if (visited.has(feature.key)) continue;
 
-            const component = getFeatureComponent(placedTiles, tile.x, tile.y, feature.feature.id);
-            if (!component) continue;
+        const componentVisited = new Map<string, PlacedFeature>();
+        const component = getFeatureComponentFromIndex(
+            index,
+            (index.featuresByTile.get(feature.tile) ?? []).filter(
+                ({ feature: candidate }) => candidate.id === feature.feature.id,
+            ),
+            componentVisited,
+        );
+        if (!component) continue;
 
-            for (const member of component.features) {
-                components.set(member.key, component);
-            }
-        }
+        for (const member of componentVisited.values()) visited.set(member.key, member);
+        components.push(component);
     }
 
-    return [...new Set(components.values())];
+    return components;
 }
 
 /** Finds feature components affected by a newly placed tile. */

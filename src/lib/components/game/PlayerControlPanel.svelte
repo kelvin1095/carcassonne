@@ -145,7 +145,6 @@
             return option ? [option] : [];
         });
     });
-    const tokenOptions = $derived(availableMeepleOptions);
     const bannerMeepleOption = $derived(
         availableMeepleOptions.find(({ type }) => type === 'normal') ?? availableMeepleOptions[0],
     );
@@ -325,7 +324,7 @@
                                 ? `Choose meeple for ${selectedFeature.type}`
                                 : 'Available tokens'}
                         >
-                            {#each tokenOptions as option (option.type)}
+                            {#each availableMeepleOptions as option (option.type)}
                                 {@render meepleOption(option)}
                             {/each}
                         </div>

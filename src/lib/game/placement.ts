@@ -13,7 +13,13 @@ export interface RotatedTileSegment extends TileSegment {
     y: number;
 }
 
+export interface PlacedTileSegmentIndex {
+    segmentsByCell: Map<string, RotatedTileSegment>;
+}
+
 const directions: Direction[] = ['north', 'east', 'south', 'west'];
+// shortcut: tile definitions are immutable after first rotation; clone them before editing catalog data.
+const rotatedSegmentCache = new WeakMap<TileDefinition, RotatedTileSegment[][]>();
 
 /** Reads a tile's dimensions, using one cell for tiles without composite segments. */
 function getTileDimensions(tile: TileDefinition): { width: number; height: number } {
@@ -66,6 +72,11 @@ export function getRotatedTileSegments(
     tile: TileDefinition,
     rotation: number,
 ): RotatedTileSegment[] {
+    const turns = getRotationTurns(rotation);
+    const cachedRotations = rotatedSegmentCache.get(tile);
+    const cached = cachedRotations?.[turns];
+    if (cached) return cached;
+
     let { width, height } = getTileDimensions(tile);
     let segments = getTileSegments(tile).map((segment) => ({
         ...segment,
@@ -73,7 +84,7 @@ export function getRotatedTileSegments(
         features: segment.features.map((feature) => ({ ...feature, edges: [...feature.edges] })),
     }));
 
-    for (let turn = 0; turn < getRotationTurns(rotation); turn++) {
+    for (let turn = 0; turn < turns; turn++) {
         segments = segments.map((segment) => ({
             x: height - 1 - segment.y,
             y: segment.x,
@@ -86,7 +97,24 @@ export function getRotatedTileSegments(
         [width, height] = [height, width];
     }
 
+    const rotations = cachedRotations ?? [];
+    rotations[turns] = segments;
+    rotatedSegmentCache.set(tile, rotations);
+
     return segments;
+}
+
+/** Indexes every rotated segment on the board by absolute cell. */
+export function getPlacedTileSegmentIndex(placedTiles: PlacedTile[]): PlacedTileSegmentIndex {
+    const segmentsByCell = new Map<string, RotatedTileSegment>();
+
+    for (const tile of placedTiles) {
+        for (const segment of getRotatedTileSegments(tile.tile, tile.rotation)) {
+            segmentsByCell.set(`${tile.x + segment.x},${tile.y + segment.y}`, segment);
+        }
+    }
+
+    return { segmentsByCell };
 }
 
 /** Returns unique logical features for the tile, suitable for meeple choices. */
@@ -123,12 +151,19 @@ export function getRotatedTileDimensions(
 
 /** Checks whether a grid position directly touches at least one placed segment. */
 export function touchesExistingTile(x: number, y: number, placedTiles: PlacedTile[]): boolean {
-    return placedTiles.some((placedTile) =>
-        getOccupiedTileCells(placedTile).some(
-            (cell) =>
-                (cell.x === x && Math.abs(cell.y - y) === 1) ||
-                (cell.y === y && Math.abs(cell.x - x) === 1),
-        ),
+    return touchesExistingCell(x, y, getPlacedTileSegmentIndex(placedTiles).segmentsByCell);
+}
+
+function touchesExistingCell(
+    x: number,
+    y: number,
+    segmentsByCell: Map<string, RotatedTileSegment>,
+): boolean {
+    return (
+        segmentsByCell.has(`${x},${y - 1}`) ||
+        segmentsByCell.has(`${x},${y + 1}`) ||
+        segmentsByCell.has(`${x - 1},${y}`) ||
+        segmentsByCell.has(`${x + 1},${y}`)
     );
 }
 
@@ -170,18 +205,11 @@ export function edgesMatch(
     y: number,
     rotation: number,
     placedTiles: PlacedTile[],
+    index = getPlacedTileSegmentIndex(placedTiles),
 ): boolean {
     const proposedSegments = getRotatedTileSegments(tile, rotation);
     const proposedAt = new Map(
         proposedSegments.map((segment) => [`${segment.x},${segment.y}`, segment]),
-    );
-    const existingAt = new Map(
-        placedTiles.flatMap((placedTile) =>
-            getRotatedTileSegments(placedTile.tile, placedTile.rotation).map((segment) => [
-                `${placedTile.x + segment.x},${placedTile.y + segment.y}`,
-                segment,
-            ]),
-        ),
     );
     const offsets: Record<Direction, { x: number; y: number; opposite: Direction }> = {
         north: { x: 0, y: -1, opposite: 'south' },
@@ -201,7 +229,7 @@ export function edgesMatch(
                 return segment.edges[direction] === internalNeighbour.edges[offset.opposite];
             }
 
-            const neighbour = existingAt.get(`${x + neighbourX},${y + neighbourY}`);
+            const neighbour = index.segmentsByCell.get(`${x + neighbourX},${y + neighbourY}`);
             return !neighbour || segment.edges[direction] === neighbour.edges[offset.opposite];
         }),
     );
@@ -214,9 +242,10 @@ export function tileTouchesExisting(
     y: number,
     rotation: number,
     placedTiles: PlacedTile[],
+    index = getPlacedTileSegmentIndex(placedTiles),
 ): boolean {
     return getRotatedTileSegments(tile, rotation).some((segment) =>
-        touchesExistingTile(x + segment.x, y + segment.y, placedTiles),
+        touchesExistingCell(x + segment.x, y + segment.y, index.segmentsByCell),
     );
 }
 
@@ -227,18 +256,11 @@ export function riverTileConnects(
     y: number,
     rotation: number,
     placedTiles: PlacedTile[],
+    index = getPlacedTileSegmentIndex(placedTiles),
 ): boolean {
     if (tile.category !== 'river') return true;
 
     const proposedSegments = getRotatedTileSegments(tile, rotation);
-    const existingAt = new Map(
-        placedTiles.flatMap((placedTile) =>
-            getRotatedTileSegments(placedTile.tile, placedTile.rotation).map((segment) => [
-                `${placedTile.x + segment.x},${placedTile.y + segment.y}`,
-                segment,
-            ]),
-        ),
-    );
     const offsets: Record<Direction, { x: number; y: number; opposite: Direction }> = {
         north: { x: 0, y: -1, opposite: 'south' },
         east: { x: 1, y: 0, opposite: 'west' },
@@ -253,7 +275,7 @@ export function riverTileConnects(
             if (segment.edges[direction] !== 'river') continue;
 
             const offset = offsets[direction];
-            const neighbour = existingAt.get(
+            const neighbour = index.segmentsByCell.get(
                 `${x + segment.x + offset.x},${y + segment.y + offset.y}`,
             );
             if (neighbour?.edges[offset.opposite] === 'river') {

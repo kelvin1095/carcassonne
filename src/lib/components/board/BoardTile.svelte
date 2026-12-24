@@ -42,16 +42,10 @@
             ),
         ),
     );
-    const dragonRotation = $derived(
-        dragon?.direction === 'north'
-            ? 270
-            : dragon?.direction === 'east'
-              ? 0
-              : dragon?.direction === 'south'
-                ? 90
-                : 180,
+    const featuresById = $derived(
+        new Map(getTileFeatures(placedTile.tile).map((feature) => [feature.id, feature])),
     );
-    const dragonArrowRotation = $derived(
+    const dragonRotation = $derived(
         dragon?.direction === 'north'
             ? 270
             : dragon?.direction === 'east'
@@ -62,17 +56,14 @@
     );
     const dragonAnchor = $derived.by(() => {
         if (!dragon || dragon.tileX !== placedTile.x || dragon.tileY !== placedTile.y) return null;
-        const feature = getTileFeatures(placedTile.tile).find(({ id }) => id === dragon.featureId);
-        return getRotatedAnchor(feature?.anchor, placedTile.rotation);
+        return getRotatedAnchor(featuresById.get(dragon.featureId)?.anchor, placedTile.rotation);
     });
 
     /** Resolves a meeple placement into its anchor and player appearance. */
     function getMeepleDisplay(
         placement: MeeplePlacement,
     ): { x: number; y: number; color: string; type: MeepleType } | null {
-        const anchor = getTileFeatures(placedTile.tile).find(
-            (feature) => feature.id === placement.featureId,
-        )?.anchor;
+        const anchor = featuresById.get(placement.featureId)?.anchor;
         const meeple = meepleDisplayById.get(placement.meepleId);
         const rotatedAnchor = getRotatedAnchor(anchor, placedTile.rotation);
         return rotatedAnchor && meeple ? { ...rotatedAnchor, ...meeple } : null;
@@ -119,7 +110,7 @@
             class="dragon-marker"
             role="img"
             aria-label={`Dragon facing ${dragon.direction}`}
-            style={`left: ${dragonAnchor.x * 100}%; top: ${dragonAnchor.y * 100}%; --dragon-rotation: ${dragonRotation}deg; --dragon-arrow-rotation: ${dragonArrowRotation}deg;`}
+            style={`left: ${dragonAnchor.x * 100}%; top: ${dragonAnchor.y * 100}%; --dragon-rotation: ${dragonRotation}deg; --dragon-arrow-rotation: ${dragonRotation}deg;`}
         >
             <span class="dragon-icon" aria-hidden="true"></span>
             <span class="dragon-direction" aria-hidden="true"></span>
@@ -138,9 +129,7 @@
     {/each}
     {#if placementActive}
         {#each placementTargets as target (getMeeplePlacementTargetKey(target))}
-            {@const feature = getTileFeatures(placedTile.tile).find(
-                ({ id }) => id === target.featureId,
-            )}
+            {@const feature = featuresById.get(target.featureId)}
             {@const anchor = getRotatedAnchor(feature?.anchor, placedTile.rotation)}
             {#if feature && anchor}
                 <button

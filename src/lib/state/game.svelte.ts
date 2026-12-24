@@ -9,17 +9,12 @@ import {
     type Direction,
     type MeeplePlacementTarget,
 } from '#lib/types/tiles.ts';
-import {
-    getDragonDirectionOptions,
-    getDragonHoardLocation,
-    isDragonHoardCell,
-} from '#lib/game/dragon.ts';
+import { getDragonDirectionOptions, getDragonHoardLocation } from '#lib/game/dragon.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
 import { placeTile } from '#lib/game/game.ts';
 import {
     getAllFeatureComponents,
     getCompletedFeaturesForTile,
-    getFeatureComponent,
     getFeatureComponentsForTile,
     getPlacedFeatures,
 } from '#lib/game/feature.ts';
@@ -335,12 +330,7 @@ export class GameState {
         targetOrFeatureId: MeeplePlacementTarget | string,
     ): MeeplePlacementOptions {
         const placement = this.getMeeplePlacementContext(targetOrFeatureId);
-        if (!placement) return { primary: [], additional: [] };
-        return getMeeplePlacementOptions(
-            placement.availableMeeples,
-            placement.featureType,
-            this.selectedExpansions,
-        );
+        return placement?.options ?? { primary: [], additional: [] };
     }
 
     /** Validates a requested meeple combination and resolves the meeples to place. */
@@ -350,8 +340,11 @@ export class GameState {
     ) {
         const placement = this.getMeeplePlacementContext(targetOrFeatureId);
         if (!placement) return null;
-        const options = this.getMeeplePlacementOptions(targetOrFeatureId);
-        const meeples = resolveMeeplePlacement(meepleTypes, options, placement.availableMeeples);
+        const meeples = resolveMeeplePlacement(
+            meepleTypes,
+            placement.options,
+            placement.availableMeeples,
+        );
         return meeples ? { meeples, target: placement.target } : null;
     }
 
@@ -368,41 +361,23 @@ export class GameState {
             return null;
         }
 
-        const candidates = this.getMeeplePlacementTargets();
-        const target =
+        const choice =
             typeof targetOrFeatureId === 'string'
-                ? candidates.find(
-                      (candidate) =>
-                          candidate.tileX === pendingTile.x &&
-                          candidate.tileY === pendingTile.y &&
-                          candidate.featureId === targetOrFeatureId,
+                ? this.getMeeplePlacementChoices().find(
+                      ({ target }) =>
+                          target.tileX === pendingTile.x &&
+                          target.tileY === pendingTile.y &&
+                          target.featureId === targetOrFeatureId,
                   )
-                : candidates.find(
-                      (candidate) =>
-                          candidate.tileX === targetOrFeatureId.tileX &&
-                          candidate.tileY === targetOrFeatureId.tileY &&
-                          candidate.cellX === targetOrFeatureId.cellX &&
-                          candidate.cellY === targetOrFeatureId.cellY &&
-                          candidate.featureId === targetOrFeatureId.featureId,
+                : this.getMeeplePlacementChoices().find(
+                      ({ target }) =>
+                          target.tileX === targetOrFeatureId.tileX &&
+                          target.tileY === targetOrFeatureId.tileY &&
+                          target.cellX === targetOrFeatureId.cellX &&
+                          target.cellY === targetOrFeatureId.cellY &&
+                          target.featureId === targetOrFeatureId.featureId,
                   );
-        if (!target) return null;
-        if (isDragonHoardCell(this.placedTiles, target.cellX, target.cellY)) return null;
-
-        const component = getFeatureComponent(
-            this.placedTiles,
-            target.tileX,
-            target.tileY,
-            target.featureId,
-        );
-        if (!component || !['city', 'road', 'field', 'monastery'].includes(component.type)) {
-            return null;
-        }
-        if (!canPlaceMeepleOnFeature(this.selectedExpansions, component.type)) return null;
-
-        const featureIsOccupied = component.features.some(({ tile, feature }) =>
-            tile.meeples.some((meeple) => meeple.featureId === feature.id),
-        );
-        if (featureIsOccupied) return null;
+        if (!choice) return null;
 
         const usedMeepleIds = new Set(
             this.placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
@@ -412,7 +387,11 @@ export class GameState {
             ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
         );
 
-        return { availableMeeples, featureType: component.type, target };
+        return {
+            availableMeeples,
+            target: choice.target,
+            options: choice.options,
+        };
     }
 
     /** Ends the current turn without placing a meeple. */

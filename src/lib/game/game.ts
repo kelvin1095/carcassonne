@@ -2,6 +2,7 @@ import type { PlacedTile } from '#lib/types/tiles.ts';
 import type { PlacementRequest, PlacementResult } from '#lib/types/game.ts';
 import {
     edgesMatch,
+    getPlacedTileSegmentIndex,
     getRotatedTileSegments,
     riverTileConnects,
     tileTouchesExisting,
@@ -9,36 +10,46 @@ import {
 
 /** Checks whether a tile can be placed at the requested position and rotation. */
 export function canPlaceTile(request: PlacementRequest, placedTiles: PlacedTile[]): boolean {
+    if (!Number.isFinite(request.rotation) || request.rotation % 90 !== 0) {
+        return false;
+    }
+
     const newSegments = getRotatedTileSegments(request.tile, request.rotation);
-    const occupied = new Set(
-        placedTiles.flatMap((tile) =>
-            getRotatedTileSegments(tile.tile, tile.rotation).map(
-                (segment) => `${tile.x + segment.x},${tile.y + segment.y}`,
-            ),
-        ),
-    );
+    const index = getPlacedTileSegmentIndex(placedTiles);
 
     if (
         newSegments.some((segment) =>
-            occupied.has(`${request.x + segment.x},${request.y + segment.y}`),
+            index.segmentsByCell.has(`${request.x + segment.x},${request.y + segment.y}`),
         )
     ) {
         return false;
     }
 
-    if (!tileTouchesExisting(request.tile, request.x, request.y, request.rotation, placedTiles)) {
+    if (
+        !tileTouchesExisting(
+            request.tile,
+            request.x,
+            request.y,
+            request.rotation,
+            placedTiles,
+            index,
+        )
+    ) {
         return false;
     }
 
-    if (!edgesMatch(request.tile, request.x, request.y, request.rotation, placedTiles)) {
+    if (!edgesMatch(request.tile, request.x, request.y, request.rotation, placedTiles, index)) {
         return false;
     }
 
-    if (!Number.isFinite(request.rotation) || request.rotation % 90 !== 0) {
-        return false;
-    }
-
-    return riverTileConnects(request.tile, request.x, request.y, request.rotation, placedTiles);
+    return riverTileConnects(
+        request.tile,
+        request.x,
+        request.y,
+        request.rotation,
+        placedTiles,
+        index,
+    );
 }
 
 /** Validates a placement request and builds the tile record to add to the board. */

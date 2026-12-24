@@ -8,7 +8,7 @@
     import type { MeeplePlacementTarget, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
     import { getBoardBounds, getBoardSize, TILE_SIZE, GRID_GAP } from '#lib/game/board.ts';
     import { getRotatedTileDimensions } from '#lib/game/placement.ts';
-    import { getBoardViewCells, getTileBorderSegments } from '#lib/game/boardView.ts';
+    import { getBoardViewCells } from '#lib/game/boardView.ts';
     import { getTilePlacementPreview, isTilePreviewValid } from '#lib/game/tilePreview.ts';
 
     let {
@@ -68,12 +68,8 @@
     });
 
     const boardView = $derived(getBoardViewCells(placedTiles));
-    const occupiedCells = $derived(boardView.occupied);
-    const occupiedCellKeys = $derived(new Set(occupiedCells.map(({ x, y }) => `${x},${y}`)));
     const candidateCells = $derived(boardView.candidates);
     const candidateCellKeys = $derived(new Set(candidateCells.map(({ x, y }) => `${x},${y}`)));
-
-    const boardCells = $derived(boardView.all);
 
     /** Begins panning the board with a primary-pointer press. */
     function handlePointerDown(event: PointerEvent) {
@@ -188,8 +184,9 @@
         zoomAt(1, boardViewport.clientWidth / 2, boardViewport.clientHeight / 2);
     }
 
-    const previewPlacedTile = $derived(
-        getTilePlacementPreview(
+    let cachedPreviewPlacedTile: PlacedTile | null = null;
+    const previewPlacedTile = $derived.by(() => {
+        const nextPreview = getTilePlacementPreview(
             dragPosition,
             boardElement?.getBoundingClientRect() ?? null,
             bounds,
@@ -197,12 +194,18 @@
             previewTile,
             previewRotation,
             candidateCellKeys,
-        ),
-    );
-
-    const tileBorderSegments = $derived(
-        getTileBorderSegments(placedTiles, previewPlacedTile, bounds, zoom),
-    );
+        );
+        if (
+            nextPreview?.tile === cachedPreviewPlacedTile?.tile &&
+            nextPreview?.x === cachedPreviewPlacedTile?.x &&
+            nextPreview?.y === cachedPreviewPlacedTile?.y &&
+            nextPreview?.rotation === cachedPreviewPlacedTile?.rotation
+        ) {
+            return cachedPreviewPlacedTile;
+        }
+        cachedPreviewPlacedTile = nextPreview;
+        return nextPreview;
+    });
 
     const isValidPlacement = $derived(isTilePreviewValid(previewPlacedTile, placedTiles));
 
@@ -265,15 +268,13 @@
                     transform: scale(${zoom});
                 `}
             >
-                {#each boardCells as cell (`${cell.x}-${cell.y}`)}
-                    {#if !occupiedCellKeys.has(`${cell.x},${cell.y}`)}
-                        <div
-                            style={`grid-column: ${cell.x - bounds.minX + 1};
-                                grid-row: ${cell.y - bounds.minY + 1};`}
-                        >
-                            <BoardCell />
-                        </div>
-                    {/if}
+                {#each candidateCells as cell (`${cell.x}-${cell.y}`)}
+                    <div
+                        style={`grid-column: ${cell.x - bounds.minX + 1};
+                            grid-row: ${cell.y - bounds.minY + 1};`}
+                    >
+                        <BoardCell />
+                    </div>
                 {/each}
                 {#each placedTiles as placedTile (`${placedTile.x}-${placedTile.y}`)}
                     {@const tileTargets = meeplePlacementTargets.filter(
@@ -305,17 +306,6 @@
                         />
                     </div>
                 {/if}
-                <div class="tile-border-layer" aria-hidden="true">
-                    {#each tileBorderSegments as segment (segment.key)}
-                        <div
-                            class="tile-border"
-                            class:preview-border={segment.preview}
-                            class:valid={segment.preview && isValidPlacement}
-                            class:invalid={segment.preview && !isValidPlacement}
-                            style={`left: ${segment.left}px; top: ${segment.top}px; width: ${segment.width}px; height: ${segment.height}px;`}
-                        ></div>
-                    {/each}
-                </div>
             </div>
         </div>
     </div>
@@ -377,32 +367,6 @@
         margin: auto;
         cursor: grab;
         touch-action: none;
-    }
-
-    .tile-border-layer {
-        display: none;
-        position: absolute;
-        z-index: 3;
-        inset: 0;
-        pointer-events: none;
-    }
-
-    .tile-border {
-        position: absolute;
-        background: #2e2a24;
-        pointer-events: none;
-    }
-
-    .preview-border {
-        opacity: 0.25;
-    }
-
-    .preview-border.valid {
-        opacity: 0.7;
-    }
-
-    .preview-border.invalid {
-        opacity: 0.25;
     }
 
     .preview-overlay {

@@ -2,7 +2,7 @@
 
 ## General
 
-- **Finish layered board rendering:** `GameBoard.svelte` computes a tile-border overlay, but `.tile-border-layer` is hidden with `display: none`. Finish the background → tile images → boundary frames rendering and verify alignment at different zoom levels, including previews and shared edges.
+- Finish layered board rendering
 
 - Improve player setup with editable names and colours.
 
