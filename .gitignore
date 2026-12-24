@@ -25,5 +25,6 @@ Thumbs.db
 # Other
 static/**/*.jpeg
 static/**/*.svg
+static/**/*.png
 .vscode/
 .github/

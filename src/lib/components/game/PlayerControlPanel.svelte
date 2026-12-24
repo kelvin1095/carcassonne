@@ -1,5 +1,9 @@
 <script lang="ts">
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
+    import BuilderDoubleTurnAckPanel from '#lib/components/game/BuilderDoubleTurnAckPanel.svelte';
+    import ControlBoxHeader from '#lib/components/game/ControlBoxHeader.svelte';
+    import DragonPlacementPanel from '#lib/components/game/DragonPlacementPanel.svelte';
+    import PigOptionPanel from '#lib/components/game/PigOptionPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type {
         AvailableMeepleType,
@@ -7,6 +11,14 @@
         MeepleType,
     } from '#lib/types/meeple.ts';
     import type { TileDefinition, TileFeature } from '#lib/types/tiles.ts';
+
+    type ControlMode =
+        | 'dragon'
+        | 'builder_double_turn_ack'
+        | 'pig_option'
+        | 'place_tile'
+        | 'place_meeple'
+        | 'waiting';
 
     let {
         game,
@@ -47,25 +59,38 @@
     const controlPlayer = $derived(
         game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
     );
-    const pendingBuilderPlayer = $derived(
-        game.pendingBuilderTurn
-            ? game.players.find(({ id }) => id === game.pendingBuilderTurn?.playerId)
-            : null,
-    );
+    const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
+    const activeMode = $derived(resolveActiveMode());
+
+    function resolveActiveMode(): ControlMode {
+        if (game.gameOver) return 'waiting';
+        if (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) return 'dragon';
+        if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
+        if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
+        if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'place_meeple';
+        if (game.turnPhase === 'placing-tile' && (game.nextTile || game.nextTileChoice)) {
+            return 'place_tile';
+        }
+        return 'waiting';
+    }
+
     const isScoringLab = $derived(tileCatalog.length > 0);
     const phaseTitle = $derived(
         game.gameOver
             ? 'Game over'
-            : game.turnPhase === 'placing-meeple'
-              ? 'Meeple placement'
-              : game.turnPhase === 'resolving-pigs'
+            : activeMode === 'dragon'
+              ? 'Dragon placement'
+              : activeMode === 'pig_option'
                 ? 'Pig scoring'
-                : game.nextTileChoice
-                  ? 'Choose river end'
-                  : 'Tile placement',
-    );
-    const stepNumber = $derived(
-        game.turnPhase === 'placing-meeple' || game.turnPhase === 'resolving-pigs' ? 2 : 1,
+                : activeMode === 'builder_double_turn_ack'
+                  ? 'Builder double turn'
+                  : activeMode === 'place_meeple'
+                    ? 'Meeple placement'
+                    : game.nextTileChoice
+                      ? 'Choose river end'
+                      : activeMode === 'waiting'
+                        ? 'Waiting'
+                        : 'Tile placement',
     );
     const selectedFeature = $derived(
         selectedMeepleFeatureId
@@ -136,7 +161,6 @@
             : (featureOptions?.primary[0]?.type ?? 'normal');
         additionalTypes = [];
     });
-
     function toggleAdditional(type: MeepleType) {
         additionalTypes = additionalTypes.includes(type)
             ? additionalTypes.filter((selectedType) => selectedType !== type)
@@ -233,31 +257,38 @@
         aria-label="Game controls"
         style:--player-color={controlPlayer?.color ?? '#e3bd70'}
     >
-        <header class="control-header">
-            <div class="phase-heading">
-                <span class="player-indicator" aria-hidden="true"></span>
-                <span class="active-player">{controlPlayer?.name ?? 'Player'}</span>
-            </div>
-            <div class="header-actions">
-                <button
-                    type="button"
-                    class="control-toggle"
-                    aria-expanded="true"
-                    aria-controls="player-control-content"
-                    onclick={() => (showControls = false)}
-                >
-                    Hide
-                </button>
-            </div>
-            <ol class="step-indicator" aria-label="Turn steps">
-                <li class:active={stepNumber === 1}>1. Tile</li>
-                <li class:active={stepNumber === 2}>2. Meeple</li>
-            </ol>
-        </header>
-
-        <div class="control-body" id="player-control-content">
-            {#if game.turnPhase === 'placing-meeple' && game.pendingMeepleTile}
-                <div class="meeple-layout">
+        {#if activeMode === 'dragon'}
+            <DragonPlacementPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                options={dragonDirectionOptions}
+                onPlace={(direction) => game.placeDragon(direction)}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'pig_option' && pendingPigDecision}
+            <PigOptionPanel
+                playerName={pendingPigPlayer?.name ?? 'Player'}
+                decision={pendingPigDecision}
+                onResolve={(returnFarmer) => game.resolvePigDecision(returnFarmer)}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'builder_double_turn_ack'}
+            <BuilderDoubleTurnAckPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                onAcknowledge={() => game.startBuilderDoubleTurn()}
+                onHide={() => (showControls = false)}
+            />
+        {:else}
+            <ControlBoxHeader
+                playerName={controlPlayer?.name ?? 'Player'}
+                phase={activeMode === 'place_meeple'
+                    ? 'place_meeple'
+                    : activeMode === 'place_tile'
+                      ? 'place_tile'
+                      : 'waiting'}
+                onHide={() => (showControls = false)}
+            />
+            <div class="control-body" id="player-control-content">
+                {#if activeMode === 'place_meeple'}
                     <div class="meeple-choice-area">
                         <div class="meeple-status-banner" role="status">
                             <span class="banner-meeple">
@@ -283,146 +314,126 @@
                             {/each}
                         </div>
                     </div>
-                </div>
-                <p class="meeple-error" class:visible={Boolean(meeplePlacementError)} role="status">
-                    {meeplePlacementError}
-                </p>
-            {:else if game.turnPhase === 'resolving-pigs' && pendingPigDecision}
-                <div class="pig-resolution" role="group" aria-label="Pig scoring choice">
-                    <span class="resolution-icon" aria-hidden="true">
-                        +{pendingPigDecision.points}
-                    </span>
-                    <div>
-                        <p class="body-title">
-                            {pendingPigPlayer?.name ?? 'Player'} scores
-                            {pendingPigDecision.points} points
-                        </p>
-                        <p class="body-muted">Return the attached farmer meeple to supply?</p>
-                    </div>
-                </div>
-            {:else if game.nextTileChoice}
-                <div class="river-end-layout">
-                    <div class="choice-copy">
-                        <p class="body-title">Choose a river-end design</p>
-                        <p class="body-muted">Pick the design that best continues the river.</p>
-                    </div>
-                    <div class="river-end-options">
-                        {#each game.nextTileChoice.choices as choice, index (choice.id)}
-                            <button
-                                type="button"
-                                class="river-end-option"
-                                class:selected={game.nextTile?.id === choice.id}
-                                aria-label={`Choose river-end design ${index + 1}`}
-                                aria-pressed={game.nextTile?.id === choice.id}
-                                onclick={() => chooseRiverEnd(choice.id)}
-                            >
-                                <TileDisplay tile={choice} />
-                                <span>Design {index + 1}</span>
-                            </button>
-                        {/each}
-                    </div>
-                </div>
-            {:else if game.turnPhase === 'placing-tile' && game.nextTile}
-                <div class="tile-layout">
-                    <div
-                        class="next-tile"
-                        role="group"
-                        class:dragging={dragPosition !== null}
-                        onpointerdown={onStartDragging}
+                    <p
+                        class="meeple-error"
+                        class:visible={Boolean(meeplePlacementError)}
+                        role="status"
                     >
-                        <TileDisplay tile={game.nextTile} rotation={game.rotation} />
-                    </div>
-                    <div class="tile-actions">
-                        {#if game.pendingBuilderTurn}
-                            <p class="builder-turn-status" role="status">
-                                Builder moved next to the deck.
-                                {pendingBuilderPlayer?.name ?? 'The player'} will take another turn.
-                            </p>
-                        {:else if game.builderBonusTurnActive}
-                            <p class="builder-turn-status" role="status">
-                                {controlPlayer?.name ?? 'The player'} is taking their builder bonus turn.
-                            </p>
-                        {/if}
-                        {#if isScoringLab}
-                            <label class="tile-picker">
-                                <span>Next tile</span>
-                                <select value={game.nextTile?.id ?? ''} onchange={selectNextTile}>
-                                    {#each tileCatalog as group}
-                                        <optgroup label={group.name}>
-                                            {#each group.tiles as tile (tile.id)}
-                                                <option value={tile.id}>{tile.id}</option>
-                                            {/each}
-                                        </optgroup>
-                                    {/each}
-                                </select>
-                            </label>
-                        {/if}
-                        <div class="rotate-controls">
-                            <button
-                                class="rotate-button"
-                                onclick={() => game.rotateTile('anticlockwise')}
-                            >
-                                <kbd>Q</kbd>
-                                <span class="rotate-icon" aria-hidden="true">↺</span>
-                                <span>Rotate left</span>
-                            </button>
-                            <button class="rotate-button" onclick={() => game.rotateTile()}>
-                                <kbd>E</kbd>
-                                <span class="rotate-icon" aria-hidden="true">↻</span>
-                                <span>Rotate right</span>
-                            </button>
+                        {meeplePlacementError}
+                    </p>
+                {:else if game.nextTileChoice}
+                    <div class="river-end-layout">
+                        <div class="choice-copy">
+                            <p class="body-title">Choose a river-end design</p>
+                            <p class="body-muted">Pick the design that best continues the river.</p>
                         </div>
-                        <p class="tile-instruction">
-                            Drag the tile to a highlighted board space. Press Q or E to rotate.
-                        </p>
+                        <div class="river-end-options">
+                            {#each game.nextTileChoice.choices as choice, index (choice.id)}
+                                <button
+                                    type="button"
+                                    class="river-end-option"
+                                    class:selected={game.nextTile?.id === choice.id}
+                                    aria-label={`Choose river-end design ${index + 1}`}
+                                    aria-pressed={game.nextTile?.id === choice.id}
+                                    onclick={() => chooseRiverEnd(choice.id)}
+                                >
+                                    <TileDisplay tile={choice} />
+                                    <span>Design {index + 1}</span>
+                                </button>
+                            {/each}
+                        </div>
                     </div>
-                </div>
-            {:else}
-                <div class="empty-state">
-                    <p class="body-title">No more tiles</p>
-                    <p class="body-muted">The draw deck has been exhausted.</p>
-                </div>
-            {/if}
-        </div>
+                {:else if activeMode === 'place_tile' && game.nextTile}
+                    <div class="tile-layout">
+                        <div
+                            class="next-tile"
+                            role="group"
+                            class:dragging={dragPosition !== null}
+                            onpointerdown={onStartDragging}
+                        >
+                            <TileDisplay tile={game.nextTile} rotation={game.rotation} />
+                        </div>
+                        <div class="tile-actions">
+                            {#if game.builderDoubleTurnActive}
+                                <p class="builder-turn-status" role="status">
+                                    {controlPlayer?.name ?? 'The player'} is placing the second tile of
+                                    their builder double turn.
+                                </p>
+                            {/if}
+                            {#if isScoringLab}
+                                <label class="tile-picker">
+                                    <span>Next tile</span>
+                                    <select
+                                        value={game.nextTile?.id ?? ''}
+                                        onchange={selectNextTile}
+                                    >
+                                        {#each tileCatalog as group}
+                                            <optgroup label={group.name}>
+                                                {#each group.tiles as tile (tile.id)}
+                                                    <option value={tile.id}>{tile.id}</option>
+                                                {/each}
+                                            </optgroup>
+                                        {/each}
+                                    </select>
+                                </label>
+                            {/if}
+                            <div class="rotate-controls">
+                                <button
+                                    type="button"
+                                    class="rotate-button"
+                                    onclick={() => game.rotateTile('anticlockwise')}
+                                >
+                                    <kbd>Q</kbd>
+                                    <span class="rotate-icon" aria-hidden="true">↺</span>
+                                    <span>Rotate left</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="rotate-button"
+                                    onclick={() => game.rotateTile()}
+                                >
+                                    <kbd>E</kbd>
+                                    <span class="rotate-icon" aria-hidden="true">↻</span>
+                                    <span>Rotate right</span>
+                                </button>
+                            </div>
+                            <p class="tile-instruction">
+                                Drag the tile to a highlighted board space. Press Q or E to rotate.
+                            </p>
+                        </div>
+                    </div>
+                {:else}
+                    <div class="empty-state">
+                        <p class="body-title">No more tiles</p>
+                        <p class="body-muted">The draw deck has been exhausted.</p>
+                    </div>
+                {/if}
+            </div>
 
-        <footer class="control-footer">
-            {#if game.turnPhase === 'placing-meeple' && game.pendingMeepleTile}
-                <button
-                    type="button"
-                    class="primary-action"
-                    disabled={!canPlaceSelectedMeeple}
-                    onclick={placeSelected}
-                >
-                    Place meeple
-                </button>
-                <button type="button" class="secondary-action" onclick={onSkipMeeple}>
-                    Skip
-                </button>
-            {:else if game.turnPhase === 'resolving-pigs' && pendingPigDecision}
-                <button
-                    type="button"
-                    class="secondary-action"
-                    onclick={() => game.resolvePigDecision(false)}
-                >
-                    Keep farmer
-                </button>
-                <button
-                    type="button"
-                    class="primary-action"
-                    onclick={() => game.resolvePigDecision(true)}
-                >
-                    Return farmer
-                </button>
-            {:else}
-                <span class="footer-hint">
-                    {game.gameOver
-                        ? 'Final scores are shown in the player rail.'
-                        : game.nextTileChoice && !game.nextTile
-                          ? 'Choose one river-end design to continue.'
-                          : 'Drag the preview onto a valid board space to continue.'}
-                </span>
-            {/if}
-        </footer>
+            <footer class="control-footer">
+                {#if activeMode === 'place_meeple'}
+                    <button
+                        type="button"
+                        class="primary-action"
+                        disabled={!canPlaceSelectedMeeple}
+                        onclick={placeSelected}
+                    >
+                        Place meeple
+                    </button>
+                    <button type="button" class="secondary-action" onclick={onSkipMeeple}>
+                        Skip
+                    </button>
+                {:else}
+                    <span class="footer-hint">
+                        {game.gameOver
+                            ? 'Final scores are shown in the player rail.'
+                            : game.nextTileChoice && !game.nextTile
+                              ? 'Choose one river-end design to continue.'
+                              : 'Drag the preview onto a valid board space to continue.'}
+                    </span>
+                {/if}
+            </footer>
+        {/if}
     </section>
 {:else}
     <button
@@ -445,11 +456,9 @@
         z-index: 4;
         bottom: 32px;
         left: 32px;
-        box-sizing: border-box;
         display: grid;
         width: min(640px, calc(100% - 64px));
         height: 400px;
-        min-height: 400px;
         max-height: calc(100% - 72px);
         grid-template-rows: auto minmax(0, 1fr) auto;
         overflow: hidden;
@@ -457,21 +466,6 @@
         border-radius: 14px;
         background: #19261f;
         box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
-    }
-    .control-header {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 10px 16px;
-        border-bottom: 1px solid #405548;
-        background: #1d2b23;
-        padding: 14px 16px 12px;
-    }
-    .phase-heading,
-    .header-actions {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        gap: 9px;
     }
     .player-indicator {
         width: 13px;
@@ -482,19 +476,6 @@
         background: var(--player-color);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color) 18%, transparent);
     }
-    .active-player {
-        overflow: hidden;
-        color: #f1e8d1;
-        font-family: Georgia, serif;
-        font-size: 0.95rem;
-        font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .header-actions {
-        justify-content: flex-end;
-    }
-    .control-toggle,
     .collapsed-control {
         border: 1px solid color-mix(in srgb, var(--player-color) 55%, #657b69);
         background: color-mix(in srgb, var(--player-color) 12%, #25372a);
@@ -502,36 +483,9 @@
         cursor: pointer;
         font: inherit;
     }
-    .control-toggle {
-        border-radius: 6px;
-        padding: 6px 10px;
-        font-size: 0.78rem;
-    }
-    .control-toggle:hover,
     .collapsed-control:hover {
         border-color: var(--player-color);
         background: color-mix(in srgb, var(--player-color) 20%, #25372a);
-    }
-    .step-indicator {
-        display: grid;
-        grid-column: 1 / -1;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0;
-        margin: 0;
-        padding: 0;
-        color: #76877a;
-        font-size: 0.68rem;
-        list-style: none;
-        text-align: center;
-    }
-    .step-indicator li {
-        border-bottom: 2px solid #34483b;
-        padding-bottom: 5px;
-    }
-    .step-indicator li.active {
-        border-color: var(--player-color);
-        color: #f1e8d1;
-        font-weight: 700;
     }
     .control-body {
         min-height: 0;
@@ -544,9 +498,6 @@
         grid-template-columns: 180px minmax(0, 1fr);
         gap: 18px;
         align-items: center;
-    }
-    .meeple-layout {
-        height: 100%;
     }
     .next-tile {
         aspect-ratio: 1;
@@ -648,7 +599,6 @@
     }
     .meeple-status-banner {
         display: flex;
-        box-sizing: border-box;
         height: 68px;
         align-items: center;
         gap: 14px;
@@ -677,11 +627,9 @@
         background: #223128;
         padding: 7px 9px;
         color: #e4ecdf;
-        text-align: left;
-    }
-    .meeple-option {
         cursor: pointer;
         font: inherit;
+        text-align: left;
     }
     .meeple-option:hover:not(:disabled),
     .meeple-option:focus-visible:not(:disabled),
@@ -741,7 +689,6 @@
     .meeple-error.visible {
         opacity: 1;
     }
-    .pig-resolution,
     .empty-state {
         display: flex;
         height: 100%;
@@ -754,18 +701,6 @@
         flex-direction: column;
         gap: 4px;
         text-align: center;
-    }
-    .resolution-icon {
-        display: grid;
-        width: 56px;
-        height: 56px;
-        place-items: center;
-        border: 1px solid #9c8953;
-        border-radius: 50%;
-        color: #e3bd70;
-        font-family: Georgia, serif;
-        font-size: 1.3rem;
-        font-weight: 700;
     }
     .river-end-layout {
         display: grid;
@@ -805,7 +740,7 @@
     }
     .control-footer {
         display: flex;
-        min-height: 48px;
+        height: 59px;
         align-items: center;
         justify-content: flex-end;
         gap: 8px;
@@ -874,7 +809,6 @@
             left: 28px;
             width: calc(100% - 56px);
             height: 420px;
-            min-height: 420px;
             max-height: calc(100% - 56px);
         }
         .tile-layout {
@@ -888,12 +822,6 @@
         }
     }
     @media (max-width: 520px) {
-        .control-header {
-            grid-template-columns: 1fr;
-        }
-        .header-actions {
-            justify-content: space-between;
-        }
         .tile-layout {
             grid-template-columns: 1fr;
         }
@@ -901,11 +829,10 @@
             width: 128px;
             justify-self: center;
         }
-        .control-footer {
-            flex-wrap: wrap;
-        }
-        .control-footer .footer-hint {
-            width: 100%;
+        .control-footer .primary-action,
+        .control-footer .secondary-action {
+            min-width: 0;
+            flex: 1 1 0;
         }
     }
 </style>

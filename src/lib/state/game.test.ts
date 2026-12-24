@@ -126,6 +126,73 @@ describe('tile rotation', () => {
 });
 
 describe('game turns', () => {
+    it('places and orients the dragon before meeple placement on a hoard tile', () => {
+        const startTile: SingleTileDefinition = {
+            id: 'dragon-start',
+            image: '',
+            category: 'start',
+            role: 'start',
+            edges: { north: 'field', east: 'road', south: 'field', west: 'field' },
+            features: [
+                {
+                    id: 'road',
+                    type: 'road',
+                    edges: ['east'],
+                    anchor: { x: 0.75, y: 0.5 },
+                },
+            ],
+        };
+        const hoardTile: SingleTileDefinition = {
+            id: 'dragon-hoard',
+            image: '',
+            category: 'regular',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'road' },
+            features: [
+                {
+                    id: 'road',
+                    type: 'road',
+                    edges: ['west'],
+                    anchor: { x: 0.25, y: 0.5 },
+                },
+                {
+                    id: 'hoard',
+                    type: 'dragonHoard',
+                    edges: [],
+                    anchor: { x: 0.7, y: 0.7 },
+                },
+            ],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy']);
+        game.initializePlayers(1);
+        game.dragon = {
+            tileX: -10,
+            tileY: -10,
+            featureId: 'old-hoard',
+            direction: 'north',
+        };
+        game.tileDeck = [hoardTile, baseGameTiles[1]!];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.turnPhase).toBe('placing-dragon');
+        expect(game.getDragonDirectionOptions()).toEqual(['west']);
+        expect(game.placeDragon('east')).toBe(false);
+        expect(game.getMeeplePlacementOptions('road')).toEqual({ primary: [], additional: [] });
+
+        expect(game.placeDragon('west')).toBe(true);
+        expect(game.dragon).toEqual({
+            tileX: 1,
+            tileY: 0,
+            featureId: 'hoard',
+            direction: 'west',
+        });
+        expect(game.turnPhase).toBe('placing-meeple');
+        expect(game.placeMeeple('road', ['normal'])).toBe(false);
+
+        game.skipMeeple();
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.dragon?.tileX).toBe(1);
+    });
+
     it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {
         const startTile = baseGameTiles[0]!;
         const nextTile = baseGameTiles[1]!;
@@ -229,7 +296,7 @@ describe('game turns', () => {
 
         expect(game.placeNextTile(1, 0).placed).toBe(true);
 
-        expect(game.pendingBuilderTurn).toEqual({
+        expect(game.pendingBuilderDoubleTurn).toEqual({
             playerId: 'player_1',
             meepleIds: [builder.id],
         });
@@ -242,8 +309,18 @@ describe('game turns', () => {
         game.skipMeeple();
 
         expect(game.currentPlayerIndex).toBe(0);
-        expect(game.pendingBuilderTurn).toBeNull();
-        expect(game.builderBonusTurnActive).toBe(true);
+        expect(game.turnPhase).toBe('builder-double-turn-ack');
+        expect(game.pendingBuilderDoubleTurn).not.toBeNull();
+        expect(game.builderDoubleTurnActive).toBe(false);
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'builder',
+            count: 0,
+        });
+
+        expect(game.startBuilderDoubleTurn()).toBe(true);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.pendingBuilderDoubleTurn).toBeNull();
+        expect(game.builderDoubleTurnActive).toBe(true);
         expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
             type: 'builder',
             count: 1,
@@ -267,7 +344,20 @@ describe('game turns', () => {
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.players[0]?.score).toBe(2);
         expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
-        expect(game.builderBonusTurnActive).toBe(true);
+        expect(game.turnPhase).toBe('builder-double-turn-ack');
+        expect(game.builderDoubleTurnActive).toBe(false);
+
+        expect(game.startBuilderDoubleTurn()).toBe(true);
+        expect(game.builderDoubleTurnActive).toBe(true);
+    });
+
+    it('does not start a builder double turn without the matching pending phase', () => {
+        const game = new GameState([], baseGameTiles[0]!);
+        game.initializePlayers(1);
+
+        expect(game.startBuilderDoubleTurn()).toBe(false);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.builderDoubleTurnActive).toBe(false);
     });
 
     it('returns a completed builder without granting another turn to a different player', () => {
@@ -284,13 +374,13 @@ describe('game turns', () => {
 
         game.placeNextTile(1, 0);
 
-        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.pendingBuilderDoubleTurn).toBeNull();
         expect(game.placedTiles[0]?.meeples).toHaveLength(2);
 
         game.skipMeeple();
 
         expect(game.currentPlayerIndex).toBe(0);
-        expect(game.builderBonusTurnActive).toBe(false);
+        expect(game.builderDoubleTurnActive).toBe(false);
         expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
     });
 
@@ -325,7 +415,7 @@ describe('game turns', () => {
         game.placeNextTile(1, 0);
         game.skipMeeple();
 
-        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.pendingBuilderDoubleTurn).toBeNull();
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.placedTiles[0]?.meeples).toEqual([
             { meepleId: normal.id, featureId: 'road' },
@@ -341,7 +431,7 @@ describe('game turns', () => {
 
         expect(game.placeMeeple('road', ['normal', 'builder'])).toBe(true);
 
-        expect(game.pendingBuilderTurn).toBeNull();
+        expect(game.pendingBuilderDoubleTurn).toBeNull();
         expect(game.currentPlayerIndex).toBe(1);
         expect(game.placedTiles[1]?.meeples).toHaveLength(2);
     });

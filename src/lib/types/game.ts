@@ -1,4 +1,4 @@
-import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
+import type { Direction, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
 export type ExpansionId =
     | 'river'
@@ -31,4 +31,16 @@ export interface PlacementResult {
     placedTile?: PlacedTile;
 }
 
-export type TurnPhase = 'placing-tile' | 'placing-meeple' | 'resolving-pigs';
+export interface DragonState {
+    tileX: number;
+    tileY: number;
+    featureId: string;
+    direction: Direction;
+}
+
+export type TurnPhase =
+    | 'placing-tile'
+    | 'placing-dragon'
+    | 'placing-meeple'
+    | 'resolving-pigs'
+    | 'builder-double-turn-ack';

@@ -110,6 +110,7 @@
                 {dragPosition}
                 previewTile={game.nextTile}
                 previewRotation={game.rotation}
+                dragon={game.dragon}
                 onPlace={placeNextTile}
                 onSelectMeepleFeature={selectMeepleFeature}
             />

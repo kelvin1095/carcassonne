@@ -1,4 +1,4 @@
-import type { ExpansionId, PlacementResult, TurnPhase } from '#lib/types/game.ts';
+import type { DragonState, ExpansionId, PlacementResult, TurnPhase } from '#lib/types/game.ts';
 import {
     isTileChoiceDefinition,
     type PlacedTile,
@@ -6,7 +6,9 @@ import {
     type TileDeckEntry,
     type TileDefinition,
     type FeatureType,
+    type Direction,
 } from '#lib/types/tiles.ts';
+import { getDragonDirectionOptions, getDragonHoardLocation } from '#lib/game/dragon.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
 import { placeTile } from '#lib/game/game.ts';
 import {
@@ -37,9 +39,10 @@ export class GameState {
     currentPlayerIndex = $state(0);
     turnPhase = $state<TurnPhase>('placing-tile');
     pendingMeepleTile = $state<PlacedTile | null>(null);
+    dragon = $state<DragonState | null>(null);
     pendingPigDecisions = $state<PendingPigDecision[]>([]);
-    pendingBuilderTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
-    builderBonusTurnActive = $state(false);
+    pendingBuilderDoubleTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
+    builderDoubleTurnActive = $state(false);
     gameOver = $state(false);
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
@@ -127,6 +130,31 @@ export class GameState {
         return this.getMeeplePlacementOptions(featureId).primary.length > 0;
     }
 
+    /** Returns the valid absolute board directions for the pending dragon placement. */
+    getDragonDirectionOptions(): Direction[] {
+        if (this.turnPhase !== 'placing-dragon' || !this.pendingMeepleTile) return [];
+        return getDragonDirectionOptions(this.placedTiles, this.pendingMeepleTile);
+    }
+
+    /** Moves and orients the neutral dragon, then resumes the normal meeple phase. */
+    placeDragon(direction: Direction): boolean {
+        const pendingTile = this.pendingMeepleTile;
+        if (this.gameOver || this.turnPhase !== 'placing-dragon' || !pendingTile) return false;
+        if (!this.getDragonDirectionOptions().includes(direction)) return false;
+
+        const hoard = getDragonHoardLocation(pendingTile);
+        if (!hoard) return false;
+
+        this.dragon = {
+            tileX: pendingTile.x,
+            tileY: pendingTile.y,
+            featureId: hoard.feature.id,
+            direction,
+        };
+        this.turnPhase = 'placing-meeple';
+        return true;
+    }
+
     /** Creates and shuffles the draw deck, then marks it ready. */
     initializeDeck(): void {
         this.tileDeck = createExpansionDeck(
@@ -151,14 +179,29 @@ export class GameState {
         this.turnPhase = 'placing-tile';
         if (this.players.length === 0) return;
 
-        if (this.pendingBuilderTurn?.playerId === this.currentPlayer?.id) {
-            this.pendingBuilderTurn = null;
-            this.builderBonusTurnActive = true;
+        if (this.pendingBuilderDoubleTurn?.playerId === this.currentPlayer?.id) {
+            this.turnPhase = 'builder-double-turn-ack';
             return;
         }
 
-        this.builderBonusTurnActive = false;
+        this.builderDoubleTurnActive = false;
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+    }
+
+    /** Starts the second tile placement of a builder double turn after acknowledgment. */
+    startBuilderDoubleTurn(): boolean {
+        if (
+            this.gameOver ||
+            this.turnPhase !== 'builder-double-turn-ack' ||
+            this.pendingBuilderDoubleTurn?.playerId !== this.currentPlayer?.id
+        ) {
+            return false;
+        }
+
+        this.pendingBuilderDoubleTurn = null;
+        this.builderDoubleTurnActive = true;
+        this.turnPhase = 'placing-tile';
+        return true;
     }
 
     /** Places a meeple on a feature of the tile just placed. */
@@ -233,6 +276,7 @@ export class GameState {
         if (!component || !['city', 'road', 'field', 'monastery'].includes(component.type)) {
             return null;
         }
+        if (getDragonHoardLocation(pendingTile)) return null;
         if (!canPlaceMeepleOnFeature(this.selectedExpansions, component.type)) return null;
 
         const featureIsOccupied = component.features.some(({ tile, feature }) =>
@@ -243,7 +287,7 @@ export class GameState {
         const usedMeepleIds = new Set(
             this.placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
         );
-        const reservedMeepleIds = new Set(this.pendingBuilderTurn?.meepleIds ?? []);
+        const reservedMeepleIds = new Set(this.pendingBuilderDoubleTurn?.meepleIds ?? []);
         const availableMeeples = currentPlayer.meeples.filter(
             ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
         );
@@ -285,7 +329,7 @@ export class GameState {
     /** Counts available meeples by type for the supplied player. */
     getAvailableMeepleCounts(player: Player): { type: MeepleType; count: number }[] {
         const counts = getAvailableMeepleCounts(player, this.placedTiles);
-        const reservedMeepleIds = new Set(this.pendingBuilderTurn?.meepleIds ?? []);
+        const reservedMeepleIds = new Set(this.pendingBuilderDoubleTurn?.meepleIds ?? []);
         const reservedBuilders = player.meeples.filter(
             ({ id, type }) => type === 'builder' && reservedMeepleIds.has(id),
         ).length;
@@ -329,7 +373,9 @@ export class GameState {
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.pendingMeepleTile = result.placedTile;
-        this.turnPhase = 'placing-meeple';
+        this.turnPhase = getDragonHoardLocation(result.placedTile)
+            ? 'placing-dragon'
+            : 'placing-meeple';
 
         return result;
     }
@@ -362,7 +408,7 @@ export class GameState {
             ...tile,
             meeples: tile.meeples.filter(({ meepleId }) => !triggeredIds.has(meepleId)),
         }));
-        this.pendingBuilderTurn = {
+        this.pendingBuilderDoubleTurn = {
             playerId: currentPlayer.id,
             meepleIds: [...triggeredIds],
         };
@@ -430,8 +476,8 @@ export class GameState {
         this.players = result.players;
         this.placedTiles = result.placedTiles;
         this.pendingMeepleTile = null;
-        this.pendingBuilderTurn = null;
-        this.builderBonusTurnActive = false;
+        this.pendingBuilderDoubleTurn = null;
+        this.builderDoubleTurnActive = false;
         this.turnPhase = 'placing-tile';
         this.gameOver = true;
     }

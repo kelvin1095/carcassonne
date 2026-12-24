@@ -5,6 +5,7 @@
     import { TILE_SIZE, GRID_GAP, type BoardBounds } from '#lib/game/board.ts';
     import type { Player } from '#lib/types/player.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
+    import type { DragonState } from '#lib/types/game.ts';
     import type { MeeplePlacement, PlacedTile, TileFeature } from '#lib/types/tiles.ts';
 
     let {
@@ -14,6 +15,7 @@
         placementActive = false,
         placementFeatures = [],
         selectedFeatureId = null,
+        dragon = null,
         onSelectFeature,
     }: {
         placedTile: PlacedTile;
@@ -22,6 +24,7 @@
         placementActive?: boolean;
         placementFeatures?: TileFeature[];
         selectedFeatureId?: string | null;
+        dragon?: DragonState | null;
         onSelectFeature: (featureId: string) => void;
     } = $props();
 
@@ -34,6 +37,29 @@
             ),
         ),
     );
+    const dragonRotation = $derived(
+        dragon?.direction === 'north'
+            ? 270
+            : dragon?.direction === 'east'
+              ? 0
+              : dragon?.direction === 'south'
+                ? 90
+                : 180,
+    );
+    const dragonArrowRotation = $derived(
+        dragon?.direction === 'north'
+            ? 270
+            : dragon?.direction === 'east'
+              ? 0
+              : dragon?.direction === 'south'
+                ? 90
+                : 180,
+    );
+    const dragonAnchor = $derived.by(() => {
+        if (!dragon || dragon.tileX !== placedTile.x || dragon.tileY !== placedTile.y) return null;
+        const feature = getTileFeatures(placedTile.tile).find(({ id }) => id === dragon.featureId);
+        return getRotatedAnchor(feature?.anchor, placedTile.rotation);
+    });
 
     /** Resolves a meeple placement into its anchor and player appearance. */
     function getMeepleDisplay(
@@ -83,6 +109,17 @@
         boardCellSize={TILE_SIZE}
         gridGap={GRID_GAP}
     />
+    {#if dragonAnchor && dragon}
+        <span
+            class="dragon-marker"
+            role="img"
+            aria-label={`Dragon facing ${dragon.direction}`}
+            style={`left: ${dragonAnchor.x * 100}%; top: ${dragonAnchor.y * 100}%; --dragon-rotation: ${dragonRotation}deg; --dragon-arrow-rotation: ${dragonArrowRotation}deg;`}
+        >
+            <span class="dragon-icon" aria-hidden="true"></span>
+            <span class="dragon-direction" aria-hidden="true"></span>
+        </span>
+    {/if}
     {#each getVisibleMeeples() as meeple (meeple.meepleId)}
         {@const display = getMeepleDisplay(meeple)}
         {#if display}
@@ -137,6 +174,35 @@
     .meeple-marker.meeple-big {
         width: 88px;
         height: 88px;
+    }
+    .dragon-marker {
+        position: absolute;
+        z-index: 5;
+        width: 92px;
+        height: 54px;
+        transform: translate(-50%, -50%);
+        filter: drop-shadow(0 3px 2px rgb(0 0 0 / 45%));
+    }
+    .dragon-icon {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: rotate(var(--dragon-rotation));
+        background: #be2f2f;
+        mask: url('/meeple/dragon.svg') center / contain no-repeat;
+        -webkit-mask: url('/meeple/dragon.svg') center / contain no-repeat;
+    }
+    .dragon-direction {
+        position: absolute;
+        top: 50%;
+        right: -10px;
+        width: 0;
+        height: 0;
+        transform: translateY(-50%) rotate(var(--dragon-arrow-rotation));
+        border-top: 6px solid transparent;
+        border-bottom: 6px solid transparent;
+        border-left: 10px solid #f5eedb;
+        transform-origin: -36px 50%;
     }
     .meeple-placement-point {
         position: absolute;

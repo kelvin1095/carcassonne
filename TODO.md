@@ -45,11 +45,11 @@ Goods (chicken, wheat, and cloth) scoring rules are implemented.
 
 ### Dragon & Fairy
 
-- If a player places a tile with dragon hoard, they must take the dragon and place it on the hoard. Player decides direction dragon is facing.
-    - Dragon must face adjacent tile.
-    - Then move toward a meeple in its direct line of sight.
-    - If multiple, player can choose.
-    - Meeple cannot be placed on tile with dragon hoard.
+- **Implemented: dragon hoards**
+    - Placing a hoard moves the neutral dragon onto the new hoard.
+    - The player orients it toward an adjacent occupied tile.
+    - Continuous line of sight containing a meeple restricts orientation to those directions.
+    - Meeples cannot be placed on any feature of a hoard tile.
 - A dragon symbol activates the dragon.
     - The player who places the dragon symbol decides the second sweep direction.
     - Orient dragon according to rules above.

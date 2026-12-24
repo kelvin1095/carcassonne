@@ -49,17 +49,29 @@
     </div>
     {#if showGoods}
         <div class="goods-counts" aria-label="Goods tokens">
-            <span class="goods-count">
-                <strong>{player.goods.chicken}</strong>
-                <span>chicken</span>
+            <span
+                class="goods-count"
+                role="img"
+                aria-label={`${player.goods.chicken} chicken goods tokens`}
+            >
+                <strong aria-hidden="true">{player.goods.chicken}</strong>
+                <img src="/other/chicken.png" alt="" aria-hidden="true" />
             </span>
-            <span class="goods-count">
-                <strong>{player.goods.wheat}</strong>
-                <span>wheat</span>
+            <span
+                class="goods-count"
+                role="img"
+                aria-label={`${player.goods.wheat} wheat goods tokens`}
+            >
+                <strong aria-hidden="true">{player.goods.wheat}</strong>
+                <img src="/other/wheat.png" alt="" aria-hidden="true" />
             </span>
-            <span class="goods-count">
-                <strong>{player.goods.cloth}</strong>
-                <span>cloth</span>
+            <span
+                class="goods-count"
+                role="img"
+                aria-label={`${player.goods.cloth} cloth goods tokens`}
+            >
+                <strong aria-hidden="true">{player.goods.cloth}</strong>
+                <img src="/other/cloth.png" alt="" aria-hidden="true" />
             </span>
         </div>
     {/if}
@@ -171,19 +183,27 @@
     }
 
     .goods-count {
-        display: grid;
-        justify-items: center;
-        gap: 2px;
+        display: inline-flex;
+        min-height: 34px;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
         border: 1px solid #34483b;
         border-radius: 6px;
         background: #19261f;
         padding: 3px 2px;
-        font-size: 0.66rem;
     }
 
     .goods-count strong {
         color: #f1e8d1;
+        font-size: 0.78rem;
         font-variant-numeric: tabular-nums;
+    }
+
+    .goods-count img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
     }
 
     .meeple-count {
