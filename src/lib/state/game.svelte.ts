@@ -67,7 +67,6 @@ export class GameState {
         readonly selectedExpansions: ExpansionId[] = [],
         private readonly openingTiles: TileDefinition[] = [],
         private readonly openingEndChoice?: TileChoiceDefinition,
-        readonly tileSelectionEnabled = false,
     ) {
         this.placedTiles = [
             {
@@ -110,20 +109,6 @@ export class GameState {
         if (!choice || !tile) return false;
 
         this.selectedNextTileChoice = { choiceId: choice.id, tile };
-        this.rotation = 0;
-        this.activateDragonSymbol();
-        return true;
-    }
-
-    /** Replaces the next tile while using the repeatable scoring-lab deck. */
-    selectNextTile(tile: TileDefinition): boolean {
-        if (!this.tileSelectionEnabled || this.gameOver || this.turnPhase !== 'placing-tile') {
-            return false;
-        }
-
-        this.tileDeck = [tile];
-        this.deckReady = true;
-        this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.activateDragonSymbol();
         return true;
@@ -501,9 +486,7 @@ export class GameState {
 
         this.placedTiles = [...this.placedTiles, result.placedTile];
         this.reserveTriggeredBuilder(result.placedTile);
-        if (!this.tileSelectionEnabled) {
-            this.tileDeck = this.tileDeck.slice(1);
-        }
+        this.advanceDeckAfterPlacement();
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.pendingMeepleTile = result.placedTile;
@@ -547,7 +530,7 @@ export class GameState {
     }
 
     /** Starts the two-sweep interrupt when the current tile bears a dragon symbol. */
-    private activateDragonSymbol(): void {
+    protected activateDragonSymbol(): void {
         if (
             this.gameOver ||
             this.turnPhase !== 'placing-tile' ||
@@ -619,7 +602,7 @@ export class GameState {
 
     /** Scores unfinished features and fields after the final tile turn is resolved. */
     private resolveEndGameIfDeckEmpty(): void {
-        if (this.tileSelectionEnabled || this.tileDeck.length !== 0 || this.gameOver) return;
+        if (!this.shouldResolveEndGame() || this.tileDeck.length !== 0 || this.gameOver) return;
 
         const result = scoreEndGame(
             this.players,
@@ -634,5 +617,13 @@ export class GameState {
         this.builderDoubleTurnActive = false;
         this.turnPhase = 'placing-tile';
         this.gameOver = true;
+    }
+
+    protected advanceDeckAfterPlacement(): void {
+        this.tileDeck = this.tileDeck.slice(1);
+    }
+
+    protected shouldResolveEndGame(): boolean {
+        return true;
     }
 }

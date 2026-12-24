@@ -1399,15 +1399,6 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                             y: 0.7025390625,
                         },
                     },
-                    {
-                        id: 'monastery_1',
-                        type: 'monastery',
-                        edges: [],
-                        anchor: {
-                            x: 0.80078125,
-                            y: 0.7150390625,
-                        },
-                    },
                 ],
             },
             {
@@ -1454,6 +1445,15 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                         anchor: {
                             x: 0.74765625,
                             y: 0.3525390625,
+                        },
+                    },
+                    {
+                        id: 'monastery_1',
+                        type: 'monastery',
+                        edges: [],
+                        anchor: {
+                            x: 0.80078125,
+                            y: 0.7150390625,
                         },
                     },
                 ],

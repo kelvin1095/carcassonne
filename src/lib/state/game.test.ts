@@ -397,78 +397,6 @@ describe('game turns', () => {
         expect(game.dragon?.cellX).toBe(2);
     });
 
-    it('runs two dragon sweeps before placing a symbol tile', () => {
-        const startTile = roadTile('dragon-start', []);
-        const symbolTile: SingleTileDefinition = {
-            id: 'dragon-symbol',
-            image: '',
-            category: 'regular',
-            effect: 'dragon',
-            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
-            features: [],
-        };
-        const game = new GameState([], startTile, ['dragon-and-fairy'], [], undefined, true);
-        game.initializePlayers(1);
-        game.placedTiles.push(
-            {
-                tile: { ...startTile, id: 'east' },
-                x: 1,
-                y: 0,
-                rotation: 0,
-                meeples: [
-                    {
-                        meepleId: 'player_1_meeple_1',
-                        featureId: 'road_1',
-                        cellX: 1,
-                        cellY: 0,
-                    },
-                ],
-            },
-            {
-                tile: { ...startTile, id: 'far-east' },
-                x: 2,
-                y: 0,
-                rotation: 0,
-                meeples: [],
-            },
-        );
-        game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
-
-        expect(game.selectNextTile(symbolTile)).toBe(true);
-        expect(game.turnPhase).toBe('orienting-dragon-after-first-sweep');
-        expect(game.dragon).toEqual({ cellX: 2, cellY: 0, direction: 'east' });
-        expect(game.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([]);
-        expect(game.tileDeck).toEqual([symbolTile]);
-        expect(game.placeNextTile(3, 0)).toEqual({ placed: false });
-
-        expect(game.placeDragon('west')).toBe(true);
-        expect(game.turnPhase).toBe('orienting-dragon-after-second-sweep');
-        expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'west' });
-
-        expect(game.placeDragon('east')).toBe(true);
-        expect(game.turnPhase).toBe('placing-tile');
-        expect(game.currentPlayerIndex).toBe(0);
-        expect(game.tileDeck).toEqual([symbolTile]);
-        expect(game.placeNextTile(3, 0).placed).toBe(true);
-    });
-
-    it('skips dragon-symbol sweeps when no dragon is active', () => {
-        const startTile = roadTile('inactive-dragon-start', []);
-        const symbolTile: SingleTileDefinition = {
-            id: 'inactive-dragon-symbol',
-            image: '',
-            category: 'regular',
-            effect: 'dragon',
-            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
-            features: [],
-        };
-        const game = new GameState([], startTile, ['dragon-and-fairy'], [], undefined, true);
-
-        expect(game.selectNextTile(symbolTile)).toBe(true);
-        expect(game.turnPhase).toBe('placing-tile');
-        expect(game.placeNextTile(1, 0).placed).toBe(true);
-    });
-
     it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {
         const startTile = baseGameTiles[0]!;
         const nextTile = baseGameTiles[1]!;
@@ -482,21 +410,6 @@ describe('game turns', () => {
         expect(game.deckReady).toBe(true);
         expect(game.tileDeck).toEqual([nextTile]);
         expect(game.nextTile).toBe(nextTile);
-    });
-
-    it('only selects a replacement tile in scoring-lab mode before meeple play', () => {
-        const startTile = baseGameTiles[0]!;
-        const replacement = baseGameTiles[2]!;
-        const normalGame = new GameState([], startTile);
-        const labGame = new GameState([], startTile, [], [], undefined, true);
-        labGame.rotation = 270;
-        expect(normalGame.selectNextTile(replacement)).toBe(false);
-        expect(labGame.selectNextTile(replacement)).toBe(true);
-        expect(labGame.tileDeck).toEqual([replacement]);
-        expect(labGame.rotation).toBe(0);
-
-        labGame.turnPhase = 'placing-meeple';
-        expect(labGame.selectNextTile(baseGameTiles[1]!)).toBe(false);
     });
 
     it('finishes turns in player order and wraps to the first player', () => {

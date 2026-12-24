@@ -16,7 +16,7 @@
     1. Place tile
     2. Place meeple
     3. Score features
-    - Define how interruptions from Dragon, Tower, Joust, and Siege rules interact with this order.
+    - Define interruptions from Dragon, Tower, Joust, and Siege rules interact with this order.
 
 - Improve closed-road topology.
     - Replace duplicate `centre` values currently used for closed internal roads (`['centre', 'centre']`) with an explicit model.
@@ -36,12 +36,15 @@
 
 ### Inns & Cathedrals
 
-The large meeple, inn, and cathedral scoring rules are implemented.
+- Large meeple,
+- Inn
+- Cathedral
 
 ### Traders & Builders
 
-Builder bonus turns, pig placement/triggered scoring are implemented.
-Goods (chicken, wheat, and cloth) scoring rules are implemented.
+- Builder
+- Pig
+- Goods (chicken, wheat, and cloth)
 
 ### Dragon & Fairy
 
@@ -59,7 +62,8 @@ Goods (chicken, wheat, and cloth) scoring rules are implemented.
     - The dragon then does a second sweep eating meeples in its path.
     - The player picks the next orientation of the dragon according to the same rules.
     - Then place tile and proceed with turn normally.
-- When the player completes a road or city but scored no points, they can assign the fairy to one of their meeple.
+- Fairy:
+    - When the player completes a road or city but scored no points, they can assign the fairy to one of their meeple.
     - This is independent of if another player scored points from the road or city.
     - Fairy protects meeple from dragon. Remove dragon from play.
     - Bonus 3 points if feature the meeple the fairy is attached to is complete.

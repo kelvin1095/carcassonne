@@ -6,16 +6,13 @@
     import PigOptionPanel from '#lib/components/game/PigOptionPanel.svelte';
     import { getTileFeatures } from '#lib/game/placement.ts';
     import { GameState } from '#lib/state/game.svelte.ts';
+    import type { Snippet } from 'svelte';
     import type {
         AvailableMeepleType,
         MeeplePlacementOptions,
         MeepleType,
     } from '#lib/types/meeple.ts';
-    import {
-        getMeeplePlacementTargetKey,
-        type MeeplePlacementTarget,
-        type TileDefinition,
-    } from '#lib/types/tiles.ts';
+    import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
 
     type ControlMode =
         | 'dragon'
@@ -27,7 +24,7 @@
 
     let {
         game,
-        tileCatalog,
+        tileActions,
         meeplePlacementTargets,
         meeplePlacementOptions,
         selectedMeepleTargetKey,
@@ -35,12 +32,11 @@
         meeplePlacementError,
         showControls = $bindable(true),
         onStartDragging,
-        onStopDragging,
         onPlaceMeeple,
         onSkipMeeple,
     }: {
         game: GameState;
-        tileCatalog: { name: string; tiles: TileDefinition[] }[];
+        tileActions?: Snippet;
         meeplePlacementTargets: MeeplePlacementTarget[];
         meeplePlacementOptions: Map<string, MeeplePlacementOptions>;
         selectedMeepleTargetKey: string | null;
@@ -48,7 +44,6 @@
         meeplePlacementError: string;
         showControls?: boolean;
         onStartDragging: (event: PointerEvent) => void;
-        onStopDragging: () => void;
         onPlaceMeeple: (target: MeeplePlacementTarget, meepleTypes: MeepleType[]) => boolean;
         onSkipMeeple: () => void;
     } = $props();
@@ -92,7 +87,6 @@
         return 'waiting';
     }
 
-    const isScoringLab = $derived(tileCatalog.length > 0);
     const phaseTitle = $derived(
         game.gameOver
             ? 'Game over'
@@ -207,13 +201,6 @@
 
     function chooseRiverEnd(tileId: string) {
         game.chooseNextTileChoice(tileId);
-    }
-
-    function selectNextTile(event: Event) {
-        onStopDragging();
-        const tileId = (event.currentTarget as HTMLSelectElement).value;
-        const tile = tileCatalog.flatMap(({ tiles }) => tiles).find(({ id }) => id === tileId);
-        if (tile) game.selectNextTile(tile);
     }
 
     function handleRotationShortcut(event: KeyboardEvent) {
@@ -389,22 +376,8 @@
                                     their builder double turn.
                                 </p>
                             {/if}
-                            {#if isScoringLab}
-                                <label class="tile-picker">
-                                    <span>Next tile</span>
-                                    <select
-                                        value={game.nextTile?.id ?? ''}
-                                        onchange={selectNextTile}
-                                    >
-                                        {#each tileCatalog as group}
-                                            <optgroup label={group.name}>
-                                                {#each group.tiles as tile (tile.id)}
-                                                    <option value={tile.id}>{tile.id}</option>
-                                                {/each}
-                                            </optgroup>
-                                        {/each}
-                                    </select>
-                                </label>
+                            {#if tileActions}
+                                {@render tileActions()}
                             {/if}
                             <div class="rotate-controls">
                                 <button
@@ -600,20 +573,6 @@
         color: #b6c8ba;
         font-family: inherit;
         font-size: 0.62rem;
-    }
-    .tile-picker {
-        display: grid;
-        gap: 5px;
-        color: #b9c6ba;
-        font-size: 0.76rem;
-    }
-    .tile-picker select {
-        width: 100%;
-        border: 1px solid #657b69;
-        border-radius: 6px;
-        background: #25372a;
-        padding: 8px 10px;
-        color: #e4ecdf;
     }
     .builder-turn-status {
         border-left: 3px solid #e3bd70;

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import BoardCell from './BoardCell.svelte';
     import BoardTile from './BoardTile.svelte';
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
@@ -210,12 +210,28 @@
     const isValidPlacement = $derived(isTilePreviewValid(previewPlacedTile, placedTiles));
 
     /** Stops panning and places the valid preview tile on pointer release. */
-    function handleBoardPointerUp() {
+    async function handleBoardPointerUp() {
         handlePointerUp();
 
-        if (!previewPlacedTile || !isValidPlacement) return;
+        if (!previewPlacedTile || !isValidPlacement || !boardElement) return;
 
+        const previousBounds = bounds;
+        const previousRect = boardElement.getBoundingClientRect();
+        const previousOrigin = {
+            x: previousRect.left - previousBounds.minX * (TILE_SIZE + GRID_GAP) * zoom,
+            y: previousRect.top - previousBounds.minY * (TILE_SIZE + GRID_GAP) * zoom,
+        };
         onPlace(previewPlacedTile.x, previewPlacedTile.y);
+        await tick();
+
+        const nextRect = boardElement.getBoundingClientRect();
+        const nextOrigin = {
+            x: nextRect.left - bounds.minX * (TILE_SIZE + GRID_GAP) * zoom,
+            y: nextRect.top - bounds.minY * (TILE_SIZE + GRID_GAP) * zoom,
+        };
+
+        boardViewport.scrollLeft += nextOrigin.x - previousOrigin.x;
+        boardViewport.scrollTop += nextOrigin.y - previousOrigin.y;
     }
 
     /** Calculates a preview tile's grid position and rendered dimensions. */

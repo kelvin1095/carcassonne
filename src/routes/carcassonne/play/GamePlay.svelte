@@ -4,19 +4,17 @@
     import GameBoard from '#lib/components/board/GameBoard.svelte';
     import PlayerControlPanel from '#lib/components/game/PlayerControlPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
+    import type { Snippet } from 'svelte';
     import type { MeepleType } from '#lib/types/meeple.ts';
-    import {
-        getMeeplePlacementTargetKey,
-        type MeeplePlacementTarget,
-        type TileDefinition,
-    } from '#lib/types/tiles.ts';
+    import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
 
     type Props = {
         game: GameState;
-        tileCatalog?: { name: string; tiles: TileDefinition[] }[];
+        title?: string;
+        tileActions?: Snippet;
     };
 
-    let { game, tileCatalog = [] }: Props = $props();
+    let { game, title = 'Build your kingdom', tileActions }: Props = $props();
     let meeplePlacementError = $state('');
     let showControlPanel = $state(true);
     let selectedMeepleTargetKey = $state<string | null>(null);
@@ -40,7 +38,6 @@
     const controlPlayer = $derived(
         game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
     );
-    const isScoringLab = $derived(tileCatalog.length > 0);
 
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {
@@ -90,7 +87,7 @@
     <div class="game-header">
         <div>
             <p class="eyebrow">Carcassonne</p>
-            <h1>{isScoringLab ? 'Scoring lab' : 'Build your kingdom'}</h1>
+            <h1>{title}</h1>
         </div>
     </div>
 
@@ -113,7 +110,7 @@
             />
             <PlayerControlPanel
                 {game}
-                {tileCatalog}
+                {tileActions}
                 {meeplePlacementTargets}
                 {meeplePlacementOptions}
                 {selectedMeepleTargetKey}
@@ -121,7 +118,6 @@
                 {meeplePlacementError}
                 bind:showControls={showControlPanel}
                 onStartDragging={startDragging}
-                onStopDragging={stopDragging}
                 onPlaceMeeple={placeMeeple}
                 onSkipMeeple={skipMeeple}
             />

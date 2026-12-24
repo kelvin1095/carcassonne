@@ -152,13 +152,13 @@ describe('feature components', () => {
             meeples: [],
         };
         const surroundingCells = [
-            [-1, -1],
             [0, -1],
             [1, -1],
-            [-1, 0],
-            [-1, 1],
+            [2, -1],
+            [2, 0],
             [0, 1],
             [1, 1],
+            [2, 1],
         ];
         const neighbors = surroundingCells.map(([x, y], index) => ({
             tile: {
