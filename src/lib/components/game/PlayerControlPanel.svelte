@@ -4,13 +4,18 @@
     import ControlBoxHeader from '#lib/components/game/ControlBoxHeader.svelte';
     import DragonPlacementPanel from '#lib/components/game/DragonPlacementPanel.svelte';
     import PigOptionPanel from '#lib/components/game/PigOptionPanel.svelte';
+    import { getTileFeatures } from '#lib/game/placement.ts';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type {
         AvailableMeepleType,
         MeeplePlacementOptions,
         MeepleType,
     } from '#lib/types/meeple.ts';
-    import type { TileDefinition, TileFeature } from '#lib/types/tiles.ts';
+    import {
+        getMeeplePlacementTargetKey,
+        type MeeplePlacementTarget,
+        type TileDefinition,
+    } from '#lib/types/tiles.ts';
 
     type ControlMode =
         | 'dragon'
@@ -23,9 +28,9 @@
     let {
         game,
         tileCatalog,
-        meeplePlacementFeatures,
+        meeplePlacementTargets,
         meeplePlacementOptions,
-        selectedMeepleFeatureId,
+        selectedMeepleTargetKey,
         dragPosition,
         meeplePlacementError,
         showControls = $bindable(true),
@@ -36,15 +41,15 @@
     }: {
         game: GameState;
         tileCatalog: { name: string; tiles: TileDefinition[] }[];
-        meeplePlacementFeatures: TileFeature[];
+        meeplePlacementTargets: MeeplePlacementTarget[];
         meeplePlacementOptions: Map<string, MeeplePlacementOptions>;
-        selectedMeepleFeatureId: string | null;
+        selectedMeepleTargetKey: string | null;
         dragPosition: { x: number; y: number } | null;
         meeplePlacementError: string;
         showControls?: boolean;
         onStartDragging: (event: PointerEvent) => void;
         onStopDragging: () => void;
-        onPlaceMeeple: (featureId: string, meepleTypes: MeepleType[]) => boolean;
+        onPlaceMeeple: (target: MeeplePlacementTarget, meepleTypes: MeepleType[]) => boolean;
         onSkipMeeple: () => void;
     } = $props();
 
@@ -64,10 +69,10 @@
 
     function resolveActiveMode(): ControlMode {
         if (game.gameOver) return 'waiting';
-        if (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) return 'dragon';
         if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
         if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
         if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'place_meeple';
+        if (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) return 'dragon';
         if (game.turnPhase === 'placing-tile' && (game.nextTile || game.nextTileChoice)) {
             return 'place_tile';
         }
@@ -92,13 +97,24 @@
                         ? 'Waiting'
                         : 'Tile placement',
     );
-    const selectedFeature = $derived(
-        selectedMeepleFeatureId
-            ? meeplePlacementFeatures.find(({ id }) => id === selectedMeepleFeatureId)
+    const selectedMeepleTarget = $derived(
+        selectedMeepleTargetKey
+            ? meeplePlacementTargets.find(
+                  (target) => getMeeplePlacementTargetKey(target) === selectedMeepleTargetKey,
+              )
             : undefined,
     );
+    const selectedFeature = $derived.by(() => {
+        if (!selectedMeepleTarget) return undefined;
+        const tile = game.placedTiles.find(
+            ({ x, y }) => x === selectedMeepleTarget.tileX && y === selectedMeepleTarget.tileY,
+        );
+        return getTileFeatures(tile?.tile ?? game.pendingMeepleTile!.tile).find(
+            ({ id }) => id === selectedMeepleTarget.featureId,
+        );
+    });
     const selectedFeatureOptions = $derived(
-        selectedMeepleFeatureId ? meeplePlacementOptions.get(selectedMeepleFeatureId) : undefined,
+        selectedMeepleTargetKey ? meeplePlacementOptions.get(selectedMeepleTargetKey) : undefined,
     );
     const availableMeepleOptions = $derived.by(() => {
         const byType = new Map<MeepleType, AvailableMeepleType>();
@@ -136,7 +152,7 @@
     const meepleTitle = $derived(
         selectedFeature
             ? `Choose a meeple for ${selectedFeature.type}`
-            : meeplePlacementFeatures.length > 0
+            : meeplePlacementTargets.length > 0
               ? 'Select a highlighted feature'
               : 'No features available',
     );
@@ -147,14 +163,14 @@
     );
     const canPlaceSelectedMeeple = $derived(
         Boolean(
-            selectedMeepleFeatureId &&
+            selectedMeepleTarget &&
             selectedFeatureOptions?.primary.some(({ type }) => type === primaryType),
         ),
     );
 
     $effect(() => {
-        const featureOptions = selectedMeepleFeatureId
-            ? meeplePlacementOptions.get(selectedMeepleFeatureId)
+        const featureOptions = selectedMeepleTargetKey
+            ? meeplePlacementOptions.get(selectedMeepleTargetKey)
             : undefined;
         primaryType = featureOptions?.primary.some(({ type }) => type === 'normal')
             ? 'normal'
@@ -173,8 +189,8 @@
     }
 
     function placeSelected() {
-        if (!selectedMeepleFeatureId) return;
-        onPlaceMeeple(selectedMeepleFeatureId, [primaryType, ...additionalTypes]);
+        if (!selectedMeepleTarget) return;
+        onPlaceMeeple(selectedMeepleTarget, [primaryType, ...additionalTypes]);
     }
 
     function chooseRiverEnd(tileId: string) {
@@ -237,7 +253,7 @@
         type="button"
         class="meeple-option"
         class:selected
-        aria-pressed={Boolean(selectedMeepleFeatureId && selected)}
+        aria-pressed={Boolean(selectedMeepleTarget && selected)}
         disabled={!enabled}
         onclick={() => (isPrimary ? selectPrimary(option.type) : toggleAdditional(option.type))}
     >

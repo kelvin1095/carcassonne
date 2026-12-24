@@ -7,14 +7,21 @@ import {
     type TileDefinition,
     type FeatureType,
     type Direction,
+    type MeeplePlacementTarget,
 } from '#lib/types/tiles.ts';
-import { getDragonDirectionOptions, getDragonHoardLocation } from '#lib/game/dragon.ts';
+import {
+    getDragonDirectionOptions,
+    getDragonHoardLocation,
+    isDragonHoardCell,
+} from '#lib/game/dragon.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
 import { placeTile } from '#lib/game/game.ts';
 import {
+    getAllFeatureComponents,
     getCompletedFeaturesForTile,
     getFeatureComponent,
     getFeatureComponentsForTile,
+    getPlacedFeatures,
 } from '#lib/game/feature.ts';
 import {
     awardFeaturePoints,
@@ -126,8 +133,91 @@ export class GameState {
     }
 
     /** Checks whether at least one meeple type can be placed on a pending feature. */
-    canPlaceMeepleOnPendingTile(featureId: string): boolean {
-        return this.getMeeplePlacementOptions(featureId).primary.length > 0;
+    canPlaceMeepleOnPendingTile(target: string | MeeplePlacementTarget): boolean {
+        return this.getMeeplePlacementOptions(target).primary.length > 0;
+    }
+
+    /** Returns every legal board target for the current meeple placement phase. */
+    getMeeplePlacementTargets(): MeeplePlacementTarget[] {
+        return this.getMeeplePlacementChoices().map(({ target }) => target);
+    }
+
+    /** Calculates all legal targets and their meeple options in one board traversal. */
+    getMeeplePlacementChoices(): {
+        target: MeeplePlacementTarget;
+        options: MeeplePlacementOptions;
+    }[] {
+        const pendingTile = this.pendingMeepleTile;
+        const currentPlayer = this.currentPlayer;
+        if (
+            this.gameOver ||
+            this.turnPhase !== 'placing-meeple' ||
+            !pendingTile ||
+            !currentPlayer
+        ) {
+            return [];
+        }
+
+        const usedMeepleIds = new Set(
+            this.placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
+        );
+        const reservedMeepleIds = new Set(this.pendingBuilderDoubleTurn?.meepleIds ?? []);
+        const availableMeeples = currentPlayer.meeples.filter(
+            ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
+        );
+        const hoardCells = new Set(
+            this.placedTiles
+                .flatMap(getPlacedFeatures)
+                .flatMap(({ feature, x, y }) =>
+                    feature.type === 'dragonHoard' ? [`${x},${y}`] : [],
+                ),
+        );
+        const isPortal = pendingTile.tile.effect === 'magicPortal';
+        const choices: {
+            target: MeeplePlacementTarget;
+            options: MeeplePlacementOptions;
+        }[] = [];
+
+        for (const component of getAllFeatureComponents(this.placedTiles)) {
+            if (!['city', 'road', 'field', 'monastery'].includes(component.type)) continue;
+            if (!canPlaceMeepleOnFeature(this.selectedExpansions, component.type)) continue;
+
+            const featureIsOccupied = component.features.some(({ tile, feature }) =>
+                tile.meeples.some((meeple) => meeple.featureId === feature.id),
+            );
+            if (featureIsOccupied) continue;
+
+            const options = getMeeplePlacementOptions(
+                availableMeeples,
+                component.type,
+                this.selectedExpansions,
+            );
+            if (options.primary.length === 0) continue;
+
+            for (const { tile, feature, x, y } of component.features) {
+                const isPendingTile = tile.x === pendingTile.x && tile.y === pendingTile.y;
+                if (
+                    !isPendingTile &&
+                    (!isPortal || (component.type !== 'field' && component.complete))
+                ) {
+                    continue;
+                }
+                if (hoardCells.has(`${x},${y}`)) continue;
+
+                choices.push({
+                    target: {
+                        tileX: tile.x,
+                        tileY: tile.y,
+                        cellX: x,
+                        cellY: y,
+                        featureId: feature.id,
+                    },
+                    options,
+                });
+            }
+        }
+
+        return choices;
     }
 
     /** Returns the valid absolute board directions for the pending dragon placement. */
@@ -136,7 +226,7 @@ export class GameState {
         return getDragonDirectionOptions(this.placedTiles, this.pendingMeepleTile);
     }
 
-    /** Moves and orients the neutral dragon, then resumes the normal meeple phase. */
+    /** Moves and orients the neutral dragon, then finishes the turn. */
     placeDragon(direction: Direction): boolean {
         const pendingTile = this.pendingMeepleTile;
         if (this.gameOver || this.turnPhase !== 'placing-dragon' || !pendingTile) return false;
@@ -151,7 +241,8 @@ export class GameState {
             featureId: hoard.feature.id,
             direction,
         };
-        this.turnPhase = 'placing-meeple';
+        this.finishTurn();
+        this.resolveEndGameIfDeckEmpty();
         return true;
     }
 
@@ -205,23 +296,28 @@ export class GameState {
     }
 
     /** Places a meeple on a feature of the tile just placed. */
-    placeMeeple(featureId: string, meepleTypes: MeepleType[]): boolean {
+    placeMeeple(
+        targetOrFeatureId: MeeplePlacementTarget | string,
+        meepleTypes: MeepleType[],
+    ): boolean {
         const pendingTile = this.pendingMeepleTile;
-        const placement = this.getMeeplePlacement(featureId, meepleTypes);
+        const placement = this.getMeeplePlacement(targetOrFeatureId, meepleTypes);
         if (!pendingTile || !placement) return false;
-        const { meeples } = placement;
+        const { meeples, target } = placement;
         const farmer = meeples.find(({ type }) => type === 'normal' || type === 'big');
         if (meeples.some(({ type }) => type === 'pig') && !farmer) return false;
 
         this.placedTiles = this.placedTiles.map((tile) =>
-            tile.x === pendingTile.x && tile.y === pendingTile.y
+            tile.x === target.tileX && tile.y === target.tileY
                 ? {
                       ...tile,
                       meeples: [
                           ...tile.meeples,
                           ...meeples.map(({ id, type }) => ({
                               meepleId: id,
-                              featureId,
+                              featureId: target.featureId,
+                              cellX: target.cellX,
+                              cellY: target.cellY,
                               ...(type === 'pig' ? { attachedMeepleId: farmer?.id } : {}),
                           })),
                       ],
@@ -235,8 +331,10 @@ export class GameState {
     }
 
     /** Returns available primary and additional meeple choices for a feature. */
-    getMeeplePlacementOptions(featureId: string): MeeplePlacementOptions {
-        const placement = this.getMeeplePlacementContext(featureId);
+    getMeeplePlacementOptions(
+        targetOrFeatureId: MeeplePlacementTarget | string,
+    ): MeeplePlacementOptions {
+        const placement = this.getMeeplePlacementContext(targetOrFeatureId);
         if (!placement) return { primary: [], additional: [] };
         return getMeeplePlacementOptions(
             placement.availableMeeples,
@@ -246,16 +344,19 @@ export class GameState {
     }
 
     /** Validates a requested meeple combination and resolves the meeples to place. */
-    private getMeeplePlacement(featureId: string, meepleTypes: MeepleType[]) {
-        const placement = this.getMeeplePlacementContext(featureId);
+    private getMeeplePlacement(
+        targetOrFeatureId: MeeplePlacementTarget | string,
+        meepleTypes: MeepleType[],
+    ) {
+        const placement = this.getMeeplePlacementContext(targetOrFeatureId);
         if (!placement) return null;
-        const options = this.getMeeplePlacementOptions(featureId);
+        const options = this.getMeeplePlacementOptions(targetOrFeatureId);
         const meeples = resolveMeeplePlacement(meepleTypes, options, placement.availableMeeples);
-        return meeples ? { meeples } : null;
+        return meeples ? { meeples, target: placement.target } : null;
     }
 
     /** Builds placement context after checking turn, feature, occupancy, and player state. */
-    private getMeeplePlacementContext(featureId: string) {
+    private getMeeplePlacementContext(targetOrFeatureId: MeeplePlacementTarget | string) {
         const pendingTile = this.pendingMeepleTile;
         const currentPlayer = this.currentPlayer;
         if (
@@ -267,16 +368,35 @@ export class GameState {
             return null;
         }
 
+        const candidates = this.getMeeplePlacementTargets();
+        const target =
+            typeof targetOrFeatureId === 'string'
+                ? candidates.find(
+                      (candidate) =>
+                          candidate.tileX === pendingTile.x &&
+                          candidate.tileY === pendingTile.y &&
+                          candidate.featureId === targetOrFeatureId,
+                  )
+                : candidates.find(
+                      (candidate) =>
+                          candidate.tileX === targetOrFeatureId.tileX &&
+                          candidate.tileY === targetOrFeatureId.tileY &&
+                          candidate.cellX === targetOrFeatureId.cellX &&
+                          candidate.cellY === targetOrFeatureId.cellY &&
+                          candidate.featureId === targetOrFeatureId.featureId,
+                  );
+        if (!target) return null;
+        if (isDragonHoardCell(this.placedTiles, target.cellX, target.cellY)) return null;
+
         const component = getFeatureComponent(
             this.placedTiles,
-            pendingTile.x,
-            pendingTile.y,
-            featureId,
+            target.tileX,
+            target.tileY,
+            target.featureId,
         );
         if (!component || !['city', 'road', 'field', 'monastery'].includes(component.type)) {
             return null;
         }
-        if (getDragonHoardLocation(pendingTile)) return null;
         if (!canPlaceMeepleOnFeature(this.selectedExpansions, component.type)) return null;
 
         const featureIsOccupied = component.features.some(({ tile, feature }) =>
@@ -292,7 +412,7 @@ export class GameState {
             ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
         );
 
-        return { availableMeeples, featureType: component.type };
+        return { availableMeeples, featureType: component.type, target };
     }
 
     /** Ends the current turn without placing a meeple. */
@@ -320,8 +440,7 @@ export class GameState {
         this.pendingPigDecisions = this.pendingPigDecisions.slice(1);
 
         if (this.pendingPigDecisions.length === 0) {
-            this.finishTurn();
-            this.resolveEndGameIfDeckEmpty();
+            this.finishMeeplePhase();
         }
         return true;
     }
@@ -373,9 +492,7 @@ export class GameState {
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.pendingMeepleTile = result.placedTile;
-        this.turnPhase = getDragonHoardLocation(result.placedTile)
-            ? 'placing-dragon'
-            : 'placing-meeple';
+        this.turnPhase = 'placing-meeple';
 
         return result;
     }
@@ -456,6 +573,11 @@ export class GameState {
     private finishMeeplePhase(): void {
         if (this.pendingPigDecisions.length > 0) {
             this.turnPhase = 'resolving-pigs';
+            return;
+        }
+
+        if (this.pendingMeepleTile && getDragonHoardLocation(this.pendingMeepleTile)) {
+            this.turnPhase = 'placing-dragon';
             return;
         }
 

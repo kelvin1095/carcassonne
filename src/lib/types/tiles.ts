@@ -95,7 +95,21 @@ export function isTileChoiceDefinition(entry: TileDeckEntry): entry is TileChoic
 export interface MeeplePlacement {
     meepleId: string;
     featureId: string;
+    cellX?: number;
+    cellY?: number;
     attachedMeepleId?: string;
+}
+
+export interface MeeplePlacementTarget {
+    tileX: number;
+    tileY: number;
+    cellX: number;
+    cellY: number;
+    featureId: string;
+}
+
+export function getMeeplePlacementTargetKey(target: MeeplePlacementTarget): string {
+    return `${target.tileX},${target.tileY}:${target.cellX},${target.cellY}:${target.featureId}`;
 }
 
 export interface PlacedTile {

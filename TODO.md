@@ -49,7 +49,7 @@ Goods (chicken, wheat, and cloth) scoring rules are implemented.
     - Placing a hoard moves the neutral dragon onto the new hoard.
     - The player orients it toward an adjacent occupied tile.
     - Continuous line of sight containing a meeple restricts orientation to those directions.
-    - Meeples cannot be placed on any feature of a hoard tile.
+    - Meeples cannot be placed on features in the dragon-hoard cell.
 - A dragon symbol activates the dragon.
     - The player who places the dragon symbol decides the second sweep direction.
     - Orient dragon according to rules above.
@@ -58,7 +58,11 @@ Goods (chicken, wheat, and cloth) scoring rules are implemented.
     - Fairy protects meeple from dragon. Remove dragon from play.
     - Bonus 3 points if feature the meeple the fairy is attached to is complete.
     - At the start of the next turn, the player decides where to place the dragon.
-- A magic portal allows a player to place a meeple on any incomplete feature.
+- **Implemented: magic portals**
+    - A player may place a meeple on the portal tile as usual.
+    - A player may instead place on any incomplete, unoccupied feature elsewhere on the board.
+    - Placement is not allowed in a dragon-hoard cell.
+    - Portal placement targets are calculated in a single board traversal.
 
 ### Towers & Thieves
 

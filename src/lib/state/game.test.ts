@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
 import type {
+    CompositeTileDefinition,
     SingleTileDefinition,
     TileChoiceDefinition,
     TileDefinition,
@@ -126,7 +127,190 @@ describe('tile rotation', () => {
 });
 
 describe('game turns', () => {
-    it('places and orients the dragon before meeple placement on a hoard tile', () => {
+    it('uses a magic portal to place on an unoccupied incomplete remote feature', () => {
+        const startTile = roadTile('portal-start', ['west']);
+        const portalTile: SingleTileDefinition = {
+            id: 'portal',
+            image: '',
+            category: 'regular',
+            effect: 'magicPortal',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy']);
+        game.initializePlayers(1);
+        game.tileDeck = [portalTile, baseGameTiles[1]!];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        const target = game
+            .getMeeplePlacementTargets()
+            .find(({ tileX, featureId }) => tileX === 0 && featureId === 'road');
+
+        expect(target).toBeDefined();
+        expect(game.getMeeplePlacementOptions(target!)).toEqual({
+            primary: [
+                {
+                    type: 'normal',
+                    count: 7,
+                },
+            ],
+            additional: [],
+        });
+        expect(game.placeMeeple(target!, ['normal'])).toBe(true);
+        expect(game.placedTiles[0]?.meeples).toEqual([
+            {
+                meepleId: 'player_1_meeple_1',
+                featureId: 'road',
+                cellX: 0,
+                cellY: 0,
+            },
+        ]);
+        expect(game.placedTiles[1]?.meeples).toEqual([]);
+    });
+
+    it('rejects portal placement on an occupied remote component', () => {
+        const startTile = roadTile('portal-start', ['west']);
+        const portalTile: SingleTileDefinition = {
+            id: 'portal',
+            image: '',
+            category: 'regular',
+            effect: 'magicPortal',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy']);
+        game.initializePlayers(1);
+        const occupiedMeeple = game.players[0]!.meeples[0]!;
+        game.placedTiles[0]!.meeples = [{ meepleId: occupiedMeeple.id, featureId: 'road' }];
+        game.currentPlayerIndex = 0;
+        game.tileDeck = [portalTile, baseGameTiles[1]!];
+
+        game.placeNextTile(1, 0);
+        const occupiedTarget = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'road',
+        };
+
+        expect(game.getMeeplePlacementOptions(occupiedTarget)).toEqual({
+            primary: [],
+            additional: [],
+        });
+        expect(game.placeMeeple(occupiedTarget, ['normal'])).toBe(false);
+    });
+
+    it('allows a completed feature on the portal tile but not the completed remote half', () => {
+        const startTile = roadTile('portal-start', ['east']);
+        const portalTile: SingleTileDefinition = {
+            ...roadTile('portal-finish', ['west']),
+            effect: 'magicPortal',
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy']);
+        game.initializePlayers(1);
+        game.tileDeck = [portalTile, baseGameTiles[1]!];
+
+        game.placeNextTile(1, 0);
+        const roadTargets = game
+            .getMeeplePlacementTargets()
+            .filter(({ featureId }) => featureId === 'road');
+
+        expect(roadTargets).toEqual([
+            {
+                tileX: 1,
+                tileY: 0,
+                cellX: 1,
+                cellY: 0,
+                featureId: 'road',
+            },
+        ]);
+        expect(game.placeMeeple(roadTargets[0]!, ['normal'])).toBe(true);
+        expect(game.players[0]?.score).toBe(2);
+    });
+
+    it('rejects only the dragon-hoard cell of a composite tile', () => {
+        const startTile: SingleTileDefinition = {
+            id: 'composite-start',
+            image: '',
+            category: 'start',
+            role: 'start',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const compositeHoard: CompositeTileDefinition = {
+            id: 'composite-hoard',
+            image: '',
+            category: 'regular',
+            width: 2,
+            height: 1,
+            segments: [
+                {
+                    x: 0,
+                    y: 0,
+                    edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+                    features: [
+                        {
+                            id: 'field_1',
+                            type: 'field',
+                            edges: ['west-north', 'west-south'],
+                            anchor: { x: 0.1, y: 0.5 },
+                            adjacentCityIds: [],
+                        },
+                    ],
+                },
+                {
+                    x: 1,
+                    y: 0,
+                    edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+                    features: [
+                        {
+                            id: 'field_2',
+                            type: 'field',
+                            edges: ['east-north', 'east-south'],
+                            anchor: { x: 0.9, y: 0.5 },
+                            adjacentCityIds: [],
+                        },
+                        {
+                            id: 'hoard',
+                            type: 'dragonHoard',
+                            edges: [],
+                            anchor: { x: 0.75, y: 0.5 },
+                        },
+                    ],
+                },
+            ],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy', 'farmers']);
+        game.initializePlayers(1);
+        game.tileDeck = [compositeHoard, baseGameTiles[1]!];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.turnPhase).toBe('placing-meeple');
+        expect(
+            game.getMeeplePlacementOptions({
+                tileX: 1,
+                tileY: 0,
+                cellX: 1,
+                cellY: 0,
+                featureId: 'field_1',
+            }).primary,
+        ).toHaveLength(1);
+        expect(
+            game.getMeeplePlacementOptions({
+                tileX: 1,
+                tileY: 0,
+                cellX: 2,
+                cellY: 0,
+                featureId: 'field_2',
+            }),
+        ).toEqual({ primary: [], additional: [] });
+        game.skipMeeple();
+        expect(game.turnPhase).toBe('placing-dragon');
+        expect(game.placeDragon('west')).toBe(true);
+    });
+
+    it('places and orients the dragon after meeple placement on a hoard tile', () => {
         const startTile: SingleTileDefinition = {
             id: 'dragon-start',
             image: '',
@@ -142,23 +326,44 @@ describe('game turns', () => {
                 },
             ],
         };
-        const hoardTile: SingleTileDefinition = {
+        const hoardTile: CompositeTileDefinition = {
             id: 'dragon-hoard',
             image: '',
             category: 'regular',
-            edges: { north: 'field', east: 'field', south: 'field', west: 'road' },
-            features: [
+            width: 2,
+            height: 1,
+            segments: [
                 {
-                    id: 'road',
-                    type: 'road',
-                    edges: ['west'],
-                    anchor: { x: 0.25, y: 0.5 },
+                    x: 0,
+                    y: 0,
+                    edges: { north: 'field', east: 'road', south: 'field', west: 'road' },
+                    features: [
+                        {
+                            id: 'road-left',
+                            type: 'road',
+                            edges: ['west', 'east'],
+                            anchor: { x: 0.5, y: 0.5 },
+                        },
+                    ],
                 },
                 {
-                    id: 'hoard',
-                    type: 'dragonHoard',
-                    edges: [],
-                    anchor: { x: 0.7, y: 0.7 },
+                    x: 1,
+                    y: 0,
+                    edges: { north: 'field', east: 'field', south: 'field', west: 'road' },
+                    features: [
+                        {
+                            id: 'road-right',
+                            type: 'road',
+                            edges: ['west'],
+                            anchor: { x: 0.25, y: 0.5 },
+                        },
+                        {
+                            id: 'hoard',
+                            type: 'dragonHoard',
+                            edges: [],
+                            anchor: { x: 0.7, y: 0.7 },
+                        },
+                    ],
                 },
             ],
         };
@@ -173,11 +378,14 @@ describe('game turns', () => {
         game.tileDeck = [hoardTile, baseGameTiles[1]!];
 
         expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.turnPhase).toBe('placing-meeple');
+        expect(game.getDragonDirectionOptions()).toEqual([]);
+        expect(game.placeDragon('west')).toBe(false);
+        expect(game.placeMeeple('road-left', ['normal'])).toBe(true);
+
         expect(game.turnPhase).toBe('placing-dragon');
         expect(game.getDragonDirectionOptions()).toEqual(['west']);
         expect(game.placeDragon('east')).toBe(false);
-        expect(game.getMeeplePlacementOptions('road')).toEqual({ primary: [], additional: [] });
-
         expect(game.placeDragon('west')).toBe(true);
         expect(game.dragon).toEqual({
             tileX: 1,
@@ -185,10 +393,6 @@ describe('game turns', () => {
             featureId: 'hoard',
             direction: 'west',
         });
-        expect(game.turnPhase).toBe('placing-meeple');
-        expect(game.placeMeeple('road', ['normal'])).toBe(false);
-
-        game.skipMeeple();
         expect(game.turnPhase).toBe('placing-tile');
         expect(game.dragon?.tileX).toBe(1);
     });
@@ -277,7 +481,12 @@ describe('game turns', () => {
 
         expect(game.placeMeeple('road_1', ['normal'])).toBe(true);
         expect(game.placedTiles[1]?.meeples).toEqual([
-            { meepleId: 'player_1_meeple_1', featureId: 'road_1' },
+            {
+                meepleId: 'player_1_meeple_1',
+                featureId: 'road_1',
+                cellX: 1,
+                cellY: 0,
+            },
         ]);
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.turnPhase).toBe('placing-tile');

@@ -5,7 +5,7 @@
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import type { Player } from '#lib/types/player.ts';
     import type { DragonState } from '#lib/types/game.ts';
-    import type { PlacedTile, TileDefinition, TileFeature } from '#lib/types/tiles.ts';
+    import type { MeeplePlacementTarget, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
     import { getBoardBounds, getBoardSize, TILE_SIZE, GRID_GAP } from '#lib/game/board.ts';
     import { getRotatedTileDimensions } from '#lib/game/placement.ts';
     import { getBoardViewCells, getTileBorderSegments } from '#lib/game/boardView.ts';
@@ -15,26 +15,26 @@
         placedTiles,
         players,
         meeplePlacementTile = null,
-        meeplePlacementFeatures = [],
-        selectedMeepleFeatureId = null,
+        meeplePlacementTargets = [],
+        selectedMeepleTargetKey = null,
         dragPosition = null,
         previewTile,
         previewRotation = 0,
         dragon = null,
         onPlace,
-        onSelectMeepleFeature,
+        onSelectMeepleTarget,
     }: {
         placedTiles: PlacedTile[];
         players: Player[];
         meeplePlacementTile?: PlacedTile | null;
-        meeplePlacementFeatures?: TileFeature[];
-        selectedMeepleFeatureId?: string | null;
+        meeplePlacementTargets?: MeeplePlacementTarget[];
+        selectedMeepleTargetKey?: string | null;
         dragPosition?: { x: number; y: number } | null;
         previewTile: TileDefinition | null;
         previewRotation?: number;
         dragon?: DragonState | null;
         onPlace: (x: number, y: number) => void;
-        onSelectMeepleFeature: (featureId: string) => void;
+        onSelectMeepleTarget: (target: MeeplePlacementTarget) => void;
     } = $props();
 
     // Board viewport
@@ -276,16 +276,18 @@
                     {/if}
                 {/each}
                 {#each placedTiles as placedTile (`${placedTile.x}-${placedTile.y}`)}
+                    {@const tileTargets = meeplePlacementTargets.filter(
+                        ({ tileX, tileY }) => tileX === placedTile.x && tileY === placedTile.y,
+                    )}
                     <BoardTile
                         {placedTile}
                         {bounds}
                         {players}
-                        placementActive={meeplePlacementTile?.x === placedTile.x &&
-                            meeplePlacementTile?.y === placedTile.y}
-                        placementFeatures={meeplePlacementFeatures}
-                        selectedFeatureId={selectedMeepleFeatureId}
+                        placementActive={Boolean(meeplePlacementTile && tileTargets.length > 0)}
+                        placementTargets={tileTargets}
+                        selectedTargetKey={selectedMeepleTargetKey}
                         {dragon}
-                        onSelectFeature={onSelectMeepleFeature}
+                        onSelectTarget={onSelectMeepleTarget}
                     />
                 {/each}
                 {#if previewPlacedTile}

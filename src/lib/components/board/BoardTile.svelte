@@ -6,26 +6,31 @@
     import type { Player } from '#lib/types/player.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
     import type { DragonState } from '#lib/types/game.ts';
-    import type { MeeplePlacement, PlacedTile, TileFeature } from '#lib/types/tiles.ts';
+    import {
+        getMeeplePlacementTargetKey,
+        type MeeplePlacement,
+        type MeeplePlacementTarget,
+        type PlacedTile,
+    } from '#lib/types/tiles.ts';
 
     let {
         placedTile,
         bounds,
         players,
         placementActive = false,
-        placementFeatures = [],
-        selectedFeatureId = null,
+        placementTargets = [],
+        selectedTargetKey = null,
         dragon = null,
-        onSelectFeature,
+        onSelectTarget,
     }: {
         placedTile: PlacedTile;
         bounds: BoardBounds;
         players: Player[];
         placementActive?: boolean;
-        placementFeatures?: TileFeature[];
-        selectedFeatureId?: string | null;
+        placementTargets?: MeeplePlacementTarget[];
+        selectedTargetKey?: string | null;
         dragon?: DragonState | null;
-        onSelectFeature: (featureId: string) => void;
+        onSelectTarget: (target: MeeplePlacementTarget) => void;
     } = $props();
 
     const meepleDisplayById = $derived(
@@ -132,19 +137,22 @@
         {/if}
     {/each}
     {#if placementActive}
-        {#each placementFeatures as feature (feature.id)}
-            {@const anchor = getRotatedAnchor(feature.anchor, placedTile.rotation)}
-            {#if anchor}
+        {#each placementTargets as target (getMeeplePlacementTargetKey(target))}
+            {@const feature = getTileFeatures(placedTile.tile).find(
+                ({ id }) => id === target.featureId,
+            )}
+            {@const anchor = getRotatedAnchor(feature?.anchor, placedTile.rotation)}
+            {#if feature && anchor}
                 <button
                     type="button"
                     class="meeple-placement-point"
-                    class:selected={selectedFeatureId === feature.id}
+                    class:selected={selectedTargetKey === getMeeplePlacementTargetKey(target)}
                     aria-label={`Choose ${feature.type} for meeple placement`}
                     title={`Place on ${feature.type}`}
-                    aria-pressed={selectedFeatureId === feature.id}
+                    aria-pressed={selectedTargetKey === getMeeplePlacementTargetKey(target)}
                     style={`left: ${anchor.x * 100}%; top: ${anchor.y * 100}%;`}
                     onpointerdown={(event) => event.stopPropagation()}
-                    onclick={() => onSelectFeature(feature.id)}
+                    onclick={() => onSelectTarget(target)}
                 ></button>
             {/if}
         {/each}

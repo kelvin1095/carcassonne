@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createPlacedTile, createTile } from './__tests__/factories.ts';
-import { getDragonDirectionOptions, getDragonHoardLocation } from './dragon.ts';
+import {
+    getDragonDirectionOptions,
+    getDragonHoardCells,
+    getDragonHoardLocation,
+    isDragonHoardCell,
+} from './dragon.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
 function hoardTile(): PlacedTile {
@@ -133,6 +138,9 @@ describe('dragon direction rules', () => {
         };
         const placed = createPlacedTile(tile, 5, 4, 90);
 
+        expect(getDragonHoardCells(placed)).toEqual([{ x: 5, y: 5 }]);
+        expect(isDragonHoardCell([placed], 5, 5)).toBe(true);
+        expect(isDragonHoardCell([placed], 5, 4)).toBe(false);
         expect(getDragonHoardLocation(placed)).toMatchObject({ x: 5, y: 5 });
         expect(getDragonDirectionOptions([placed], placed)).toEqual(['north']);
     });

@@ -4,9 +4,12 @@
     import GameBoard from '#lib/components/board/GameBoard.svelte';
     import PlayerControlPanel from '#lib/components/game/PlayerControlPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
-    import { getTileFeatures } from '#lib/game/placement.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
-    import type { TileDefinition } from '#lib/types/tiles.ts';
+    import {
+        getMeeplePlacementTargetKey,
+        type MeeplePlacementTarget,
+        type TileDefinition,
+    } from '#lib/types/tiles.ts';
 
     type Props = {
         game: GameState;
@@ -16,23 +19,17 @@
     let { game, tileCatalog = [] }: Props = $props();
     let meeplePlacementError = $state('');
     let showControlPanel = $state(true);
-    let selectedMeepleFeatureId = $state<string | null>(null);
+    let selectedMeepleTargetKey = $state<string | null>(null);
     let dragPosition = $state<{ x: number; y: number } | null>(null);
-    const meeplePlacementFeatures = $derived(
-        game.turnPhase === 'placing-meeple' && game.pendingMeepleTile
-            ? getTileFeatures(game.pendingMeepleTile.tile).filter(
-                  ({ id, anchor }) => anchor && game.canPlaceMeepleOnPendingTile(id),
-              )
-            : [],
-    );
-    const meeplePlacementOptions = $derived.by(
-        () =>
-            new Map(
-                meeplePlacementFeatures.map((feature) => [
-                    feature.id,
-                    game.getMeeplePlacementOptions(feature.id),
-                ]),
-            ),
+    const meeplePlacementChoices = $derived(game.getMeeplePlacementChoices());
+    const meeplePlacementTargets = $derived(meeplePlacementChoices.map(({ target }) => target));
+    const meeplePlacementOptions = $derived(
+        new Map(
+            meeplePlacementChoices.map(({ target, options }) => [
+                getMeeplePlacementTargetKey(target),
+                options,
+            ]),
+        ),
     );
     const pendingPigDecision = $derived(game.pendingPigDecisions[0] ?? null);
     const pendingPigPlayer = $derived(
@@ -66,9 +63,9 @@
     }
 
     /** Attempts to place the current player's meeple and records a useful UI error. */
-    function placeMeeple(featureId: string, meepleTypes: MeepleType[]): boolean {
-        const placed = game.placeMeeple(featureId, meepleTypes);
-        if (placed) selectedMeepleFeatureId = null;
+    function placeMeeple(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
+        const placed = game.placeMeeple(target, meepleTypes);
+        if (placed) selectedMeepleTargetKey = null;
         meeplePlacementError = placed
             ? ''
             : "Couldn't place those meeples there. The feature or meeple type may be unavailable, or you may not have enough meeples left.";
@@ -78,12 +75,12 @@
     /** Clears any placement error and finishes the meeple phase without placing. */
     function skipMeeple() {
         meeplePlacementError = '';
-        selectedMeepleFeatureId = null;
+        selectedMeepleTargetKey = null;
         game.skipMeeple();
     }
 
-    function selectMeepleFeature(featureId: string) {
-        selectedMeepleFeatureId = featureId;
+    function selectMeepleTarget(target: MeeplePlacementTarget) {
+        selectedMeepleTargetKey = getMeeplePlacementTargetKey(target);
         meeplePlacementError = '';
         showControlPanel = true;
     }
@@ -105,21 +102,21 @@
                 meeplePlacementTile={game.turnPhase === 'placing-meeple'
                     ? game.pendingMeepleTile
                     : null}
-                {meeplePlacementFeatures}
-                {selectedMeepleFeatureId}
+                {meeplePlacementTargets}
+                {selectedMeepleTargetKey}
                 {dragPosition}
                 previewTile={game.nextTile}
                 previewRotation={game.rotation}
                 dragon={game.dragon}
                 onPlace={placeNextTile}
-                onSelectMeepleFeature={selectMeepleFeature}
+                onSelectMeepleTarget={selectMeepleTarget}
             />
             <PlayerControlPanel
                 {game}
                 {tileCatalog}
-                {meeplePlacementFeatures}
+                {meeplePlacementTargets}
                 {meeplePlacementOptions}
-                {selectedMeepleFeatureId}
+                {selectedMeepleTargetKey}
                 {dragPosition}
                 {meeplePlacementError}
                 bind:showControls={showControlPanel}

@@ -60,7 +60,7 @@ function getBoundaryNeighbour(
 }
 
 /** Extracts rotated feature segments and their board coordinates from a placed tile. */
-function getPlacedFeatures(tile: PlacedTile): PlacedFeature[] {
+export function getPlacedFeatures(tile: PlacedTile): PlacedFeature[] {
     return getRotatedTileSegments(tile.tile, tile.rotation).flatMap((segment) =>
         segment.features.map((feature) => {
             const x = tile.x + segment.x;

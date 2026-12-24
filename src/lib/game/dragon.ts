@@ -14,6 +14,26 @@ const directionOffsets: Record<Direction, { x: number; y: number }> = {
     west: { x: -1, y: 0 },
 };
 
+/** Returns every rotated board cell containing a dragon hoard on a tile. */
+export function getDragonHoardCells(tile: PlacedTile): { x: number; y: number }[] {
+    return getRotatedTileSegments(tile.tile, tile.rotation).flatMap((segment) =>
+        segment.features.some(({ type }) => type === 'dragonHoard')
+            ? [{ x: tile.x + segment.x, y: tile.y + segment.y }]
+            : [],
+    );
+}
+
+/** Checks whether a target board cell belongs to a dragon hoard segment. */
+export function isDragonHoardCell(
+    placedTiles: PlacedTile[],
+    cellX: number,
+    cellY: number,
+): boolean {
+    return placedTiles.some((tile) =>
+        getDragonHoardCells(tile).some(({ x, y }) => x === cellX && y === cellY),
+    );
+}
+
 /** Locates the rotated board cell containing a placed tile's dragon hoard. */
 export function getDragonHoardLocation(tile: PlacedTile): DragonHoardLocation | null {
     for (const segment of getRotatedTileSegments(tile.tile, tile.rotation)) {
