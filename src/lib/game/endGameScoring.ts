@@ -8,6 +8,7 @@ import {
     getCompletedCitiesTouchingField,
 } from '#lib/game/fieldScoring.ts';
 import { scoreGoodsMajorities } from '#lib/game/goodsScoring.ts';
+import { awardFairyBonus } from '#lib/game/fairy.ts';
 
 /** Scores every unfinished feature and every field for completed cities at game end. */
 export function scoreEndGame(
@@ -15,6 +16,7 @@ export function scoreEndGame(
     placedTiles: PlacedTile[],
     includeFields: boolean,
     includeGoods = false,
+    fairyMeepleId: string | null = null,
 ): { players: Player[]; placedTiles: PlacedTile[] } {
     let scoredPlayers = players;
     let scoredTiles = placedTiles;
@@ -39,7 +41,10 @@ export function scoreEndGame(
     }
 
     return {
-        players: includeGoods ? scoreGoodsMajorities(scoredPlayers) : scoredPlayers,
+        players: awardFairyBonus(
+            includeGoods ? scoreGoodsMajorities(scoredPlayers) : scoredPlayers,
+            fairyMeepleId,
+        ),
         placedTiles: scoredTiles,
     };
 }

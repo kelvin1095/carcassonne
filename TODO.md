@@ -6,9 +6,6 @@
 
 - Improve player setup with editable names and colours.
 
-- Redesign the tile and meeple placement controls.
-    - Consider a larger control panel along the bottom of the board.
-
 - Redesign the player score section.
     - After freeing space from tile controls, show more scoring information.
 
@@ -62,12 +59,16 @@
     - The dragon then does a second sweep eating meeples in its path.
     - The player picks the next orientation of the dragon according to the same rules.
     - Then place tile and proceed with turn normally.
-- Fairy:
-    - When the player completes a road or city but scored no points, they can assign the fairy to one of their meeple.
+- **Implemented: fairy**
+    - When the player completes a road or city but scored no points, they can assign the fairy to one of their meeple (including if its already assigned to another meeple).
     - This is independent of if another player scored points from the road or city.
-    - Fairy protects meeple from dragon. Remove dragon from play.
-    - Bonus 3 points if feature the meeple the fairy is attached to is complete.
-    - At the start of the next turn, the player decides where to place the dragon.
+    - Fairy protects meeple from dragon. If fairy attached meeple is in the dragon's sweep, remove dragon from play and place in front of the player whose meeple is assigned to the fairy.
+        - Meeple 'behind' the fairy are protected.
+        - If the dragon token is in front of the player when they start their turn, they pick which dragon hoard and direction to place the dragon.
+        - If another player places a dragon hoard, that player moves the dragon from with the player on to the hoard.
+    - Bonus 3 points if feature the meeple the fairy is attached to is complete. The fairy gets moved back next to the play area.
+        - If the player loses majority, they still get the 3 bonus points from the fairy.
+        - Score bonus 3 points in the final scoring round.
 - **Implemented: magic portals**
     - A player may place a meeple on the portal tile as usual.
     - A player may instead place on any incomplete, unoccupied feature elsewhere on the board.

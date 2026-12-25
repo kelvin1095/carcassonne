@@ -2,12 +2,11 @@ import type { FeatureComponent } from '#lib/game/feature.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
 
-/** Awards points to every player tied for the highest meeple weight in a component. */
-export function awardFeaturePoints(
+/** Finds every player tied for the highest meeple weight in a component. */
+export function getFeatureScoringPlayerIds(
     players: Player[],
     component: FeatureComponent,
-    points: number,
-): Player[] {
+): Set<string> {
     const meepleById = new Map(
         players.flatMap((player) =>
             player.meeples.map(({ id, type }) => [id, { playerId: player.id, type }] as const),
@@ -34,14 +33,24 @@ export function awardFeaturePoints(
         }
     }
 
-    if (meepleCountsByPlayer.size === 0) return players;
+    if (meepleCountsByPlayer.size === 0) return new Set();
 
     const majorityCount = Math.max(...meepleCountsByPlayer.values());
-    const majorityPlayerIds = new Set(
+    return new Set(
         [...meepleCountsByPlayer]
             .filter(([, count]) => count === majorityCount)
             .map(([playerId]) => playerId),
     );
+}
+
+/** Awards points to every player tied for the highest meeple weight in a component. */
+export function awardFeaturePoints(
+    players: Player[],
+    component: FeatureComponent,
+    points: number,
+): Player[] {
+    const majorityPlayerIds = getFeatureScoringPlayerIds(players, component);
+    if (majorityPlayerIds.size === 0) return players;
 
     return players.map((player) =>
         majorityPlayerIds.has(player.id) ? { ...player, score: player.score + points } : player,

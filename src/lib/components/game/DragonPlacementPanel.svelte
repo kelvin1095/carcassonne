@@ -5,12 +5,18 @@
         playerName,
         options,
         step,
+        hoards = [],
+        selectedHoard = null,
+        onChooseHoard,
         onPlace,
         onHide,
     }: {
         playerName: string;
         options: Direction[];
-        step: 'hoard' | 'first-sweep' | 'second-sweep';
+        step: 'hoard' | 'held' | 'first-sweep' | 'second-sweep';
+        hoards?: { x: number; y: number }[];
+        selectedHoard?: { cellX: number; cellY: number } | null;
+        onChooseHoard?: (x: number, y: number) => void;
         onPlace: (direction: Direction) => void;
         onHide: () => void;
     } = $props();
@@ -56,6 +62,20 @@
                         : 'No valid direction is available.'}
             </p>
         </div>
+        {#if step === 'held'}
+            <div class="dragon-hoards" role="group" aria-label="Choose dragon hoard">
+                {#each hoards as hoard}
+                    <button
+                        type="button"
+                        class:selected={selectedHoard?.cellX === hoard.x &&
+                            selectedHoard?.cellY === hoard.y}
+                        onclick={() => onChooseHoard?.(hoard.x, hoard.y)}
+                    >
+                        Hoard {hoard.x}, {hoard.y}
+                    </button>
+                {/each}
+            </div>
+        {/if}
         <div class="dragon-directions">
             {#each ['north', 'east', 'south', 'west'] as direction}
                 {@const value = direction as Direction}
@@ -91,9 +111,11 @@
     >
         {step === 'hoard'
             ? 'Place dragon'
-            : step === 'first-sweep'
-              ? 'Start second sweep'
-              : 'Continue turn'}
+            : step === 'held'
+              ? 'Return dragon'
+              : step === 'first-sweep'
+                ? 'Start second sweep'
+                : 'Continue turn'}
     </button>
 </footer>
 
@@ -190,6 +212,24 @@
         grid-column: 1 / -1;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
+    }
+    .dragon-hoards {
+        display: flex;
+        grid-column: 1 / -1;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .dragon-hoards button {
+        border: 1px solid #4b6755;
+        border-radius: 7px;
+        background: #25382c;
+        padding: 8px 10px;
+        color: #e4ecdf;
+        cursor: pointer;
+    }
+    .dragon-hoards button.selected {
+        border-color: #e3bd70;
+        background: #594924;
     }
     .dragon-directions button {
         display: grid;

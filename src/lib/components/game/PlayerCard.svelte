@@ -7,11 +7,13 @@
         active,
         meepleCounts,
         showGoods = false,
+        holdsDragon = false,
     }: {
         player: Player;
         active: boolean;
         meepleCounts: { type: MeepleType; count: number }[];
         showGoods?: boolean;
+        holdsDragon?: boolean;
     } = $props();
 </script>
 
@@ -30,6 +32,12 @@
         </div>
         <span class="player-score"><strong>{player.score}</strong> pts</span>
     </div>
+    {#if holdsDragon}
+        <span class="held-dragon">
+            <img src="/meeple/dragon.svg" alt="" aria-hidden="true" />
+            Holding dragon
+        </span>
+    {/if}
     <div class="meeple-counts" aria-label="Available pieces">
         {#each meepleCounts as meepleCount}
             <span
@@ -102,6 +110,18 @@
         align-items: center;
         justify-content: space-between;
         gap: 7px;
+    }
+    .held-dragon {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #e3bd70;
+        font-size: 0.72rem;
+    }
+    .held-dragon img {
+        width: 18px;
+        height: 18px;
+        filter: invert(23%) sepia(75%) saturate(2000%) hue-rotate(337deg) brightness(85%);
     }
 
     .player-identity {

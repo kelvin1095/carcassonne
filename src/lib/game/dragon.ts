@@ -34,6 +34,11 @@ export function getDragonHoardCells(tile: PlacedTile): { x: number; y: number }[
     );
 }
 
+/** Returns every available dragon-hoard cell on the board. */
+export function getAllDragonHoardCells(placedTiles: PlacedTile[]): { x: number; y: number }[] {
+    return placedTiles.flatMap(getDragonHoardCells);
+}
+
 /** Checks whether a target board cell belongs to a dragon hoard segment. */
 export function isDragonHoardCell(
     placedTiles: PlacedTile[],
@@ -110,23 +115,47 @@ export function getDragonDirectionOptionsForCell(
 export function sweepDragon(
     placedTiles: PlacedTile[],
     dragon: DragonState,
-): { placedTiles: PlacedTile[]; dragon: DragonState } {
+    fairyMeepleId: string | null = null,
+): {
+    placedTiles: PlacedTile[];
+    dragon: DragonState;
+    fairyInterrupted: boolean;
+    fairyMeepleId: string | null;
+} {
     const occupiedCells = getOccupiedCells(placedTiles);
     const offset = directionOffsets[dragon.direction];
     const sweptCells = new Set<string>();
+    const sweepCellOrder: string[] = [];
     let cellX = dragon.cellX;
     let cellY = dragon.cellY;
+    let fairyCell: string | null = null;
+    if (fairyMeepleId) {
+        for (const tile of placedTiles) {
+            const fairy = tile.meeples.find(({ meepleId }) => meepleId === fairyMeepleId);
+            if (fairy) {
+                fairyCell = `${fairy.cellX},${fairy.cellY}`;
+                break;
+            }
+        }
+    }
 
     while (occupiedCells.has(`${cellX + offset.x},${cellY + offset.y}`)) {
         cellX += offset.x;
         cellY += offset.y;
-        sweptCells.add(`${cellX},${cellY}`);
+        const cellKey = `${cellX},${cellY}`;
+        sweptCells.add(cellKey);
+        sweepCellOrder.push(cellKey);
+        if (cellKey === fairyCell) break;
     }
 
     const eatenMeepleIds = new Set(
         placedTiles.flatMap((tile) =>
             tile.meeples
-                .filter(({ cellX, cellY }) => sweptCells.has(`${cellX},${cellY}`))
+                .filter(
+                    ({ meepleId, cellX, cellY }) =>
+                        sweptCells.has(`${cellX},${cellY}`) &&
+                        (`${cellX},${cellY}` !== fairyCell || meepleId !== fairyMeepleId),
+                )
                 .map(({ meepleId }) => meepleId),
         ),
     );
@@ -154,5 +183,7 @@ export function sweepDragon(
             return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
         }),
         dragon: { ...dragon, cellX, cellY },
+        fairyInterrupted: Boolean(fairyCell && sweepCellOrder.includes(fairyCell)),
+        fairyMeepleId,
     };
 }

@@ -1,4 +1,10 @@
-import type { DragonState, ExpansionId, PlacementResult, TurnPhase } from '#lib/types/game.ts';
+import type {
+    DragonState,
+    ExpansionId,
+    FairyPlacementTarget,
+    PlacementResult,
+    TurnPhase,
+} from '#lib/types/game.ts';
 import {
     isTileChoiceDefinition,
     type PlacedTile,
@@ -13,6 +19,7 @@ import {
     getDragonDirectionOptions,
     getDragonDirectionOptionsForCell,
     getDragonHoardLocation,
+    getAllDragonHoardCells,
     sweepDragon,
 } from '#lib/game/dragon.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
@@ -25,7 +32,11 @@ import {
 } from '#lib/game/feature.ts';
 import {
     awardFeaturePoints,
+    awardFairyBonus,
+    canCarryFairy,
     calculateCompletedFeatureScore,
+    getFeatureScoringPlayerIds,
+    getMeepleOwner,
     returnCompletedFeatureMeeples,
     scoreTriggeredPigs,
     scoreEndGame,
@@ -47,6 +58,10 @@ export class GameState {
     turnPhase = $state<TurnPhase>('placing-tile');
     pendingMeepleTile = $state<PlacedTile | null>(null);
     dragon = $state<DragonState | null>(null);
+    dragonPlayerId = $state<string | null>(null);
+    fairyMeepleId = $state<string | null>(null);
+    pendingFairyDecision = $state(false);
+    pendingHeldDragonHoard = $state<{ cellX: number; cellY: number } | null>(null);
     pendingPigDecisions = $state<PendingPigDecision[]>([]);
     pendingBuilderDoubleTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
     builderDoubleTurnActive = $state(false);
@@ -223,7 +238,35 @@ export class GameState {
                 this.dragon.cellY,
             );
         }
+        if (this.turnPhase === 'placing-held-dragon' && this.pendingHeldDragonHoard) {
+            return getDragonDirectionOptionsForCell(
+                this.placedTiles,
+                this.pendingHeldDragonHoard.cellX,
+                this.pendingHeldDragonHoard.cellY,
+            );
+        }
         return [];
+    }
+
+    /** Returns all board cells where the held dragon may be redeployed. */
+    getHeldDragonHoardChoices(): { x: number; y: number }[] {
+        if (this.turnPhase !== 'placing-held-dragon') return [];
+        return getAllDragonHoardCells(this.placedTiles);
+    }
+
+    /** Selects the hoard for a dragon currently held by a player. */
+    chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
+        if (
+            this.gameOver ||
+            this.turnPhase !== 'placing-held-dragon' ||
+            this.dragonPlayerId !== this.currentPlayer?.id ||
+            !this.getHeldDragonHoardChoices().some(({ x, y }) => x === cellX && y === cellY)
+        ) {
+            return false;
+        }
+
+        this.pendingHeldDragonHoard = { cellX, cellY };
+        return true;
     }
 
     /** Orients a hoard or sweep destination, triggering the next dragon action when needed. */
@@ -237,8 +280,21 @@ export class GameState {
             if (!hoard) return false;
 
             this.dragon = { cellX: hoard.x, cellY: hoard.y, direction };
+            this.dragonPlayerId = null;
             this.finishTurn();
             this.resolveEndGameIfDeckEmpty();
+            return true;
+        }
+
+        if (
+            this.turnPhase === 'placing-held-dragon' &&
+            this.pendingHeldDragonHoard &&
+            this.dragonPlayerId === this.currentPlayer?.id
+        ) {
+            this.dragon = { ...this.pendingHeldDragonHoard, direction };
+            this.dragonPlayerId = null;
+            this.pendingHeldDragonHoard = null;
+            this.turnPhase = 'placing-tile';
             return true;
         }
 
@@ -246,10 +302,9 @@ export class GameState {
         this.dragon = { ...this.dragon, direction };
 
         if (this.turnPhase === 'orienting-dragon-after-first-sweep') {
-            const result = sweepDragon(this.placedTiles, this.dragon);
-            this.placedTiles = result.placedTiles;
-            this.dragon = result.dragon;
-            this.turnPhase = 'orienting-dragon-after-second-sweep';
+            if (!this.applyDragonSweep()) {
+                this.turnPhase = 'orienting-dragon-after-second-sweep';
+            }
         } else if (this.turnPhase === 'orienting-dragon-after-second-sweep') {
             this.turnPhase = 'placing-tile';
         } else {
@@ -291,7 +346,7 @@ export class GameState {
 
         this.builderDoubleTurnActive = false;
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
-        this.activateDragonSymbol();
+        this.beginCurrentPlayerTurn();
     }
 
     /** Starts the second tile placement of a builder double turn after acknowledgment. */
@@ -306,8 +361,7 @@ export class GameState {
 
         this.pendingBuilderDoubleTurn = null;
         this.builderDoubleTurnActive = true;
-        this.turnPhase = 'placing-tile';
-        this.activateDragonSymbol();
+        this.beginCurrentPlayerTurn();
         return true;
     }
 
@@ -420,6 +474,57 @@ export class GameState {
         const pendingTile = this.pendingMeepleTile;
         if (this.gameOver || this.turnPhase !== 'placing-meeple' || !pendingTile) return;
         this.resolveCompletedFeatures(pendingTile);
+        this.finishMeeplePhase();
+    }
+
+    /** Returns surviving scoring followers owned by the active player. */
+    getFairyPlacementTargets(): FairyPlacementTarget[] {
+        const player = this.currentPlayer;
+        if (!player || !this.pendingFairyDecision) return [];
+
+        const owned = new Map(
+            player.meeples.filter(canCarryFairy).map((meeple) => [meeple.id, meeple] as const),
+        );
+        return this.placedTiles.flatMap((tile) =>
+            tile.meeples.flatMap((placement) => {
+                const meeple = owned.get(placement.meepleId);
+                return meeple
+                    ? [
+                          {
+                              meepleId: meeple.id,
+                              type: meeple.type,
+                              tileX: tile.x,
+                              tileY: tile.y,
+                              cellX: placement.cellX,
+                              cellY: placement.cellY,
+                              featureId: placement.featureId,
+                          },
+                      ]
+                    : [];
+            }),
+        );
+    }
+
+    /** Assigns the fairy to a surviving follower owned by the active player. */
+    placeFairy(meepleId: string): boolean {
+        if (
+            this.gameOver ||
+            this.turnPhase !== 'placing-fairy' ||
+            !this.getFairyPlacementTargets().some((target) => target.meepleId === meepleId)
+        ) {
+            return false;
+        }
+
+        this.fairyMeepleId = meepleId;
+        this.pendingFairyDecision = false;
+        this.finishMeeplePhase();
+        return true;
+    }
+
+    /** Continues the turn without assigning the available fairy. */
+    skipFairy(): void {
+        if (this.gameOver || this.turnPhase !== 'placing-fairy') return;
+        this.pendingFairyDecision = false;
         this.finishMeeplePhase();
     }
 
@@ -540,20 +645,40 @@ export class GameState {
             return;
         }
 
-        const result = sweepDragon(this.placedTiles, this.dragon);
-        this.placedTiles = result.placedTiles;
-        this.dragon = result.dragon;
-        this.turnPhase = 'orienting-dragon-after-first-sweep';
+        if (!this.applyDragonSweep()) {
+            this.turnPhase = 'orienting-dragon-after-first-sweep';
+        }
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
     private resolveCompletedFeatures(placedTile: PlacedTile): void {
         const completedComponents = getCompletedFeaturesForTile(this.placedTiles, placedTile);
         const includeGoods = this.selectedExpansions.includes('traders-and-builders');
+        let mayPlaceFairy = false;
 
         for (const component of completedComponents) {
             const score = calculateCompletedFeatureScore(component);
             if (score !== null) {
+                const scoringPlayerIds = getFeatureScoringPlayerIds(this.players, component);
+                if (
+                    this.currentPlayer &&
+                    (component.type === 'road' || component.type === 'city') &&
+                    !scoringPlayerIds.has(this.currentPlayer.id)
+                ) {
+                    mayPlaceFairy = true;
+                }
+                if (
+                    this.fairyMeepleId &&
+                    component.features.some(({ tile, feature }) =>
+                        tile.meeples.some(
+                            ({ meepleId, featureId }) =>
+                                meepleId === this.fairyMeepleId && featureId === feature.id,
+                        ),
+                    )
+                ) {
+                    this.players = awardFairyBonus(this.players, this.fairyMeepleId);
+                    this.fairyMeepleId = null;
+                }
                 this.players = awardFeaturePoints(this.players, component, score);
                 this.placedTiles = returnCompletedFeatureMeeples(this.placedTiles, component);
             }
@@ -565,6 +690,10 @@ export class GameState {
                     this.currentPlayer.id,
                 );
             }
+        }
+
+        if (mayPlaceFairy && this.selectedExpansions.includes('dragon-and-fairy')) {
+            this.pendingFairyDecision = true;
         }
 
         const coatOfArmsCityCompleted =
@@ -591,6 +720,12 @@ export class GameState {
             return;
         }
 
+        if (this.pendingFairyDecision && this.getFairyPlacementTargets().length > 0) {
+            this.turnPhase = 'placing-fairy';
+            return;
+        }
+        this.pendingFairyDecision = false;
+
         if (this.pendingMeepleTile && getDragonHoardLocation(this.pendingMeepleTile)) {
             this.turnPhase = 'placing-dragon';
             return;
@@ -609,10 +744,13 @@ export class GameState {
             this.placedTiles,
             this.selectedExpansions.includes('farmers'),
             this.selectedExpansions.includes('traders-and-builders'),
+            this.fairyMeepleId,
         );
         this.players = result.players;
+        this.fairyMeepleId = null;
         this.placedTiles = result.placedTiles;
         this.pendingMeepleTile = null;
+        this.pendingHeldDragonHoard = null;
         this.pendingBuilderDoubleTurn = null;
         this.builderDoubleTurnActive = false;
         this.turnPhase = 'placing-tile';
@@ -624,6 +762,32 @@ export class GameState {
     }
 
     protected shouldResolveEndGame(): boolean {
+        return true;
+    }
+
+    /** Applies shared turn-start interrupts for ordinary and builder turns. */
+    private beginCurrentPlayerTurn(): void {
+        this.turnPhase = 'placing-tile';
+        if (this.dragonPlayerId === this.currentPlayer?.id) {
+            this.pendingHeldDragonHoard = null;
+            this.turnPhase = 'placing-held-dragon';
+            return;
+        }
+        this.activateDragonSymbol();
+    }
+
+    /** Sweeps once and transfers an off-board dragon to the fairy owner when interrupted. */
+    private applyDragonSweep(): boolean {
+        if (!this.dragon) return false;
+        const result = sweepDragon(this.placedTiles, this.dragon, this.fairyMeepleId);
+        this.placedTiles = result.placedTiles;
+        this.dragon = result.dragon;
+        if (!result.fairyInterrupted || !result.fairyMeepleId) return false;
+
+        this.dragonPlayerId = getMeepleOwner(this.players, result.fairyMeepleId).id;
+        this.dragon = null;
+        this.pendingHeldDragonHoard = null;
+        this.turnPhase = 'placing-tile';
         return true;
     }
 }

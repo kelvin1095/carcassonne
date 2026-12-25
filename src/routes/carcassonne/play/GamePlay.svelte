@@ -105,6 +105,7 @@
                 previewTile={game.nextTile}
                 previewRotation={game.rotation}
                 dragon={game.dragon}
+                fairyMeepleId={game.fairyMeepleId}
                 onPlace={placeNextTile}
                 onSelectMeepleTarget={selectMeepleTarget}
             />
@@ -145,6 +146,7 @@
                                 (!controlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
                             showGoods={game.selectedExpansions.includes('traders-and-builders')}
+                            holdsDragon={game.dragonPlayerId === player.id}
                         />
                     {/each}
                 </ul>

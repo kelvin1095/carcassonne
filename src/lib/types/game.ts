@@ -1,4 +1,5 @@
 import type { Direction, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
+import type { MeepleType } from '#lib/types/meeple.ts';
 
 export type ExpansionId =
     | 'river'
@@ -37,11 +38,23 @@ export interface DragonState {
     direction: Direction;
 }
 
+export interface FairyPlacementTarget {
+    meepleId: string;
+    type: MeepleType;
+    tileX: number;
+    tileY: number;
+    cellX: number;
+    cellY: number;
+    featureId: string;
+}
+
 export type TurnPhase =
     | 'placing-tile'
+    | 'placing-held-dragon'
     | 'placing-dragon'
     | 'orienting-dragon-after-first-sweep'
     | 'orienting-dragon-after-second-sweep'
     | 'placing-meeple'
+    | 'placing-fairy'
     | 'resolving-pigs'
     | 'builder-double-turn-ack';

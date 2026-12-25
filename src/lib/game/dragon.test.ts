@@ -178,6 +178,30 @@ describe('dragon direction rules', () => {
         ]);
     });
 
+    it('stops at the fairy and eats only the other meeples on its cell', () => {
+        const start = createPlacedTile(createTile('start'));
+        const fairyTile = createPlacedTile(createTile('fairy-tile'), 1, 0, 0, [
+            { meepleId: 'fairy', featureId: 'road', cellX: 1, cellY: 0 },
+            { meepleId: 'same-cell', featureId: 'city', cellX: 1, cellY: 0 },
+        ]);
+        const behindFairy = createPlacedTile(createTile('behind-fairy'), 2, 0, 0, [
+            { meepleId: 'behind', featureId: 'road', cellX: 2, cellY: 0 },
+        ]);
+
+        const result = sweepDragon(
+            [start, fairyTile, behindFairy],
+            { cellX: 0, cellY: 0, direction: 'east' },
+            'fairy',
+        );
+
+        expect(result.fairyInterrupted).toBe(true);
+        expect(result.dragon).toEqual({ cellX: 1, cellY: 0, direction: 'east' });
+        expect(result.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([
+            { meepleId: 'fairy', featureId: 'road', cellX: 1, cellY: 0 },
+            { meepleId: 'behind', featureId: 'road', cellX: 2, cellY: 0 },
+        ]);
+    });
+
     it('uses board cells for direction options and composite destinations', () => {
         const composite: PlacedTile = {
             tile: {

@@ -1495,8 +1495,8 @@ export const baseGameTiles: TileDefinition[] = [
                 type: 'field',
                 edges: ['south-east', 'east-south'],
                 anchor: {
-                    x: 0.56171,
-                    y: 0.74501,
+                    x: 0.86171,
+                    y: 0.76689,
                 },
                 adjacentCityIds: [],
             },
@@ -1505,8 +1505,8 @@ export const baseGameTiles: TileDefinition[] = [
                 type: 'road',
                 edges: ['east', 'south'],
                 anchor: {
-                    x: 0.82109,
-                    y: 0.86845,
+                    x: 0.65546,
+                    y: 0.71533,
                 },
             },
         ],

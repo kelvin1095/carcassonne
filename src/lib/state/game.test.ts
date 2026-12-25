@@ -397,6 +397,115 @@ describe('game turns', () => {
         expect(game.dragon?.cellX).toBe(2);
     });
 
+    it('awards a losing fairy owner and offers one surviving follower for reassignment', () => {
+        const startTile: SingleTileDefinition = {
+            id: 'fairy-start',
+            image: '',
+            category: 'start',
+            role: 'start',
+            edges: { north: 'field', east: 'road', south: 'field', west: 'field' },
+            features: [
+                {
+                    id: 'road',
+                    type: 'road',
+                    edges: ['east'],
+                    anchor: { x: 0.75, y: 0.5 },
+                },
+                {
+                    id: 'field',
+                    type: 'field',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.75 },
+                    adjacentCityIds: [],
+                },
+            ],
+        };
+        const game = new GameState([], startTile, ['dragon-and-fairy', 'inns-and-cathedrals']);
+        game.initializePlayers(2);
+        const fairyOwner = game.players[0]!;
+        const roadMeeple = fairyOwner.meeples.find(({ type }) => type === 'normal')!;
+        const survivor = fairyOwner.meeples.find(
+            ({ type, id }) => type === 'normal' && id !== roadMeeple.id,
+        )!;
+        const bigMeeple = game.players[1]!.meeples.find(({ type }) => type === 'big')!;
+        game.fairyMeepleId = roadMeeple.id;
+        game.placedTiles[0]!.meeples = [
+            { meepleId: roadMeeple.id, featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: survivor.id, featureId: 'field', cellX: 0, cellY: 0 },
+            { meepleId: bigMeeple.id, featureId: 'road', cellX: 0, cellY: 0 },
+        ];
+        game.tileDeck = [roadTile('finish', ['west']), baseGameTiles[1]!];
+
+        game.placeNextTile(1, 0);
+        game.skipMeeple();
+
+        expect(game.players.map(({ score }) => score)).toEqual([3, 2]);
+        expect(game.fairyMeepleId).toBeNull();
+        expect(game.turnPhase).toBe('placing-fairy');
+        expect(game.getFairyPlacementTargets().map(({ meepleId }) => meepleId)).toEqual([
+            survivor.id,
+        ]);
+        expect(game.placeFairy(survivor.id)).toBe(true);
+        expect(game.fairyMeepleId).toBe(survivor.id);
+        expect(game.currentPlayerIndex).toBe(1);
+    });
+
+    it('requires a held dragon to be redeployed before placing a symbol tile', () => {
+        const hoardTile: SingleTileDefinition = {
+            id: 'hoard-start',
+            image: '',
+            category: 'start',
+            role: 'start',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [
+                {
+                    id: 'hoard',
+                    type: 'dragonHoard',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        };
+        const game = new GameState([], hoardTile, ['dragon-and-fairy']);
+        game.initializePlayers(2);
+        game.placedTiles.push({
+            tile: {
+                id: 'west',
+                image: '',
+                category: 'regular',
+                edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+                features: [],
+            },
+            x: -1,
+            y: 0,
+            rotation: 0,
+            meeples: [],
+        });
+        game.tileDeck = [
+            {
+                id: 'dragon-symbol',
+                image: '',
+                category: 'regular',
+                effect: 'dragon',
+                edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+                features: [],
+            },
+        ];
+        game.dragonPlayerId = 'player_2';
+
+        game.finishTurn();
+
+        expect(game.turnPhase).toBe('placing-held-dragon');
+        expect(game.dragon).toBeNull();
+        expect(game.getHeldDragonHoardChoices()).toEqual([{ x: 0, y: 0 }]);
+        expect(game.chooseHeldDragonHoard(0, 0)).toBe(true);
+        expect(game.getDragonDirectionOptions()).toEqual(['west']);
+        expect(game.placeDragon('west')).toBe(true);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.dragonPlayerId).toBeNull();
+        expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'west' });
+    });
+
     it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {
         const startTile = baseGameTiles[0]!;
         const nextTile = baseGameTiles[1]!;

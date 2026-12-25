@@ -21,6 +21,7 @@
         previewTile,
         previewRotation = 0,
         dragon = null,
+        fairyMeepleId = null,
         onPlace,
         onSelectMeepleTarget,
     }: {
@@ -33,6 +34,7 @@
         previewTile: TileDefinition | null;
         previewRotation?: number;
         dragon?: DragonState | null;
+        fairyMeepleId?: string | null;
         onPlace: (x: number, y: number) => void;
         onSelectMeepleTarget: (target: MeeplePlacementTarget) => void;
     } = $props();
@@ -304,6 +306,7 @@
                         placementTargets={tileTargets}
                         selectedTargetKey={selectedMeepleTargetKey}
                         {dragon}
+                        {fairyMeepleId}
                         onSelectTarget={onSelectMeepleTarget}
                     />
                 {/each}

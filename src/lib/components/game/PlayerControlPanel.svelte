@@ -3,6 +3,7 @@
     import BuilderDoubleTurnAckPanel from '#lib/components/game/BuilderDoubleTurnAckPanel.svelte';
     import ControlBoxHeader from '#lib/components/game/ControlBoxHeader.svelte';
     import DragonPlacementPanel from '#lib/components/game/DragonPlacementPanel.svelte';
+    import FairyPlacementPanel from '#lib/components/game/FairyPlacementPanel.svelte';
     import PigOptionPanel from '#lib/components/game/PigOptionPanel.svelte';
     import { getTileFeatures } from '#lib/game/placement.ts';
     import { GameState } from '#lib/state/game.svelte.ts';
@@ -16,6 +17,7 @@
 
     type ControlMode =
         | 'dragon'
+        | 'fairy'
         | 'builder_double_turn_ack'
         | 'pig_option'
         | 'place_tile'
@@ -61,20 +63,24 @@
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
     const dragonPlacementStep = $derived(
-        game.turnPhase === 'placing-dragon'
-            ? 'hoard'
-            : game.turnPhase === 'orienting-dragon-after-first-sweep'
-              ? 'first-sweep'
-              : 'second-sweep',
+        game.turnPhase === 'placing-held-dragon'
+            ? 'held'
+            : game.turnPhase === 'placing-dragon'
+              ? 'hoard'
+              : game.turnPhase === 'orienting-dragon-after-first-sweep'
+                ? 'first-sweep'
+                : 'second-sweep',
     );
     const activeMode = $derived(resolveActiveMode());
 
     function resolveActiveMode(): ControlMode {
         if (game.gameOver) return 'waiting';
+        if (game.turnPhase === 'placing-fairy') return 'fairy';
         if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
         if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
         if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'place_meeple';
         if (
+            game.turnPhase === 'placing-held-dragon' ||
             (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) ||
             game.turnPhase === 'orienting-dragon-after-first-sweep' ||
             game.turnPhase === 'orienting-dragon-after-second-sweep'
@@ -92,17 +98,19 @@
             ? 'Game over'
             : activeMode === 'dragon'
               ? 'Dragon placement'
-              : activeMode === 'pig_option'
-                ? 'Pig scoring'
-                : activeMode === 'builder_double_turn_ack'
-                  ? 'Builder double turn'
-                  : activeMode === 'place_meeple'
-                    ? 'Meeple placement'
-                    : game.nextTileChoice
-                      ? 'Choose river end'
-                      : activeMode === 'waiting'
-                        ? 'Waiting'
-                        : 'Tile placement',
+              : activeMode === 'fairy'
+                ? 'Fairy placement'
+                : activeMode === 'pig_option'
+                  ? 'Pig scoring'
+                  : activeMode === 'builder_double_turn_ack'
+                    ? 'Builder double turn'
+                    : activeMode === 'place_meeple'
+                      ? 'Meeple placement'
+                      : game.nextTileChoice
+                        ? 'Choose river end'
+                        : activeMode === 'waiting'
+                          ? 'Waiting'
+                          : 'Tile placement',
     );
     const selectedMeepleTarget = $derived(
         selectedMeepleTargetKey
@@ -277,7 +285,18 @@
                 playerName={controlPlayer?.name ?? 'Player'}
                 options={dragonDirectionOptions}
                 step={dragonPlacementStep}
+                hoards={game.getHeldDragonHoardChoices()}
+                selectedHoard={game.pendingHeldDragonHoard}
+                onChooseHoard={(x, y) => game.chooseHeldDragonHoard(x, y)}
                 onPlace={(direction) => game.placeDragon(direction)}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'fairy'}
+            <FairyPlacementPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                targets={game.getFairyPlacementTargets()}
+                onPlace={(meepleId) => game.placeFairy(meepleId)}
+                onSkip={() => game.skipFairy()}
                 onHide={() => (showControls = false)}
             />
         {:else if activeMode === 'pig_option' && pendingPigDecision}

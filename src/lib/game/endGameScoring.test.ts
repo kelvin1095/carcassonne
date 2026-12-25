@@ -124,6 +124,15 @@ describe('end-game scoring', () => {
         ]);
     });
 
+    it('awards the fairy bonus independently during final scoring', () => {
+        const owner = player('owner');
+        const other = player('other');
+
+        const result = scoreEndGame([owner, other], [], false, false, 'owner-meeple');
+
+        expect(result.players.map(({ score }) => score)).toEqual([3, 0]);
+    });
+
     it('rejects a field that references a missing city on its tile', () => {
         const field: TileFeature = {
             id: 'field',

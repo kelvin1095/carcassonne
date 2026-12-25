@@ -25,6 +25,7 @@
         placementTargets = [],
         selectedTargetKey = null,
         dragon = null,
+        fairyMeepleId = null,
         onSelectTarget,
     }: {
         placedTile: PlacedTile;
@@ -34,6 +35,7 @@
         placementTargets?: MeeplePlacementTarget[];
         selectedTargetKey?: string | null;
         dragon?: DragonState | null;
+        fairyMeepleId?: string | null;
         onSelectTarget: (target: MeeplePlacementTarget) => void;
     } = $props();
 
@@ -98,6 +100,7 @@
                 .map(({ featureId }) => featureId),
         );
         return placedTile.meeples.filter(({ meepleId, featureId }) => {
+            if (meepleId === fairyMeepleId) return true;
             if (!specialFeatureIds.has(featureId)) return true;
             const type = meepleDisplayById.get(meepleId)?.type;
             return type === 'builder' || type === 'pig';
@@ -143,6 +146,14 @@
                 aria-hidden="true"
                 style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'builder' || display.type === 'pig' ? display.type : 'meeple'}.svg');`}
             ></span>
+            {#if meeple.meepleId === fairyMeepleId}
+                <img
+                    class="fairy-marker"
+                    src="/meeple/fairy.svg"
+                    alt="Fairy"
+                    style={`left: ${display.x * 100}%; top: ${display.y * 100}%;`}
+                />
+            {/if}
         {/if}
     {/each}
     {#if placementActive}
@@ -189,6 +200,15 @@
     .meeple-marker.meeple-big {
         width: 88px;
         height: 88px;
+    }
+    .fairy-marker {
+        position: absolute;
+        z-index: 6;
+        width: 42px;
+        height: 42px;
+        transform: translate(0, -70%);
+        object-fit: contain;
+        filter: drop-shadow(0 2px 2px rgb(0 0 0 / 45%));
     }
     .dragon-marker {
         position: absolute;
