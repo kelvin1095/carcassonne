@@ -12,9 +12,9 @@ const fieldEdges: Record<'north' | 'east' | 'south' | 'west', EdgeType> = {
 
 describe('scoring lab state', () => {
     it('repeats a selected tile until it is replaced', () => {
-        const startTile = baseGameTiles[0]!;
+        const startingTile = baseGameTiles[0]!;
         const replacement = baseGameTiles[2]!;
-        const game = new ScoringLabState([], startTile);
+        const game = new ScoringLabState([], startingTile);
         game.initializePlayers(1);
         game.rotation = 270;
 
@@ -46,7 +46,7 @@ describe('scoring lab state', () => {
     });
 
     it('retains dragon sweeps for selected symbol tiles', () => {
-        const startTile: SingleTileDefinition = {
+        const startingTile: SingleTileDefinition = {
             id: 'dragon-start',
             image: '',
             category: 'regular',
@@ -54,31 +54,34 @@ describe('scoring lab state', () => {
             features: [],
         };
         const symbolTile: SingleTileDefinition = {
-            ...startTile,
+            ...startingTile,
             id: 'dragon-symbol',
             effect: 'dragon',
         };
-        const game = new ScoringLabState([], startTile, ['dragon-and-fairy']);
+        const game = new ScoringLabState([], startingTile, ['dragon-and-fairy']);
         game.initializePlayers(1);
         game.placedTiles.push(
             {
-                tile: { ...startTile, id: 'east' },
+                tile: { ...startingTile, id: 'east' },
                 x: 1,
                 y: 0,
                 rotation: 0,
-                meeples: [],
+                meeplePlacements: [],
             },
             {
-                tile: { ...startTile, id: 'far-east' },
+                tile: { ...startingTile, id: 'far-east' },
                 x: 2,
                 y: 0,
                 rotation: 0,
-                meeples: [],
+                meeplePlacements: [],
             },
         );
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
         expect(game.selectNextTile(symbolTile)).toBe(true);
+        expect(game.turnPhase).toBe('dragon-symbol-ack');
+        expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'east' });
+        expect(game.acknowledgeDragonSymbol()).toBe(true);
         expect(game.turnPhase).toBe('orienting-dragon-after-first-sweep');
         expect(game.dragon).toEqual({ cellX: 2, cellY: 0, direction: 'east' });
         expect(game.tileDeck).toEqual([symbolTile]);

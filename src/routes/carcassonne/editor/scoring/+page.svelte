@@ -47,9 +47,9 @@
         tiles: tiles.filter(({ role }) => role !== 'start' && role !== 'riverStart'),
     }));
 
-    const baseStartTile = baseGameTiles.find(({ role }) => role === 'start');
+    const baseStartingTile = baseGameTiles.find(({ role }) => role === 'start');
     const foundBaseCatalog = catalogs.find(({ id }) => id === 'base');
-    if (!baseStartTile || !foundBaseCatalog?.tiles[0]) {
+    if (!baseStartingTile || !foundBaseCatalog?.tiles[0]) {
         throw new Error('The scoring lab requires a base starting tile and regular tiles.');
     }
     const baseCatalog = foundBaseCatalog;
@@ -61,18 +61,18 @@
 
     function getLabSetup() {
         const tileCatalog = catalogs.filter(({ id }) => selectedDeckIds.includes(id));
-        const selectedExpansions = expansionOptions
+        const selectedExpansionIds = expansionOptions
             .map(({ id }) => id)
             .filter((id) => selectedDeckIds.includes(id));
-        const startTile = getExpansionTileSetup(selectedExpansions).startingTile;
-        return { startTile, tileCatalog };
+        const startingTile = getExpansionTileSetup(selectedExpansionIds).startingTile;
+        return { startingTile, tileCatalog };
     }
 
     function createLabGame() {
-        const { startTile, tileCatalog } = getLabSetup();
+        const { startingTile, tileCatalog } = getLabSetup();
         const game = new ScoringLabState(
             [],
-            startTile,
+            startingTile,
             expansionOptions.map(({ id }) => id),
             [],
             undefined,

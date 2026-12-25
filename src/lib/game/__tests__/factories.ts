@@ -40,9 +40,9 @@ export function createPlacedTile(
     x: number = 0,
     y: number = 0,
     rotation: number = 0,
-    meeples: MeeplePlacement[] = [],
+    meeplePlacements: MeeplePlacement[] = [],
 ): PlacedTile {
-    return { tile, x, y, rotation, meeples };
+    return { tile, x, y, rotation, meeplePlacements };
 }
 
 export function createBoardRect(left: number = 0, top: number = 0): DOMRect {

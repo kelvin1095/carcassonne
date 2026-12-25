@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    canPlaceMeepleOnFeature,
+    canPlaceMeepleOnFeatureType,
     getExpansionTileSetup,
     getStartingMeepleTypes,
 } from './expansionRules.ts';
@@ -27,11 +27,11 @@ describe('expansion meeple rules', () => {
     });
 
     it('only permits fields with farmers and never permits rivers', () => {
-        expect(canPlaceMeepleOnFeature([], 'field')).toBe(false);
-        expect(canPlaceMeepleOnFeature(['farmers'], 'field')).toBe(true);
-        expect(canPlaceMeepleOnFeature(['farmers'], 'river')).toBe(false);
-        expect(canPlaceMeepleOnFeature([], 'city')).toBe(true);
-        expect(canPlaceMeepleOnFeature([], 'road')).toBe(true);
+        expect(canPlaceMeepleOnFeatureType([], 'field')).toBe(false);
+        expect(canPlaceMeepleOnFeatureType(['farmers'], 'field')).toBe(true);
+        expect(canPlaceMeepleOnFeatureType(['farmers'], 'river')).toBe(false);
+        expect(canPlaceMeepleOnFeatureType([], 'city')).toBe(true);
+        expect(canPlaceMeepleOnFeatureType([], 'road')).toBe(true);
     });
 });
 

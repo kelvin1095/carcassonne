@@ -16,7 +16,7 @@ export function getFeatureScoringPlayerIds(
     const countedMeepleIds = new Set<string>();
 
     for (const { tile, feature } of component.features) {
-        for (const { meepleId, featureId } of tile.meeples) {
+        for (const { meepleId, featureId } of tile.meeplePlacements) {
             if (featureId !== feature.id || countedMeepleIds.has(meepleId)) continue;
 
             const meepleOwner = meepleById.get(meepleId);
@@ -75,7 +75,11 @@ export function returnCompletedFeatureMeeples(
         const completedFeatureIds = featureIdsByTile.get(`${tile.x},${tile.y}`);
         if (!completedFeatureIds) return tile;
 
-        const meeples = tile.meeples.filter(({ featureId }) => !completedFeatureIds.has(featureId));
-        return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
+        const meeplePlacements = tile.meeplePlacements.filter(
+            ({ featureId }) => !completedFeatureIds.has(featureId),
+        );
+        return meeplePlacements.length === tile.meeplePlacements.length
+            ? tile
+            : { ...tile, meeplePlacements };
     });
 }

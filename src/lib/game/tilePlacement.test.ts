@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTile } from './game.ts';
+import { placeTile } from './tilePlacement.ts';
 import { createPlacedTile, createTile } from './__tests__/factories.ts';
 
 describe('placeTile', () => {
@@ -17,10 +17,10 @@ describe('placeTile', () => {
                 x: 1,
                 y: 0,
                 rotation: 0,
-                meeples: [],
+                meeplePlacements: [],
             },
         });
-        expect(existing.meeples).toEqual([]);
+        expect(existing.meeplePlacements).toEqual([]);
     });
 
     it('does not build a tile record for an overlap, edge mismatch, or disconnected request', () => {

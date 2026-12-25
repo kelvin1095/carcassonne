@@ -64,7 +64,7 @@ export function placeTile(request: PlacementRequest, placedTiles: PlacedTile[]):
             x: request.x,
             y: request.y,
             rotation: rotation,
-            meeples: [],
+            meeplePlacements: [],
         },
     };
 }

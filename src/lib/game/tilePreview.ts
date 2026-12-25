@@ -1,5 +1,5 @@
 import { getBoardCoordinates, type BoardBounds } from '#lib/game/board.ts';
-import { canPlaceTile } from '#lib/game/game.ts';
+import { canPlaceTile } from '#lib/game/tilePlacement.ts';
 import { getOccupiedTileCells, getRotatedTileOriginOffset } from '#lib/game/placement.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
@@ -9,11 +9,11 @@ export function getTilePlacementPreview(
     boardRect: DOMRect | null,
     bounds: BoardBounds,
     zoom: number,
-    previewTile: TileDefinition | null,
+    previewTileDefinition: TileDefinition | null,
     previewRotation: number,
     candidateCellKeys: Set<string>,
 ): PlacedTile | null {
-    if (!dragPosition || !boardRect || !previewTile) return null;
+    if (!dragPosition || !boardRect || !previewTileDefinition) return null;
 
     const pointerPosition = getBoardCoordinates(
         dragPosition.x,
@@ -24,36 +24,36 @@ export function getTilePlacementPreview(
     );
     if (!pointerPosition) return null;
 
-    const originOffset = getRotatedTileOriginOffset(previewTile, previewRotation);
+    const originOffset = getRotatedTileOriginOffset(previewTileDefinition, previewRotation);
     const x = pointerPosition.x - originOffset.x;
     const y = pointerPosition.y - originOffset.y;
-    const candidateTile: PlacedTile = {
-        tile: previewTile,
+    const candidatePlacement: PlacedTile = {
+        tile: previewTileDefinition,
         x,
         y,
         rotation: previewRotation,
-        meeples: [],
+        meeplePlacements: [],
     };
-    const touchesCandidate = getOccupiedTileCells(candidateTile).some(({ x, y }) =>
+    const touchesCandidate = getOccupiedTileCells(candidatePlacement).some(({ x, y }) =>
         candidateCellKeys.has(`${x},${y}`),
     );
 
-    return touchesCandidate ? candidateTile : null;
+    return touchesCandidate ? candidatePlacement : null;
 }
 
 /** Checks whether a previewed tile may be committed to the board. */
 export function isTilePreviewValid(
-    previewTile: PlacedTile | null,
+    previewPlacement: PlacedTile | null,
     placedTiles: PlacedTile[],
 ): boolean {
     return (
-        previewTile !== null &&
+        previewPlacement !== null &&
         canPlaceTile(
             {
-                tile: previewTile.tile,
-                x: previewTile.x,
-                y: previewTile.y,
-                rotation: previewTile.rotation,
+                tile: previewPlacement.tile,
+                x: previewPlacement.x,
+                y: previewPlacement.y,
+                rotation: previewPlacement.rotation,
             },
             placedTiles,
         )

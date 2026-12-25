@@ -114,13 +114,13 @@ function createFeatureIndex(placedTiles: PlacedTile[]): FeatureIndex {
 
 function getFeatureComponentFromIndex(
     index: FeatureIndex,
-    startFeatures: PlacedFeature[],
+    originFeatures: PlacedFeature[],
     visited: Map<string, PlacedFeature>,
 ): FeatureComponent | null {
-    const startFeature = startFeatures[0];
-    if (!startFeature) return null;
+    const originFeature = originFeatures[0];
+    if (!originFeature) return null;
 
-    const queue = [...startFeatures];
+    const queue = [...originFeatures];
     let open = false;
     let queueIndex = 0;
 
@@ -176,7 +176,7 @@ function getFeatureComponentFromIndex(
 
     let complete = !open;
 
-    if (startFeature.feature.type === 'monastery') {
+    if (originFeature.feature.type === 'monastery') {
         const neighbours = [
             [-1, -1],
             [0, -1],
@@ -188,12 +188,14 @@ function getFeatureComponentFromIndex(
             [1, 1],
         ];
         complete = neighbours.every(([dx, dy]) =>
-            index.occupiedCells.has(`${startFeature.x + (dx ?? 0)},${startFeature.y + (dy ?? 0)}`),
+            index.occupiedCells.has(
+                `${originFeature.x + (dx ?? 0)},${originFeature.y + (dy ?? 0)}`,
+            ),
         );
     }
 
     return {
-        type: startFeature.feature.type,
+        type: originFeature.feature.type,
         features: [...visited.values()],
         complete,
     };
@@ -205,18 +207,18 @@ function getFeatureComponentFromIndex(
  */
 export function getFeatureComponent(
     placedTiles: PlacedTile[],
-    startX: number,
-    startY: number,
-    startFeatureId: string,
+    originX: number,
+    originY: number,
+    originFeatureId: string,
 ): FeatureComponent | null {
-    const startTile = placedTiles.find((tile) => tile.x === startX && tile.y === startY);
-    if (!startTile) return null;
+    const originTile = placedTiles.find((tile) => tile.x === originX && tile.y === originY);
+    if (!originTile) return null;
 
     const index = createFeatureIndex(placedTiles);
-    const startFeatures = (index.featuresByTile.get(startTile) ?? []).filter(
-        ({ tile, feature }) => tile === startTile && feature.id === startFeatureId,
+    const originFeatures = (index.featuresByTile.get(originTile) ?? []).filter(
+        ({ tile, feature }) => tile === originTile && feature.id === originFeatureId,
     );
-    return getFeatureComponentFromIndex(index, startFeatures, new Map());
+    return getFeatureComponentFromIndex(index, originFeatures, new Map());
 }
 
 /** Finds the unique connected feature components across every placed tile. */
@@ -265,7 +267,7 @@ export function getFeatureComponentsForTile(
 }
 
 /** Finds completed components that involve a newly placed tile or surrounding monastery. */
-export function getCompletedFeaturesForTile(
+export function getCompletedFeatureComponentsForTile(
     placedTiles: PlacedTile[],
     placedTile: PlacedTile,
 ): FeatureComponent[] {

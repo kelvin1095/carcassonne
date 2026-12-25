@@ -20,7 +20,7 @@ function placedTile(id: string, x: number, features: TileFeature[] = []): Placed
         x,
         y: 0,
         rotation: 0,
-        meeples: [],
+        meeplePlacements: [],
     };
 }
 
@@ -108,8 +108,10 @@ describe('feature scoring', () => {
         };
         const firstTile = placedTile('first', 0, [feature]);
         const secondTile = placedTile('second', 1, [feature]);
-        firstTile.meeples = [{ meepleId: 'normal-1', featureId: 'road', cellX: 0, cellY: 0 }];
-        secondTile.meeples = [
+        firstTile.meeplePlacements = [
+            { meepleId: 'normal-1', featureId: 'road', cellX: 0, cellY: 0 },
+        ];
+        secondTile.meeplePlacements = [
             { meepleId: 'normal-2', featureId: 'road', cellX: 1, cellY: 0 },
             { meepleId: 'builder-1', featureId: 'road', cellX: 1, cellY: 0 },
         ];
@@ -157,10 +159,12 @@ describe('feature scoring', () => {
 
         const scoresAgainst = (normalMeepleCount: number) => {
             const bigTile = placedTile('big', 0, [feature]);
-            bigTile.meeples = [{ meepleId: 'big-1', featureId: 'road', cellX: 0, cellY: 0 }];
+            bigTile.meeplePlacements = [
+                { meepleId: 'big-1', featureId: 'road', cellX: 0, cellY: 0 },
+            ];
             const normalTiles = Array.from({ length: normalMeepleCount }, (_, index) => {
                 const tile = placedTile(`normal-${index}`, index + 1, [feature]);
-                tile.meeples = [
+                tile.meeplePlacements = [
                     {
                         meepleId: `normal-${index}`,
                         featureId: 'road',
@@ -215,7 +219,7 @@ describe('feature scoring', () => {
             anchor: { x: 0.5, y: 0.5 },
         };
         const tile = placedTile('mixed', 0, [feature]);
-        tile.meeples = [
+        tile.meeplePlacements = [
             { meepleId: 'city-meeple', featureId: 'city', cellX: 0, cellY: 0 },
             { meepleId: 'field-meeple', featureId: 'field', cellX: 0, cellY: 0 },
         ];
@@ -225,10 +229,10 @@ describe('feature scoring', () => {
             component('city', [{ tile, feature }]),
         );
 
-        expect(result[0]?.meeples).toEqual([
+        expect(result[0]?.meeplePlacements).toEqual([
             { meepleId: 'field-meeple', featureId: 'field', cellX: 0, cellY: 0 },
         ]);
-        expect(tile.meeples).toHaveLength(2);
+        expect(tile.meeplePlacements).toHaveLength(2);
     });
 
     it('returns no completed or incomplete score for unsupported feature types', () => {
@@ -281,7 +285,7 @@ describe('feature scoring', () => {
             anchor: { x: 0.5, y: 0.5 },
         };
         const tile = placedTile('road', 0, [feature]);
-        tile.meeples = [{ meepleId: 'builder', featureId: 'road', cellX: 0, cellY: 0 }];
+        tile.meeplePlacements = [{ meepleId: 'builder', featureId: 'road', cellX: 0, cellY: 0 }];
         const players: Player[] = [
             {
                 id: 'owner',
@@ -306,7 +310,7 @@ describe('feature scoring', () => {
             anchor: { x: 0.5, y: 0.5 },
         };
         const tile = placedTile('road', 0, [feature]);
-        tile.meeples = [{ meepleId: 'missing', featureId: 'road', cellX: 0, cellY: 0 }];
+        tile.meeplePlacements = [{ meepleId: 'missing', featureId: 'road', cellX: 0, cellY: 0 }];
 
         expect(() => awardFeaturePoints([], component('road', [{ tile, feature }]), 1)).toThrow(
             'No player owns meeple missing',

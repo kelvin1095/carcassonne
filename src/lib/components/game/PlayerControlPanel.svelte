@@ -2,6 +2,7 @@
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import BuilderDoubleTurnAckPanel from '#lib/components/game/BuilderDoubleTurnAckPanel.svelte';
     import ControlBoxHeader from '#lib/components/game/ControlBoxHeader.svelte';
+    import DragonSymbolAckPanel from '#lib/components/game/DragonSymbolAckPanel.svelte';
     import DragonPlacementPanel from '#lib/components/game/DragonPlacementPanel.svelte';
     import FairyPlacementPanel from '#lib/components/game/FairyPlacementPanel.svelte';
     import PigOptionPanel from '#lib/components/game/PigOptionPanel.svelte';
@@ -16,6 +17,7 @@
     import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
 
     type ControlMode =
+        | 'dragon_symbol_ack'
         | 'dragon'
         | 'fairy'
         | 'builder_double_turn_ack'
@@ -75,6 +77,7 @@
 
     function resolveActiveMode(): ControlMode {
         if (game.gameOver) return 'waiting';
+        if (game.turnPhase === 'dragon-symbol-ack') return 'dragon_symbol_ack';
         if (game.turnPhase === 'placing-fairy') return 'fairy';
         if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
         if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
@@ -96,21 +99,23 @@
     const phaseTitle = $derived(
         game.gameOver
             ? 'Game over'
-            : activeMode === 'dragon'
-              ? 'Dragon placement'
-              : activeMode === 'fairy'
-                ? 'Fairy placement'
-                : activeMode === 'pig_option'
-                  ? 'Pig scoring'
-                  : activeMode === 'builder_double_turn_ack'
-                    ? 'Builder double turn'
-                    : activeMode === 'place_meeple'
-                      ? 'Meeple placement'
-                      : game.nextTileChoice
-                        ? 'Choose river end'
-                        : activeMode === 'waiting'
-                          ? 'Waiting'
-                          : 'Tile placement',
+            : activeMode === 'dragon_symbol_ack'
+              ? 'Dragon symbol drawn'
+              : activeMode === 'dragon'
+                ? 'Dragon placement'
+                : activeMode === 'fairy'
+                  ? 'Fairy placement'
+                  : activeMode === 'pig_option'
+                    ? 'Pig scoring'
+                    : activeMode === 'builder_double_turn_ack'
+                      ? 'Builder double turn'
+                      : activeMode === 'place_meeple'
+                        ? 'Meeple placement'
+                        : game.nextTileChoice
+                          ? 'Choose river end'
+                          : activeMode === 'waiting'
+                            ? 'Waiting'
+                            : 'Tile placement',
     );
     const selectedMeepleTarget = $derived(
         selectedMeepleTargetKey
@@ -280,7 +285,13 @@
         aria-label="Game controls"
         style:--player-color={controlPlayer?.color ?? '#e3bd70'}
     >
-        {#if activeMode === 'dragon'}
+        {#if activeMode === 'dragon_symbol_ack'}
+            <DragonSymbolAckPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                onAcknowledge={() => game.acknowledgeDragonSymbol()}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'dragon'}
             <DragonPlacementPanel
                 playerName={controlPlayer?.name ?? 'Player'}
                 options={dragonDirectionOptions}

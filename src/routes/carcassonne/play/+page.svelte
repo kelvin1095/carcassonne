@@ -9,11 +9,11 @@
 
     /** Creates a game instance and transitions from setup to play. */
     function startGame(options: GameSetupOptions) {
-        const tileSetup = getExpansionTileSetup(options.expansions);
+        const tileSetup = getExpansionTileSetup(options.selectedExpansionIds);
         const newGame = new GameState(
             tileSetup.regularTiles,
             tileSetup.startingTile,
-            options.expansions,
+            options.selectedExpansionIds,
             tileSetup.openingTiles,
             tileSetup.openingEndChoice,
         );

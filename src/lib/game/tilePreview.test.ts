@@ -88,7 +88,7 @@ describe('tile placement preview', () => {
             x: 0,
             y: 0,
             rotation: 180,
-            meeples: [],
+            meeplePlacements: [],
         });
     });
 

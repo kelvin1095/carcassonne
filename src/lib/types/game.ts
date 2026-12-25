@@ -17,7 +17,7 @@ export type ExpansionId =
 
 export interface GameSetupOptions {
     playerCount: number;
-    expansions: ExpansionId[];
+    selectedExpansionIds: ExpansionId[];
 }
 
 export interface PlacementRequest {
@@ -50,6 +50,7 @@ export interface FairyPlacementTarget {
 
 export type TurnPhase =
     | 'placing-tile'
+    | 'dragon-symbol-ack'
     | 'placing-held-dragon'
     | 'placing-dragon'
     | 'orienting-dragon-after-first-sweep'

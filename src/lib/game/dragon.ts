@@ -83,8 +83,8 @@ export function getDragonDirectionOptionsForCell(
     const meepleCells = new Set<string>();
 
     for (const tile of placedTiles) {
-        for (const meeple of tile.meeples) {
-            meepleCells.add(`${meeple.cellX},${meeple.cellY}`);
+        for (const placement of tile.meeplePlacements) {
+            meepleCells.add(`${placement.cellX},${placement.cellY}`);
         }
     }
 
@@ -131,7 +131,7 @@ export function sweepDragon(
     let fairyCell: string | null = null;
     if (fairyMeepleId) {
         for (const tile of placedTiles) {
-            const fairy = tile.meeples.find(({ meepleId }) => meepleId === fairyMeepleId);
+            const fairy = tile.meeplePlacements.find(({ meepleId }) => meepleId === fairyMeepleId);
             if (fairy) {
                 fairyCell = `${fairy.cellX},${fairy.cellY}`;
                 break;
@@ -150,7 +150,7 @@ export function sweepDragon(
 
     const eatenMeepleIds = new Set(
         placedTiles.flatMap((tile) =>
-            tile.meeples
+            tile.meeplePlacements
                 .filter(
                     ({ meepleId, cellX, cellY }) =>
                         sweptCells.has(`${cellX},${cellY}`) &&
@@ -164,13 +164,13 @@ export function sweepDragon(
     do {
         removedAttachedMeeple = false;
         for (const tile of placedTiles) {
-            for (const meeple of tile.meeples) {
+            for (const placement of tile.meeplePlacements) {
                 if (
-                    meeple.attachedMeepleId &&
-                    eatenMeepleIds.has(meeple.attachedMeepleId) &&
-                    !eatenMeepleIds.has(meeple.meepleId)
+                    placement.attachedMeepleId &&
+                    eatenMeepleIds.has(placement.attachedMeepleId) &&
+                    !eatenMeepleIds.has(placement.meepleId)
                 ) {
-                    eatenMeepleIds.add(meeple.meepleId);
+                    eatenMeepleIds.add(placement.meepleId);
                     removedAttachedMeeple = true;
                 }
             }
@@ -179,8 +179,12 @@ export function sweepDragon(
 
     return {
         placedTiles: placedTiles.map((tile) => {
-            const meeples = tile.meeples.filter(({ meepleId }) => !eatenMeepleIds.has(meepleId));
-            return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
+            const meeplePlacements = tile.meeplePlacements.filter(
+                ({ meepleId }) => !eatenMeepleIds.has(meepleId),
+            );
+            return meeplePlacements.length === tile.meeplePlacements.length
+                ? tile
+                : { ...tile, meeplePlacements };
         }),
         dragon: { ...dragon, cellX, cellY },
         fairyInterrupted: Boolean(fairyCell && sweepCellOrder.includes(fairyCell)),

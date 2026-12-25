@@ -38,7 +38,7 @@ export function scoreTriggeredPigs(
         const points = getCompletedCitiesTouchingField(cityComponentsByTile, component).size * 3;
 
         for (const { tile, feature } of component.features) {
-            for (const placement of tile.meeples) {
+            for (const placement of tile.meeplePlacements) {
                 if (placement.featureId !== feature.id || countedPigIds.has(placement.meepleId)) {
                     continue;
                 }
@@ -80,8 +80,12 @@ export function scoreTriggeredPigs(
     return {
         players: scoredPlayers,
         placedTiles: placedTiles.map((tile) => {
-            const meeples = tile.meeples.filter(({ meepleId }) => !triggeredPigIds.has(meepleId));
-            return meeples.length === tile.meeples.length ? tile : { ...tile, meeples };
+            const meeplePlacements = tile.meeplePlacements.filter(
+                ({ meepleId }) => !triggeredPigIds.has(meepleId),
+            );
+            return meeplePlacements.length === tile.meeplePlacements.length
+                ? tile
+                : { ...tile, meeplePlacements };
         }),
         decisions,
     };

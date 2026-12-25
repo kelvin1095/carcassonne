@@ -18,7 +18,7 @@
         meeplePlacementTargets = [],
         selectedMeepleTargetKey = null,
         dragPosition = null,
-        previewTile,
+        previewTileDefinition,
         previewRotation = 0,
         dragon = null,
         fairyMeepleId = null,
@@ -31,7 +31,7 @@
         meeplePlacementTargets?: MeeplePlacementTarget[];
         selectedMeepleTargetKey?: string | null;
         dragPosition?: { x: number; y: number } | null;
-        previewTile: TileDefinition | null;
+        previewTileDefinition: TileDefinition | null;
         previewRotation?: number;
         dragon?: DragonState | null;
         fairyMeepleId?: string | null;
@@ -186,36 +186,36 @@
         zoomAt(1, boardViewport.clientWidth / 2, boardViewport.clientHeight / 2);
     }
 
-    let cachedPreviewPlacedTile: PlacedTile | null = null;
-    const previewPlacedTile = $derived.by(() => {
+    let cachedPreviewPlacement: PlacedTile | null = null;
+    const previewPlacement = $derived.by(() => {
         const nextPreview = getTilePlacementPreview(
             dragPosition,
             boardElement?.getBoundingClientRect() ?? null,
             bounds,
             zoom,
-            previewTile,
+            previewTileDefinition,
             previewRotation,
             candidateCellKeys,
         );
         if (
-            nextPreview?.tile === cachedPreviewPlacedTile?.tile &&
-            nextPreview?.x === cachedPreviewPlacedTile?.x &&
-            nextPreview?.y === cachedPreviewPlacedTile?.y &&
-            nextPreview?.rotation === cachedPreviewPlacedTile?.rotation
+            nextPreview?.tile === cachedPreviewPlacement?.tile &&
+            nextPreview?.x === cachedPreviewPlacement?.x &&
+            nextPreview?.y === cachedPreviewPlacement?.y &&
+            nextPreview?.rotation === cachedPreviewPlacement?.rotation
         ) {
-            return cachedPreviewPlacedTile;
+            return cachedPreviewPlacement;
         }
-        cachedPreviewPlacedTile = nextPreview;
+        cachedPreviewPlacement = nextPreview;
         return nextPreview;
     });
 
-    const isValidPlacement = $derived(isTilePreviewValid(previewPlacedTile, placedTiles));
+    const isValidPlacement = $derived(isTilePreviewValid(previewPlacement, placedTiles));
 
     /** Stops panning and places the valid preview tile on pointer release. */
     async function handleBoardPointerUp() {
         handlePointerUp();
 
-        if (!previewPlacedTile || !isValidPlacement || !boardElement) return;
+        if (!previewPlacement || !isValidPlacement || !boardElement) return;
 
         const previousBounds = bounds;
         const previousRect = boardElement.getBoundingClientRect();
@@ -223,7 +223,7 @@
             x: previousRect.left - previousBounds.minX * (TILE_SIZE + GRID_GAP) * zoom,
             y: previousRect.top - previousBounds.minY * (TILE_SIZE + GRID_GAP) * zoom,
         };
-        onPlace(previewPlacedTile.x, previewPlacedTile.y);
+        onPlace(previewPlacement.x, previewPlacement.y);
         await tick();
 
         const nextRect = boardElement.getBoundingClientRect();
@@ -237,12 +237,12 @@
     }
 
     /** Calculates a preview tile's grid position and rendered dimensions. */
-    function previewTilePosition(tile: PlacedTile) {
-        const dimensions = getRotatedTileDimensions(tile.tile, tile.rotation);
+    function previewPlacementPosition(placement: PlacedTile) {
+        const dimensions = getRotatedTileDimensions(placement.tile, placement.rotation);
         const pitch = TILE_SIZE + GRID_GAP;
 
-        return `left: ${(tile.x - bounds.minX) * pitch}px;
-            top: ${(tile.y - bounds.minY) * pitch}px;
+        return `left: ${(placement.x - bounds.minX) * pitch}px;
+            top: ${(placement.y - bounds.minY) * pitch}px;
             width: ${dimensions.width * TILE_SIZE + Math.max(0, dimensions.width - 1) * GRID_GAP}px;
             height: ${dimensions.height * TILE_SIZE + Math.max(0, dimensions.height - 1) * GRID_GAP}px;`;
     }
@@ -310,16 +310,16 @@
                         onSelectTarget={onSelectMeepleTarget}
                     />
                 {/each}
-                {#if previewPlacedTile}
+                {#if previewPlacement}
                     <div
                         class="tile-overlay preview-overlay"
                         class:valid={isValidPlacement}
                         class:invalid={!isValidPlacement}
-                        style={previewTilePosition(previewPlacedTile)}
+                        style={previewPlacementPosition(previewPlacement)}
                     >
                         <TileDisplay
-                            tile={previewPlacedTile.tile}
-                            rotation={previewPlacedTile.rotation}
+                            tile={previewPlacement.tile}
+                            rotation={previewPlacement.rotation}
                             boardCellSize={TILE_SIZE}
                             gridGap={GRID_GAP}
                         />

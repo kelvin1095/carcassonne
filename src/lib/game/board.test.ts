@@ -11,7 +11,7 @@ function placedTile(x: number, y: number): PlacedTile {
         features: [],
     };
 
-    return { tile, x, y, rotation: 0, meeples: [] };
+    return { tile, x, y, rotation: 0, meeplePlacements: [] };
 }
 
 describe('board bounds', () => {

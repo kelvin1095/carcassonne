@@ -48,7 +48,7 @@ function farmTile(
         x,
         y: 0,
         rotation: 0,
-        meeples: [
+        meeplePlacements: [
             {
                 meepleId: `${playerId}-farmer`,
                 featureId: field.id,
@@ -91,7 +91,7 @@ describe('pig scoring', () => {
                 points: 6,
             },
         ]);
-        expect(result.placedTiles.map(({ meeples }) => meeples)).toEqual([
+        expect(result.placedTiles.map(({ meeplePlacements }) => meeplePlacements)).toEqual([
             [{ meepleId: 'one-farmer', featureId: 'field-first', cellX: 0, cellY: 0 }],
             [{ meepleId: 'two-farmer', featureId: 'field-second', cellX: 1, cellY: 0 }],
         ]);
@@ -100,7 +100,7 @@ describe('pig scoring', () => {
     it('rejects a pig without a valid attached farmer', () => {
         const owner = player('owner');
         const tile = farmTile('invalid', 0, owner.id);
-        delete tile.meeples[1]?.attachedMeepleId;
+        delete tile.meeplePlacements[1]?.attachedMeepleId;
 
         expect(() => scoreTriggeredPigs([owner], [tile])).toThrow(
             'Pig owner-pig has no attached farmer',

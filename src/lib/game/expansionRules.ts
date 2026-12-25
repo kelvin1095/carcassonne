@@ -17,8 +17,8 @@ export interface ExpansionTileSetup {
 }
 
 /** Returns the meeple types each player starts with for the selected expansions. */
-export function getStartingMeepleTypes(selectedExpansions: readonly ExpansionId[]): MeepleType[] {
-    const selected = new Set(selectedExpansions);
+export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionId[]): MeepleType[] {
+    const selected = new Set(selectedExpansionIds);
 
     const meepleTypes: MeepleType[] = Array.from({ length: 7 }, () => 'normal');
 
@@ -46,16 +46,16 @@ export function getStartingMeepleTypes(selectedExpansions: readonly ExpansionId[
 
 /** Sorts selected expansion catalogs into starting, opening, and regular tile groups. */
 export function getExpansionTileSetup(
-    selectedExpansions: readonly ExpansionId[],
+    selectedExpansionIds: readonly ExpansionId[],
 ): ExpansionTileSetup {
-    const selected = new Set(selectedExpansions);
+    const selected = new Set(selectedExpansionIds);
 
-    const baseStartTile = baseGameTiles.find(({ role }) => role === 'start');
-    if (!baseStartTile) {
+    const baseStartingTile = baseGameTiles.find(({ role }) => role === 'start');
+    if (!baseStartingTile) {
         throw new Error('The base tile catalog must contain a starting tile');
     }
 
-    let startingTile = baseStartTile;
+    let startingTile = baseStartingTile;
     let openingTiles: TileDefinition[] = [];
     let openingEndChoice: TileChoiceDefinition | undefined;
 
@@ -63,14 +63,14 @@ export function getExpansionTileSetup(
         const riverStartCatalog = selected.has('dragon-and-fairy')
             ? dragonAndFairyTiles
             : riverTiles;
-        const riverStartTile = riverStartCatalog.find(
+        const riverStartingTile = riverStartCatalog.find(
             ({ category, role }) => category === 'river' && role === 'riverStart',
         );
-        if (!riverStartTile) {
+        if (!riverStartingTile) {
             throw new Error('The selected river tile catalog must contain a river starting tile');
         }
 
-        startingTile = riverStartTile;
+        startingTile = riverStartingTile;
         openingTiles = riverTiles.filter(({ role }) => role !== 'riverStart');
 
         if (selected.has('dragon-and-fairy')) {
@@ -125,8 +125,8 @@ export function getExpansionTileSetup(
 }
 
 /** Checks whether a feature may receive a meeple under the selected expansion rules. */
-export function canPlaceMeepleOnFeature(
-    selectedExpansions: readonly ExpansionId[],
+export function canPlaceMeepleOnFeatureType(
+    selectedExpansionIds: readonly ExpansionId[],
     featureType: FeatureType,
 ): boolean {
     if (featureType === 'river') {
@@ -134,7 +134,7 @@ export function canPlaceMeepleOnFeature(
     }
 
     if (featureType === 'field') {
-        return selectedExpansions.includes('farmers');
+        return selectedExpansionIds.includes('farmers');
     }
 
     return true;

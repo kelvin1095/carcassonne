@@ -9,11 +9,11 @@ const playerColors = ['#F4C542', '#e05252', '#45a879', '#4385d1', '#343a40', '#e
 /** Initializes numbered players and their starting meeple sets. */
 export function initializePlayers(
     playerCount: number,
-    selectedExpansions: ExpansionId[],
+    selectedExpansionIds: ExpansionId[],
 ): Player[] {
     return Array.from({ length: playerCount }, (_, index) => {
         const playerId = `player_${index + 1}`;
-        const meeples: Meeple[] = getStartingMeepleTypes(selectedExpansions).map((type, i) => ({
+        const meeples: Meeple[] = getStartingMeepleTypes(selectedExpansionIds).map((type, i) => ({
             id: `${playerId}_meeple_${i + 1}`,
             playerId,
             type,
@@ -40,7 +40,7 @@ export function getAvailableMeepleCounts(
     placedTiles: PlacedTile[],
 ): { type: MeepleType; count: number }[] {
     const placedMeepleIds = new Set(
-        placedTiles.flatMap((tile) => tile.meeples.map(({ meepleId }) => meepleId)),
+        placedTiles.flatMap((tile) => tile.meeplePlacements.map(({ meepleId }) => meepleId)),
     );
     const counts = new Map<MeepleType, number>();
 

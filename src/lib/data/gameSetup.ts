@@ -8,7 +8,7 @@ export interface ExpansionOption {
 
 /** Lists the expansion choices displayed by the game setup screen. */
 export const expansionOptions: ExpansionOption[] = [
-    { id: 'farmers', name: 'The Farmer', description: 'Farmers and field scoring' },
+    { id: 'farmers', name: 'The Farmers', description: 'Farmers and field scoring' },
     { id: 'river', name: 'The River', description: 'River tiles and branching river layouts' },
     {
         id: 'inns-and-cathedrals',
@@ -18,46 +18,46 @@ export const expansionOptions: ExpansionOption[] = [
     {
         id: 'traders-and-builders',
         name: 'Traders & Builders',
-        description: 'Goods, builders, pigs, and extra tiles',
+        description: 'Trade goods, builders, pigs, and extra tiles',
     },
     {
         id: 'dragon-and-fairy',
         name: 'Dragon & Fairy',
-        description: 'Dragons, fairies, dragons eating meeple, and extra tiles',
+        description: 'Dragon, fairy, magic portals, and dragon hoards',
     },
     {
         id: 'towers-and-thieves',
         name: 'Towers & Thieves',
-        description: 'Towers, thieves, and capturing meeples, and extra tiles',
+        description: 'Towers, watchmen, thieves, and extra tiles',
     },
     {
         id: 'messengers-and-mayors',
         name: 'Messengers & Mayors',
-        description: 'Mayors, scarecrow, barns, and messengers, and extra tiles',
+        description: 'Mayors, messengers, scarecrows, and town halls',
     },
     {
         id: 'jousts-and-crests',
         name: 'Jousts & Crests',
-        description: 'Knights, jousting tournaments, and coats of arms',
+        description: 'Jousting tournaments, champions, prizes, and crests',
     },
     {
         id: 'siege-and-defense',
         name: 'Siege & Defense',
-        description: 'Sieges, besieged cities, and defensive actions',
+        description: 'Sieges, besieged cities, and defensive structures',
     },
     {
         id: 'castles-and-bridges',
         name: 'Castles & Bridges',
-        description: 'Castles, bridges, and new building opportunities',
+        description: 'Castles, bridges, barns, and extra tiles',
     },
     {
         id: 'sheep-and-shepherds',
         name: 'Sheep & Shepherds',
-        description: 'Shepherds, sheep flocks, and wolves',
+        description: 'Shepherds, sheep, wolves, geese, and vineyards',
     },
     {
         id: 'circus-and-artists',
         name: 'Circus & Artists',
-        description: 'Circuses, acrobats, and performing artists',
+        description: 'Circuses, acrobats, ringmasters, and artists',
     },
 ];

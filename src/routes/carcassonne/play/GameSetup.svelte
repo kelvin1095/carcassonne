@@ -15,20 +15,20 @@
     );
 
     let baseExpansionCount = $derived(
-        baseExpansionOptions.filter(({ id }) => selectedExpansions.includes(id)).length,
+        baseExpansionOptions.filter(({ id }) => selectedExpansionIds.includes(id)).length,
     );
     let majorExpansionCount = $derived(
-        majorExpansionOptions.filter(({ id }) => selectedExpansions.includes(id)).length,
+        majorExpansionOptions.filter(({ id }) => selectedExpansionIds.includes(id)).length,
     );
 
     let { onStart }: Props = $props();
     let playerCount = $state(2);
-    let selectedExpansions = $state<ExpansionId[]>([]);
+    let selectedExpansionIds = $state<ExpansionId[]>([]);
 
     function toggleExpansion(expansionId: ExpansionId) {
-        selectedExpansions = selectedExpansions.includes(expansionId)
-            ? selectedExpansions.filter((id) => id !== expansionId)
-            : [...selectedExpansions, expansionId];
+        selectedExpansionIds = selectedExpansionIds.includes(expansionId)
+            ? selectedExpansionIds.filter((id) => id !== expansionId)
+            : [...selectedExpansionIds, expansionId];
     }
 </script>
 
@@ -73,7 +73,7 @@
                     {#each baseExpansionOptions as expansion}
                         <ExpansionOption
                             {expansion}
-                            selected={selectedExpansions.includes(expansion.id)}
+                            selected={selectedExpansionIds.includes(expansion.id)}
                             onToggle={toggleExpansion}
                         />
                     {/each}
@@ -85,14 +85,10 @@
                 {#each majorExpansionOptions as expansion}
                     <ExpansionOption
                         {expansion}
-                        selected={selectedExpansions.includes(expansion.id)}
+                        selected={selectedExpansionIds.includes(expansion.id)}
                         onToggle={toggleExpansion}
                     />
                 {/each}
-                <p class="expansion-note">
-                    Your selections are saved with the game setup. Expansion tiles and rules are not
-                    active yet.
-                </p>
             </fieldset>
         </div>
 
@@ -102,7 +98,8 @@
 
         <button
             class="start-button"
-            onclick={() => onStart({ playerCount, expansions: [...selectedExpansions] })}
+            onclick={() =>
+                onStart({ playerCount, selectedExpansionIds: [...selectedExpansionIds] })}
         >
             Start game <span aria-hidden="true">→</span>
         </button>
@@ -244,13 +241,6 @@
         color: #9eafa2;
         font-size: 0.75rem;
         font-weight: 500;
-    }
-
-    .expansion-note {
-        margin: 12px 0 0;
-        color: #9eafa2;
-        font-size: 0.78rem;
-        line-height: 1.5;
     }
 
     .meeple-note {

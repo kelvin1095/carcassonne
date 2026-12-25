@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlaceTile } from './game.ts';
+import { canPlaceTile } from './tilePlacement.ts';
 import {
     getRotatedTileDimensions,
     getRotatedTileSegments,
@@ -33,7 +33,7 @@ function createTile(
 }
 
 function place(tile: TileDefinition, x: number, y: number, rotation = 0): PlacedTile {
-    return { tile, x, y, rotation, meeples: [] };
+    return { tile, x, y, rotation, meeplePlacements: [] };
 }
 
 describe('tile placement', () => {

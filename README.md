@@ -94,6 +94,11 @@ The remaining directories under `static/` contain artwork for supported and upco
 
 ## Development
 
+Project conventions:
+
+- [Terminology](./doc/terminology.md)
+- [Coding standards](./doc/coding_standards.md)
+
 Run the type and Svelte checks while changing game logic or components:
 
 ```sh

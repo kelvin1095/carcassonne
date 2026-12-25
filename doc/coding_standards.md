@@ -1,0 +1,103 @@
+# Coding standards
+
+Keep code changes small, explicit, and consistent with the existing project. These standards are
+intended to reduce ambiguity rather than add abstraction for its own sake.
+
+## Naming
+
+- Use the vocabulary in [terminology.md](./terminology.md).
+- Name values for the type of thing they contain, not the UI action that produced them.
+- Use `is`, `has`, `can`, or `should` for boolean predicates.
+- Use verb-object function names: `getAvailableMeepleCounts`, `resolveMeeplePlacement`.
+- Use distinct names for template data, board state, and calculated previews.
+- Keep short local names only when their type is obvious in the immediate scope.
+- Do not invent abbreviations. Prefer `cellX` and `featureId` over ambiguous alternatives.
+
+```ts
+const previewTileDefinition: TileDefinition = nextTile;
+const previewPlacement: PlacedTile = createPlacement(previewTileDefinition);
+```
+
+## Organization
+
+Follow the existing dependency direction:
+
+```text
+types        Shared domain shapes
+game         Pure game rules and calculations
+state        Reactive game orchestration
+components   Reusable Svelte UI
+routes       Route-level composition and page state
+data         Catalogs and static setup data
+```
+
+- Keep pure rules in `src/lib/game`; do not require Svelte state to calculate a legal move or score.
+- Keep reactive orchestration in `src/lib/state`.
+- Keep route-specific behavior in the route directory.
+- Reuse existing modules instead of creating wrappers that only forward one call.
+- Name a file after its primary responsibility. For example, use `tilePlacement.ts` rather than a
+  generic `game.ts`.
+- Keep exports focused. Barrel files may be used for a cohesive public surface, but do not hide
+  unrelated behavior behind them.
+
+## Types and validation
+
+- Prefer explicit domain types over primitives or loosely shaped objects at boundaries.
+- Do not use `any`, `as any`, or `as unknown as` to silence mismatches.
+- Treat arrays received from setup, catalogs, or UI input as trust boundaries; validate assumptions
+  before mutating persistent state.
+- Do not silently substitute invalid input with a success-shaped result. Throw for invalid internal
+  configuration and return a clear failure value for player actions that may be rejected.
+- Preserve established serialized names and identifiers when renaming internal code.
+
+## State and game rules
+
+- Keep rule calculations pure where practical. Return updated arrays or result objects instead of
+  mutating caller-owned input.
+- Make `GameState` orchestrate phases, expansion rules, and UI-facing state. Put reusable calculations
+  in focused game modules.
+- Name turn-state values after what is pending, not after the UI panel that renders them.
+- Resolve one workflow concept in one shared place; do not duplicate expansion checks across callers.
+- When changing an API, update every caller and test in the same change.
+- Preserve compatibility for public methods when practical. If a legacy input remains, mark its
+  overload deprecated and give its internal reference a domain-specific name.
+
+## Svelte
+
+- Pass domain values as props rather than deriving rules inside components.
+- Keep event handlers small; delegate rule validation and state changes to game/state modules.
+- Use derived values for presentation that depends on state.
+- Keep user-facing errors visible and actionable. Do not catch errors merely to hide them.
+- Use semantic HTML, button types, labels, and keyboard-accessible interactions.
+- Do not mix a `PlacedTile` with a raw `TileDefinition` in similarly named props.
+
+## Tests
+
+- Add focused tests for new branches, parsers, scoring rules, turn transitions, and trust-boundary
+  validation.
+- Keep unit tests next to the code they exercise and reuse `src/lib/game/__tests__/factories.ts`
+  for common board fixtures.
+- Assert behavior, not implementation trivia or constants.
+- Include a regression test when a rename or refactor preserves an existing API contract.
+
+## Comments and documentation
+
+- Comments should explain a non-obvious constraint or rule, not repeat the identifier.
+- Keep public function comments concise and in present-tense action form.
+- Use `shortcut: <limit>, <when to upgrade>` when knowingly accepting a bounded shortcut.
+- Update directly related documentation when terminology or public behavior changes.
+- Do not add planning or temporary notes to source files.
+
+## Validation
+
+Run the smallest checks that cover the change. For domain or state changes, normally run:
+
+```sh
+npm run check
+npm test
+npm run lint
+```
+
+Before finishing a rename, search for old identifiers as well as compiling callers. Type checking
+catches many stale names, but not comments, documentation, fixture prose, or deprecated compatibility
+paths.

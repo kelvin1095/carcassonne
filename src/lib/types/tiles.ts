@@ -117,5 +117,5 @@ export interface PlacedTile {
     x: number;
     y: number;
     rotation: number;
-    meeples: MeeplePlacement[];
+    meeplePlacements: MeeplePlacement[];
 }

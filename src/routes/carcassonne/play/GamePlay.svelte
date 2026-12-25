@@ -102,7 +102,7 @@
                 {meeplePlacementTargets}
                 {selectedMeepleTargetKey}
                 {dragPosition}
-                previewTile={game.nextTile}
+                previewTileDefinition={game.nextTile}
                 previewRotation={game.rotation}
                 dragon={game.dragon}
                 fairyMeepleId={game.fairyMeepleId}
@@ -145,7 +145,7 @@
                             active={controlPlayer?.id === player.id ||
                                 (!controlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
-                            showGoods={game.selectedExpansions.includes('traders-and-builders')}
+                            showGoods={game.selectedExpansionIds.includes('traders-and-builders')}
                             holdsDragon={game.dragonPlayerId === player.id}
                         />
                     {/each}

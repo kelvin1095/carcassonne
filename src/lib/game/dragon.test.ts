@@ -97,7 +97,9 @@ describe('dragon direction rules', () => {
                 x,
                 0,
             );
-            tile.meeples = [{ meepleId: `${id}-meeple`, featureId: 'road', cellX: x, cellY: 0 }];
+            tile.meeplePlacements = [
+                { meepleId: `${id}-meeple`, featureId: 'road', cellX: x, cellY: 0 },
+            ];
             return tile;
         };
 
@@ -173,7 +175,7 @@ describe('dragon direction rules', () => {
         });
 
         expect(result.dragon).toEqual({ cellX: 2, cellY: 0, direction: 'east' });
-        expect(result.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([
+        expect(result.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([
             { meepleId: 'safe', featureId: 'road', cellX: 0, cellY: 0 },
         ]);
     });
@@ -196,7 +198,7 @@ describe('dragon direction rules', () => {
 
         expect(result.fairyInterrupted).toBe(true);
         expect(result.dragon).toEqual({ cellX: 1, cellY: 0, direction: 'east' });
-        expect(result.placedTiles.flatMap(({ meeples }) => meeples)).toEqual([
+        expect(result.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([
             { meepleId: 'fairy', featureId: 'road', cellX: 1, cellY: 0 },
             { meepleId: 'behind', featureId: 'road', cellX: 2, cellY: 0 },
         ]);
@@ -228,7 +230,7 @@ describe('dragon direction rules', () => {
             x: 1,
             y: 0,
             rotation: 0,
-            meeples: [],
+            meeplePlacements: [],
         };
         const west = createPlacedTile(createTile('west'), 0, 0);
         const northEast = createPlacedTile(createTile('north-east'), 2, -1);

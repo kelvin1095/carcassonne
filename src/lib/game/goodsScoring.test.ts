@@ -27,7 +27,7 @@ function placedFeature(attributes: PlacedFeature['feature']['attributes']): Plac
         x: 0,
         y: 0,
         rotation: 0,
-        meeples: [],
+        meeplePlacements: [],
     };
     const feature = {
         id: 'city',

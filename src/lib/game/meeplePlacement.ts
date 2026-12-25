@@ -11,20 +11,20 @@ import type { FeatureType } from '#lib/types/tiles.ts';
 export function canPlaceMeepleType(
     type: MeepleType,
     featureType: FeatureType,
-    selectedExpansions: ExpansionId[],
+    selectedExpansionIds: ExpansionId[],
 ): boolean {
     switch (type) {
         case 'normal':
             return true;
         case 'big':
-            return selectedExpansions.includes('inns-and-cathedrals');
+            return selectedExpansionIds.includes('inns-and-cathedrals');
         case 'builder':
             return (
-                selectedExpansions.includes('traders-and-builders') &&
+                selectedExpansionIds.includes('traders-and-builders') &&
                 (featureType === 'city' || featureType === 'road')
             );
         case 'pig':
-            return selectedExpansions.includes('traders-and-builders') && featureType === 'field';
+            return selectedExpansionIds.includes('traders-and-builders') && featureType === 'field';
         default:
             return false;
     }
@@ -34,11 +34,11 @@ export function canPlaceMeepleType(
 export function getMeeplePlacementOptions(
     availableMeeples: Meeple[],
     featureType: FeatureType,
-    selectedExpansions: ExpansionId[],
+    selectedExpansionIds: ExpansionId[],
 ): MeeplePlacementOptions {
     const getAvailableTypes = (types: MeepleType[]): AvailableMeepleType[] =>
         types.flatMap((type) => {
-            if (!canPlaceMeepleType(type, featureType, selectedExpansions)) return [];
+            if (!canPlaceMeepleType(type, featureType, selectedExpansionIds)) return [];
             const count = availableMeeples.filter((meeple) => meeple.type === type).length;
             return count > 0 ? [{ type, count }] : [];
         });

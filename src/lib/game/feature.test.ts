@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     getAllFeatureComponents,
-    getCompletedFeaturesForTile,
+    getCompletedFeatureComponentsForTile,
     getFeatureComponent,
     getFeatureComponentsForTile,
 } from './feature.ts';
@@ -34,7 +34,7 @@ function roadTile(id: string, edges: ('east' | 'west')[], x: number, y: number):
         ],
     };
 
-    return { tile, x, y, rotation: 0, meeples: [] };
+    return { tile, x, y, rotation: 0, meeplePlacements: [] };
 }
 
 describe('feature components', () => {
@@ -69,7 +69,7 @@ describe('feature components', () => {
         const first = roadTile('first', ['east'], 0, 0);
         const second = roadTile('second', ['west'], 1, 0);
 
-        const completed = getCompletedFeaturesForTile([first, second], second);
+        const completed = getCompletedFeatureComponentsForTile([first, second], second);
 
         expect(completed).toHaveLength(1);
         expect(completed[0]?.complete).toBe(true);
@@ -112,7 +112,7 @@ describe('feature components', () => {
             x: 0,
             y: 0,
             rotation: 0,
-            meeples: [],
+            meeplePlacements: [],
         };
         const neighbors: PlacedTile[] = [];
         for (let x = -1; x <= 1; x++) {
@@ -129,7 +129,7 @@ describe('feature components', () => {
                     x,
                     y,
                     rotation: 0,
-                    meeples: [],
+                    meeplePlacements: [],
                 });
             }
         }
@@ -149,7 +149,7 @@ describe('feature components', () => {
             x: 0,
             y: 0,
             rotation: 0,
-            meeples: [],
+            meeplePlacements: [],
         };
         const surroundingCells = [
             [0, -1],
@@ -171,7 +171,7 @@ describe('feature components', () => {
             x: x ?? 0,
             y: y ?? 0,
             rotation: 0,
-            meeples: [],
+            meeplePlacements: [],
         }));
 
         expect(getFeatureComponent([start, ...neighbors], 0, 0, 'monastery_1')?.complete).toBe(
@@ -200,7 +200,7 @@ describe('feature components', () => {
             x: 0,
             y: 0,
             rotation: 0,
-            meeples: [],
+            meeplePlacements: [],
         };
         const diagonal: PlacedTile = {
             tile: {
@@ -213,7 +213,7 @@ describe('feature components', () => {
             x: 1,
             y: 1,
             rotation: 0,
-            meeples: [],
+            meeplePlacements: [],
         };
 
         expect(getFeatureComponentsForTile([monastery, diagonal], diagonal)).toContainEqual(

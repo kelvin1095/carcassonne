@@ -53,11 +53,11 @@ export function getBoardViewCells(placedTiles: PlacedTile[]): {
 
 export function getTileBorderSegments(
     placedTiles: PlacedTile[],
-    previewPlacedTile: PlacedTile | null,
+    previewPlacement: PlacedTile | null,
     bounds: BoardBounds,
     zoom: number,
 ): TileBorderSegment[] {
-    const tiles = previewPlacedTile ? [...placedTiles, previewPlacedTile] : placedTiles;
+    const tiles = previewPlacement ? [...placedTiles, previewPlacement] : placedTiles;
     const owners = new Map<string, PlacedTile>();
 
     for (const tile of tiles) {
@@ -93,7 +93,7 @@ export function getTileBorderSegments(
 
     for (const tile of tiles) {
         const dimensions = getRotatedTileDimensions(tile.tile, tile.rotation);
-        const isPreview = tile === previewPlacedTile;
+        const isPreview = tile === previewPlacement;
         for (let row = 0; row < dimensions.height; row++) {
             for (let column = 0; column < dimensions.width; column++) {
                 const x = tile.x + column;
@@ -106,14 +106,14 @@ export function getTileBorderSegments(
                 if (!topOwner) addSegment('horizontal', x, y, isPreview);
                 if (!leftOwner) addSegment('vertical', x, y, isPreview);
                 if (rightOwner !== tile) {
-                    addSegment('vertical', x + 1, y, isPreview || rightOwner === previewPlacedTile);
+                    addSegment('vertical', x + 1, y, isPreview || rightOwner === previewPlacement);
                 }
                 if (bottomOwner !== tile) {
                     addSegment(
                         'horizontal',
                         x,
                         y + 1,
-                        isPreview || bottomOwner === previewPlacedTile,
+                        isPreview || bottomOwner === previewPlacement,
                     );
                 }
             }

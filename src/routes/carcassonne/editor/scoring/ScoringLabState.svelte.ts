@@ -9,7 +9,7 @@ export class ScoringLabState extends GameState {
         this.tileDeck = [tile];
         this.deckReady = true;
         this.rotation = 0;
-        this.activateDragonSymbol();
+        this.triggerDragonSymbolIfNeeded();
         return true;
     }
 
@@ -20,9 +20,9 @@ export class ScoringLabState extends GameState {
         return true;
     }
 
-    protected advanceDeckAfterPlacement(): void {}
+    protected removePlacedTileFromDeck(): void {}
 
-    protected shouldResolveEndGame(): boolean {
+    protected endGameScoringEnabled(): boolean {
         return false;
     }
 }

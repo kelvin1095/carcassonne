@@ -90,16 +90,16 @@
     }
 
     /** Limits each special-feature tile to the special meeple markers it contains. */
-    function getVisibleMeeples(): MeeplePlacement[] {
+    function getVisibleMeeplePlacements(): MeeplePlacement[] {
         const specialFeatureIds = new Set(
-            placedTile.meeples
+            placedTile.meeplePlacements
                 .filter(({ meepleId }) => {
                     const type = meepleDisplayById.get(meepleId)?.type;
                     return type === 'builder' || type === 'pig';
                 })
                 .map(({ featureId }) => featureId),
         );
-        return placedTile.meeples.filter(({ meepleId, featureId }) => {
+        return placedTile.meeplePlacements.filter(({ meepleId, featureId }) => {
             if (meepleId === fairyMeepleId) return true;
             if (!specialFeatureIds.has(featureId)) return true;
             const type = meepleDisplayById.get(meepleId)?.type;
@@ -137,8 +137,8 @@
             <span class="dragon-direction" aria-hidden="true"></span>
         </span>
     {/if}
-    {#each getVisibleMeeples() as meeple (meeple.meepleId)}
-        {@const display = getMeepleDisplay(meeple)}
+    {#each getVisibleMeeplePlacements() as placement (placement.meepleId)}
+        {@const display = getMeepleDisplay(placement)}
         {#if display}
             <span
                 class="meeple-marker"
@@ -146,7 +146,7 @@
                 aria-hidden="true"
                 style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'builder' || display.type === 'pig' ? display.type : 'meeple'}.svg');`}
             ></span>
-            {#if meeple.meepleId === fairyMeepleId}
+            {#if placement.meepleId === fairyMeepleId}
                 <img
                     class="fairy-marker"
                     src="/meeple/fairy.svg"

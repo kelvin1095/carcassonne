@@ -1,0 +1,118 @@
+# Terminology
+
+Use these terms consistently in types, functions, properties, variables, tests, and user-facing
+developer text.
+
+## Tiles
+
+| Term                          | Meaning                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `TileDefinition`              | Unplaced catalog/template data describing a tile.                              |
+| `PlacedTile`                  | A tile definition with board coordinates and rotation.                         |
+| `tilePlacement` / `placement` | A proposed or calculated `PlacedTile` that has not necessarily been committed. |
+| `startingTile`                | The tile placed when a game or lab is created.                                 |
+| `TileSegment`                 | One grid cell within a simple or composite tile definition.                    |
+
+Use `tileDefinition` when a variable's role is otherwise ambiguous. Short `tile` is acceptable when a
+type or parameter already makes the distinction clear.
+
+```ts
+function createPreview(previewTileDefinition: TileDefinition): PlacedTile | null {
+    // ...
+}
+
+const candidatePlacement: PlacedTile = {
+    tile: previewTileDefinition,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    meeplePlacements: [],
+};
+```
+
+Do not call a value `candidateTile` or `previewTile` when it is already a positioned `PlacedTile`.
+Use `candidatePlacement` or `previewPlacement`.
+
+## Features
+
+| Term                                    | Meaning                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `TileFeature` / `tileFeature`           | A feature declared by one tile definition or segment.                       |
+| `PlacedFeature` / `placedFeature`       | A tile feature projected onto board coordinates.                            |
+| `FeatureComponent` / `featureComponent` | A connected logical road, city, field, monastery, or other feature network. |
+
+Reserve `component` for a `FeatureComponent` in game-domain code. When a Svelte or other UI component
+is meant, use `UI component` in prose or a more specific variable name.
+
+Do not call a complete connected network a `feature`. Functions that return components should say so:
+
+```ts
+getFeatureComponentsForTile(...)
+getCompletedFeatureComponentsForTile(...)
+resolveCompletedFeatureComponents(...)
+```
+
+## Meeples
+
+| Term                                                | Meaning                                                |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| `Meeple` / `meeple`                                 | A piece owned by a player.                             |
+| `meeples`                                           | A player's inventory of `Meeple` objects.              |
+| `MeeplePlacement` / `meeplePlacement`               | A record attaching a meeple to a board feature.        |
+| `meeplePlacements`                                  | Board-side placement records stored on a `PlacedTile`. |
+| `MeeplePlacementTarget` / `meeplePlacementTarget`   | A complete valid board location for a meeple.          |
+| `MeeplePlacementOptions` / `meeplePlacementOptions` | Available meeple types and counts for a target.        |
+| `meeplePlacementChoice`                             | A target paired with its available options.            |
+
+```ts
+player.meeples; // Meeple[]
+placedTile.meeplePlacements; // MeeplePlacement[]
+```
+
+Do not use `meeples` for board-side placement records. A `MeeplePlacement` contains references such as
+`meepleId` and `featureId`; it is not the player-owned `Meeple` itself.
+
+New APIs should accept a complete `MeeplePlacementTarget`. Retain feature-ID overloads only for
+compatibility, mark them as deprecated, and resolve them through a clearly named reference type.
+
+## Expansions
+
+Use:
+
+- `ExpansionId` for one expansion identifier.
+- `selectedExpansionIds` for IDs enabled for a game or lab.
+- `expansionOptions` for display/setup entries.
+
+Avoid `selectedExpansions` and ambiguous `expansions` parameters when the values are identifiers.
+Do not rename persisted identifiers such as `river`, `farmers`, or `dragon-and-fairy`.
+
+## Turns and state
+
+Use these action terms with their specific meanings:
+
+| Verb               | Meaning                                      |
+| ------------------ | -------------------------------------------- |
+| `validate`         | Check data without changing game state.      |
+| `create` / `build` | Construct a new value.                       |
+| `calculate`        | Derive a count, score, or coordinate.        |
+| `resolve`          | Apply pending rules and state changes.       |
+| `continue`         | Advance through a workflow or turn sequence. |
+| `complete`         | Finish an entire operation or turn.          |
+| `skip`             | Intentionally omit an optional action.       |
+
+Prefix values awaiting a player action with `pending`, for example:
+
+```ts
+pendingMeepleTile;
+pendingPigDecisions;
+pendingBuilderDoubleTurn;
+```
+
+Use `turnPhase` for the explicit game-loop stage. Avoid introducing synonyms such as `turnStep` or
+`turnStage`.
+
+## Stable external vocabulary
+
+Serialized identifiers, tile roles, and game data names are external contracts. Do not rename values
+such as `riverStart`, `riverEnd`, `magicPortal`, or expansion IDs as part of code-only terminology
+cleanup.
