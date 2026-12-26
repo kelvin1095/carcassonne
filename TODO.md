@@ -30,9 +30,10 @@
 - **Large meeple:** Each player receives one extra large meeple when this expansion is selected.
   The large meeple counts as two meeple pieces for feature majority scoring.
 - **Inn:** A completed road containing an Inn scores two points per tile. An unfinished
-  Inn road scores no points.
+  Inn road scores one point per tile.
 - **Cathedral:** A completed city containing a Cathedral scores three points per city
-  tile or coat of arms. An unfinished Cathedral city scores no points.
+  tile or coat of arms. An unfinished Cathedral city scores one point per tile or coat
+  of arms.
 - **Coat of arms:** Pennants add one point each in completed and unfinished city scoring.
 
 ### Traders & Builders

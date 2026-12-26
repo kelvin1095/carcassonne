@@ -17,7 +17,7 @@ export type TileCategory = 'start' | 'regular' | 'river' | 'prize' | 'tower' | '
 
 export type TileRole = 'start' | 'riverStart' | 'riverEnd';
 
-export type TileEffect = 'dragon' | 'magicPortal';
+export type TileEffect = 'dragon' | 'magicPortal' | { type: 'thief'; watchmanPoints: number };
 
 export type FeatureAttributeType =
     'coatOfArms' | 'inn' | 'cathedral' | 'wheat' | 'cloth' | 'chicken';

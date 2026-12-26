@@ -278,6 +278,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_005',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_E.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 2 },
         edges: {
             north: 'city',
             east: 'city',
@@ -324,6 +325,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_006',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_F.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 2 },
         edges: {
             north: 'road',
             east: 'city',
@@ -409,6 +411,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_007',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_G.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 3 },
         edges: {
             north: 'road',
             east: 'road',
@@ -470,6 +473,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_008',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_H.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 6 },
         edges: {
             north: 'road',
             east: 'road',
@@ -549,6 +553,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_009',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_I.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 4 },
         edges: {
             north: 'city',
             east: 'field',
@@ -588,6 +593,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_010',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_J.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 3 },
         edges: {
             north: 'city',
             east: 'field',
@@ -689,6 +695,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_012',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_L.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 3 },
         edges: {
             north: 'city',
             east: 'road',
@@ -750,6 +757,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_013',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_M.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 5 },
         edges: {
             north: 'city',
             east: 'road',
@@ -811,6 +819,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_014',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_N.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 4 },
         edges: {
             north: 'city',
             east: 'field',
@@ -862,6 +871,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_015',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_O.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 7 },
         edges: {
             north: 'city',
             east: 'field',
@@ -923,6 +933,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_016',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_P.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 5 },
         edges: {
             north: 'field',
             east: 'field',
@@ -972,6 +983,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
         id: 'towersAndThieves_017',
         image: '/towersAndThieves/Towers_And_Thieves_C31_Tile_Q.jpeg',
         category: 'regular',
+        effect: { type: 'thief', watchmanPoints: 4 },
         edges: {
             north: 'city',
             east: 'field',

@@ -133,6 +133,65 @@ describe('feature scoring', () => {
         expect(calculateCompletedFeatureScore(road)).toBe(2);
     });
 
+    it('scores an unfinished inn road by its tiles', () => {
+        const firstTile = placedTile('inn-first', 0);
+        const secondTile = placedTile('inn-second', 1);
+        const road = component('road', [
+            {
+                tile: firstTile,
+                feature: {
+                    id: 'road',
+                    type: 'road',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                    attributes: [{ type: 'inn' }],
+                },
+            },
+            {
+                tile: secondTile,
+                feature: {
+                    id: 'road',
+                    type: 'road',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            },
+        ]);
+
+        expect(calculateIncompleteFeatureScore([firstTile, secondTile], road)).toBe(2);
+    });
+
+    it('scores an incomplete cathedral city by tiles and coats of arms only', () => {
+        const firstTile = placedTile('cathedral-first', 0);
+        const secondTile = placedTile('cathedral-second', 1);
+        const city = component('city', [
+            {
+                tile: firstTile,
+                feature: {
+                    id: 'city',
+                    type: 'city',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                    attributes: [
+                        { type: 'cathedral' },
+                        { type: 'coatOfArms', quantity: 2 },
+                    ],
+                },
+            },
+            {
+                tile: secondTile,
+                feature: {
+                    id: 'city',
+                    type: 'city',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            },
+        ]);
+
+        expect(calculateIncompleteFeatureScore([firstTile, secondTile], city)).toBe(4);
+    });
+
     it('awards tied majorities while ignoring builder and pig meeples', () => {
         const feature: TileFeature = {
             id: 'road',

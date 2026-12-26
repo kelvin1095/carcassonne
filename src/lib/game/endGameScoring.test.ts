@@ -56,6 +56,38 @@ describe('end-game scoring', () => {
         expect(result.placedTiles[0]?.meeplePlacements).toEqual([]);
     });
 
+    it('scores an incomplete cathedral city without the completed-city multiplier', () => {
+        const cathedralCity: TileFeature = {
+            id: 'cathedral-city',
+            type: 'city',
+            edges: ['east', 'west'],
+            anchor: { x: 0.5, y: 0.5 },
+            attributes: [
+                { type: 'cathedral' },
+                { type: 'coatOfArms', quantity: 2 },
+            ],
+        };
+        const cityTile = placedTile(
+            'cathedral-city-tile',
+            0,
+            [cathedralCity],
+            [{ meepleId: 'player-meeple', featureId: 'cathedral-city', cellX: 0, cellY: 0 }],
+        );
+        const incompleteSecondTile = placedTile('incomplete-city-tile', 1, [
+            {
+                id: 'second-city',
+                type: 'city',
+                edges: ['west'],
+                anchor: { x: 0.5, y: 0.5 },
+            },
+        ]);
+
+        const result = scoreEndGame([player()], [cityTile, incompleteSecondTile], false);
+
+        expect(result.players[0]?.score).toBe(4);
+        expect(result.placedTiles[0]?.meeplePlacements).toEqual([]);
+    });
+
     it('does not rescore a completed feature without farmers enabled', () => {
         const road: TileFeature = {
             id: 'road',
