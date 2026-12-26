@@ -59,8 +59,7 @@ data         Catalogs and static setup data
 - Name turn-state values after what is pending, not after the UI panel that renders them.
 - Resolve one workflow concept in one shared place; do not duplicate expansion checks across callers.
 - When changing an API, update every caller and test in the same change.
-- Preserve compatibility for public methods when practical. If a legacy input remains, mark its
-  overload deprecated and give its internal reference a domain-specific name.
+- Prefer complete domain types over loose identifiers at public and internal boundaries.
 
 ## Svelte
 
@@ -99,5 +98,4 @@ npm run lint
 ```
 
 Before finishing a rename, search for old identifiers as well as compiling callers. Type checking
-catches many stale names, but not comments, documentation, fixture prose, or deprecated compatibility
-paths.
+catches many stale names, but not comments or documentation.

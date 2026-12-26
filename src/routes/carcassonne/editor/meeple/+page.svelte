@@ -314,52 +314,6 @@
         link.click();
         URL.revokeObjectURL(url);
     }
-
-    // // Order features code
-    // const edgeOrder = [
-    //     'north-west',
-    //     'north',
-    //     'north-east',
-    //     'east-north',
-    //     'east',
-    //     'south-east',
-    //     'south-west',
-    //     'west-south',
-    //     'west-north',
-    //     'west',
-    // ];
-    // const edgeRank = new Map(edgeOrder.map((edge, index) => [edge, index]));
-
-    // tradersAndBuildersTiles.forEach((tile) => {
-    //     if (!tile.features) return;
-
-    //     tile.features.sort((a, b) => a.id.localeCompare(b.id));
-
-    //     tile.features.forEach((feature) => {
-    //         feature.edges.sort(
-    //             (a, b) => (edgeRank.get(a) ?? Infinity) - (edgeRank.get(b) ?? Infinity),
-    //         );
-    //     });
-    // });
-    // console.log(tradersAndBuildersTiles);
-
-    // // Merge anchors to tiles code
-    // import anchorsByTile from '#lib/data/meepleLocation.json';
-
-    // const meepleAnchors = anchorsByTile as Record<string, Record<string, { x: number; y: number }>>;
-
-    // const tilesWithAnchors = joustsAndCrestsTiles.map((tile) => {
-    //     if (!('features' in tile)) return tile;
-
-    //     return {
-    //         ...tile,
-    //         features: tile.features.map((feature) => ({
-    //             ...feature,
-    //             anchor: meepleAnchors[tile.id]?.[feature.id] ?? feature.anchor,
-    //         })),
-    //     };
-    // });
-    // console.log(tilesWithAnchors);
 </script>
 
 <svelte:head>

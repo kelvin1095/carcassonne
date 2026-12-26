@@ -2,6 +2,13 @@
 
 ## General
 
+- Prepare game logic for a server-authoritative migration
+    - Validate setup inputs and player counts independently of the UI.
+    - Validate placement coordinates, tile ownership, Meeple targets, turn actions, and payload IDs against authoritative server state.
+    - Preserve the pure rule modules in `src/lib/game/`; keep reactive UI orchestration separate from server/session orchestration.
+    - Add session ownership and player identity; prevent one client from acting as another player or outside the active turn.
+    - Move deck randomness and state mutation behind server commands, with serializable state snapshots and replay or state-recovery support.
+
 - Add staged scoring and board animations
     - Animate meeples returning to players and score changes in the player cards.
     - Add short tile-placement and meeple-placement animations.

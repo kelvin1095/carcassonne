@@ -16,8 +16,6 @@ export interface MeeplePlacementChoice {
     options: MeeplePlacementOptions;
 }
 
-export type MeeplePlacementReference = MeeplePlacementTarget | string;
-
 /** Checks whether a meeple type is allowed for an expansion and feature type. */
 export function canPlaceMeepleType(
     type: MeepleType,
@@ -171,27 +169,17 @@ export function calculateMeeplePlacementChoices({
     return choices;
 }
 
-/** Resolves either a legacy feature ID or a complete placement target to one choice. */
+/** Resolves a complete placement target to one legal Meeple choice. */
 export function getMeeplePlacementChoice(
-    reference: MeeplePlacementReference,
+    target: MeeplePlacementTarget,
     choices: MeeplePlacementChoice[],
-    pendingTile: PlacedTile,
 ): MeeplePlacementChoice | undefined {
-    if (typeof reference === 'string') {
-        return choices.find(
-            ({ target }) =>
-                target.tileX === pendingTile.x &&
-                target.tileY === pendingTile.y &&
-                target.featureId === reference,
-        );
-    }
-
     return choices.find(
-        ({ target }) =>
-            target.tileX === reference.tileX &&
-            target.tileY === reference.tileY &&
-            target.cellX === reference.cellX &&
-            target.cellY === reference.cellY &&
-            target.featureId === reference.featureId,
+        ({ target: choiceTarget }) =>
+            choiceTarget.tileX === target.tileX &&
+            choiceTarget.tileY === target.tileY &&
+            choiceTarget.cellX === target.cellX &&
+            choiceTarget.cellY === target.cellY &&
+            choiceTarget.featureId === target.featureId,
     );
 }

@@ -72,8 +72,8 @@ placedTile.meeplePlacements; // MeeplePlacement[]
 Do not use `meeples` for board-side placement records. A `MeeplePlacement` contains references such as
 `meepleId` and `featureId`; it is not the player-owned `Meeple` itself.
 
-New APIs should accept a complete `MeeplePlacementTarget`. Retain feature-ID overloads only for
-compatibility, mark them as deprecated, and resolve them through a clearly named reference type.
+APIs that identify a Meeple placement must accept a complete `MeeplePlacementTarget`. A feature ID
+alone is not unique across board tiles or composite-tile segments.
 
 ## Expansions
 

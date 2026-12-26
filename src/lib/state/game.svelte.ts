@@ -34,7 +34,6 @@ import {
     getAvailableMeeplesForPlacement,
     getMeeplePlacementChoice,
     resolveMeeplePlacement,
-    type MeeplePlacementReference,
 } from '#lib/game/meeplePlacement.ts';
 import { getDisplayPlacedTiles } from '#lib/game/scorePresentation.ts';
 import { resolvePostPlacementScoring } from '#lib/game/postPlacementScoring.ts';
@@ -145,7 +144,7 @@ export class GameState {
     }
 
     /** Checks whether at least one meeple type can be placed on a pending feature. */
-    hasMeeplePlacementChoice(reference: MeeplePlacementReference): boolean {
+    hasMeeplePlacementChoice(reference: MeeplePlacementTarget): boolean {
         const context = this.getMeeplePlacementContext(reference);
         return context !== null && context.options.primary.length > 0;
     }
@@ -346,12 +345,9 @@ export class GameState {
     }
 
     /** Places a meeple on a feature of the tile just placed. */
-    placeMeeple(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean;
-    /** @deprecated Pass a complete MeeplePlacementTarget instead. */
-    placeMeeple(featureId: string, meepleTypes: MeepleType[]): boolean;
-    placeMeeple(reference: MeeplePlacementReference, meepleTypes: MeepleType[]): boolean {
+    placeMeeple(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
         const pendingTile = this.pendingMeepleTile;
-        const context = this.getMeeplePlacement(reference, meepleTypes);
+        const context = this.getMeeplePlacement(target, meepleTypes);
         if (!pendingTile || !context) return false;
         const { selectedMeeples, target: validatedTarget } = context;
         const farmer = selectedMeeples.find(({ type }) => type === 'normal' || type === 'big');
@@ -381,17 +377,14 @@ export class GameState {
     }
 
     /** Returns available primary and additional meeple choices for a feature. */
-    getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions;
-    /** @deprecated Pass a complete MeeplePlacementTarget instead. */
-    getMeeplePlacementOptions(featureId: string): MeeplePlacementOptions;
-    getMeeplePlacementOptions(reference: MeeplePlacementReference): MeeplePlacementOptions {
-        const context = this.getMeeplePlacementContext(reference);
+    getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
+        const context = this.getMeeplePlacementContext(target);
         return context?.options ?? { primary: [], additional: [] };
     }
 
     /** Validates a requested meeple combination and resolves the meeples to place. */
-    private getMeeplePlacement(reference: MeeplePlacementReference, meepleTypes: MeepleType[]) {
-        const context = this.getMeeplePlacementContext(reference);
+    private getMeeplePlacement(target: MeeplePlacementTarget, meepleTypes: MeepleType[]) {
+        const context = this.getMeeplePlacementContext(target);
         if (!context) return null;
         const selectedMeeples = resolveMeeplePlacement(
             meepleTypes,
@@ -402,7 +395,7 @@ export class GameState {
     }
 
     /** Builds placement context after checking turn, feature, occupancy, and player state. */
-    private getMeeplePlacementContext(reference: MeeplePlacementReference) {
+    private getMeeplePlacementContext(target: MeeplePlacementTarget) {
         const pendingTile = this.pendingMeepleTile;
         const currentPlayer = this.currentPlayer;
         if (
@@ -416,7 +409,7 @@ export class GameState {
         }
 
         const choices = this.getMeeplePlacementChoices();
-        const choice = getMeeplePlacementChoice(reference, choices, pendingTile);
+        const choice = getMeeplePlacementChoice(target, choices);
         if (!choice) return null;
 
         const availableMeeples = getAvailableMeeplesForPlacement(

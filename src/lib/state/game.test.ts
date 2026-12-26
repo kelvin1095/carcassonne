@@ -717,15 +717,16 @@ describe('game turns', () => {
         expect(game.players[0]?.score).toBe(2);
     });
 
-    it('supports feature ID references for existing callers', () => {
+    it('places a Meeple using a complete placement target', () => {
         const startingTile = baseGameTiles[0]!;
         const game = new GameState([], startingTile);
         game.tileDeck = [baseGameTiles[1]!, baseGameTiles[2]!];
         game.initializePlayers(1);
         game.placeNextTile(1, 0);
 
-        expect(game.getMeeplePlacementOptions('road_1').primary).toHaveLength(1);
-        expect(game.placeMeeple('road_1', ['normal'])).toBe(true);
+        const target = getPendingMeeplePlacementTarget(game, 'road_1');
+        expect(game.getMeeplePlacementOptions(target).primary).toHaveLength(1);
+        expect(game.placeMeeple(target, ['normal'])).toBe(true);
     });
 
     it('reserves a builder when its owner extends the feature, then grants another turn', () => {
