@@ -17,39 +17,34 @@ import {
     type MeeplePlacementTarget,
 } from '#lib/types/tiles.ts';
 import {
-    getDragonDirectionOptions,
-    getDragonDirectionOptionsForCell,
+    getDragonActionDirectionOptions,
     getDragonHoardLocation,
     getAllDragonHoardCells,
-    sweepDragon,
+    resolveDragonSweep,
 } from '#lib/game/dragon.ts';
 import { createExpansionDeck } from '#lib/game/deck.ts';
 import { placeTile } from '#lib/game/tilePlacement.ts';
-import {
-    getAllFeatureComponents,
-    getCompletedFeatureComponentsForTile,
-    getFeatureComponentsForTile,
-    getPlacedFeatures,
-} from '#lib/game/feature.ts';
-import {
-    awardFeaturePoints,
-    awardFairyBonus,
-    canCarryFairy,
-    calculateCompletedFeatureScore,
-    getFeatureScoringPlayerIds,
-    getMeepleOwner,
-    returnCompletedFeatureMeeples,
-    scoreTriggeredPigs,
-    scoreEndGame,
-    awardCompletedCityGoods,
-} from '#lib/game/scoring.ts';
+import { getFairyPlacementTargets } from '#lib/game/fairy.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacementOptions, MeepleType, PendingPigDecision } from '#lib/types/meeple.ts';
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
-import { getMeeplePlacementOptions, resolveMeeplePlacement } from '#lib/game/meeplePlacement.ts';
-
-type MeeplePlacementReference = MeeplePlacementTarget | string;
+import {
+    calculateMeeplePlacementChoices,
+    getAvailableMeeplesForPlacement,
+    getMeeplePlacementChoice,
+    resolveMeeplePlacement,
+    type MeeplePlacementReference,
+} from '#lib/game/meeplePlacement.ts';
+import { getDisplayPlacedTiles } from '#lib/game/scorePresentation.ts';
+import { resolvePostPlacementScoring } from '#lib/game/postPlacementScoring.ts';
+import { resolveTriggeredBuilderDoubleTurn } from '#lib/game/builder.ts';
+import {
+    resolvePostPlacementAction,
+    resolveTurnCompletion,
+    resolveTurnStartAction,
+} from '#lib/state/turnProgression.ts';
+import { resolveFinalScoring } from '#lib/state/finalScoring.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -177,90 +172,24 @@ export class GameState {
             return [];
         }
 
-        const usedMeepleIds = new Set(
-            this.placedTiles.flatMap((tile) =>
-                tile.meeplePlacements.map(({ meepleId }) => meepleId),
-            ),
-        );
-        const reservedMeepleIds = new Set(this.pendingBuilderDoubleTurn?.meepleIds ?? []);
-        const availableMeeples = currentPlayer.meeples.filter(
-            ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
-        );
-        const hoardCells = new Set(
-            this.placedTiles
-                .flatMap(getPlacedFeatures)
-                .flatMap(({ feature, x, y }) =>
-                    feature.type === 'dragonHoard' ? [`${x},${y}`] : [],
-                ),
-        );
-        const isPortal = pendingTile.tile.effect === 'magicPortal';
-        const choices: {
-            target: MeeplePlacementTarget;
-            options: MeeplePlacementOptions;
-        }[] = [];
-
-        for (const component of getAllFeatureComponents(this.placedTiles)) {
-            if (!['city', 'road', 'field', 'monastery'].includes(component.type)) continue;
-            if (!canPlaceMeepleOnFeatureType(this.selectedExpansionIds, component.type)) continue;
-
-            const featureIsOccupied = component.features.some(({ tile, feature }) =>
-                tile.meeplePlacements.some((placement) => placement.featureId === feature.id),
-            );
-            if (featureIsOccupied) continue;
-
-            const options = getMeeplePlacementOptions(
-                availableMeeples,
-                component.type,
-                this.selectedExpansionIds,
-            );
-            if (options.primary.length === 0) continue;
-
-            for (const { tile, feature, x, y } of component.features) {
-                const isPendingTile = tile.x === pendingTile.x && tile.y === pendingTile.y;
-                if (
-                    !isPendingTile &&
-                    (!isPortal || (component.type !== 'field' && component.complete))
-                ) {
-                    continue;
-                }
-                if (hoardCells.has(`${x},${y}`)) continue;
-
-                choices.push({
-                    target: {
-                        tileX: tile.x,
-                        tileY: tile.y,
-                        cellX: x,
-                        cellY: y,
-                        featureId: feature.id,
-                    },
-                    options,
-                });
-            }
-        }
-
-        return choices;
+        return calculateMeeplePlacementChoices({
+            placedTiles: this.placedTiles,
+            pendingTile,
+            currentPlayer,
+            selectedExpansionIds: this.selectedExpansionIds,
+            reservedMeepleIds: this.pendingBuilderDoubleTurn?.meepleIds,
+        });
     }
 
     /** Returns the valid absolute board directions for the pending dragon placement. */
     getDragonDirectionOptions(): Direction[] {
-        if (this.turnAction.type === 'place-dragon-hoard' && this.pendingMeepleTile) {
-            return getDragonDirectionOptions(this.placedTiles, this.pendingMeepleTile);
-        }
-        if (this.dragon && this.turnAction.type === 'orient-dragon') {
-            return getDragonDirectionOptionsForCell(
-                this.placedTiles,
-                this.dragon.cellX,
-                this.dragon.cellY,
-            );
-        }
-        if (this.turnAction.type === 'redeploy-held-dragon' && this.pendingHeldDragonHoard) {
-            return getDragonDirectionOptionsForCell(
-                this.placedTiles,
-                this.pendingHeldDragonHoard.cellX,
-                this.pendingHeldDragonHoard.cellY,
-            );
-        }
-        return [];
+        return getDragonActionDirectionOptions({
+            action: this.turnAction,
+            placedTiles: this.placedTiles,
+            pendingMeepleTile: this.pendingMeepleTile,
+            dragon: this.dragon,
+            pendingHeldDragonHoard: this.pendingHeldDragonHoard,
+        });
     }
 
     /** Returns all board cells where the held dragon may be redeployed. */
@@ -377,28 +306,26 @@ export class GameState {
         this.pendingMeepleTile = null;
         if (this.players.length === 0) return;
 
-        if (completedTileTurn && this.tileDeck.length === 0) {
+        const completion = resolveTurnCompletion({
+            completedTileTurn,
+            tileDeckIsEmpty: this.tileDeck.length === 0,
+            currentPlayerId: this.currentPlayer?.id ?? null,
+            pendingBuilderPlayerId: this.pendingBuilderDoubleTurn?.playerId ?? null,
+        });
+        if (completion.type === 'end-game') {
             this.pendingBuilderDoubleTurn = null;
             this.builderDoubleTurnActive = false;
             this.resolveEndGameScoring();
-            return;
-        }
-
-        const pendingBuilderDoubleTurn = this.pendingBuilderDoubleTurn;
-        if (
-            pendingBuilderDoubleTurn &&
-            pendingBuilderDoubleTurn.playerId === this.currentPlayer?.id
-        ) {
+        } else if (completion.type === 'builder-bonus') {
             this.transitionTo({
                 type: 'confirm-builder-double-turn',
-                playerId: pendingBuilderDoubleTurn.playerId,
+                playerId: completion.playerId,
             });
-            return;
+        } else {
+            this.builderDoubleTurnActive = false;
+            this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+            this.beginCurrentPlayerTurn();
         }
-
-        this.builderDoubleTurnActive = false;
-        this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
-        this.beginCurrentPlayerTurn();
     }
 
     /** Confirms the builder double turn and starts its second tile placement. */
@@ -489,32 +416,13 @@ export class GameState {
         }
 
         const choices = this.getMeeplePlacementChoices();
-        const choice =
-            typeof reference === 'string'
-                ? choices.find(
-                      ({ target }) =>
-                          target.tileX === pendingTile.x &&
-                          target.tileY === pendingTile.y &&
-                          target.featureId === reference,
-                  )
-                : choices.find(
-                      ({ target }) =>
-                          target.tileX === reference.tileX &&
-                          target.tileY === reference.tileY &&
-                          target.cellX === reference.cellX &&
-                          target.cellY === reference.cellY &&
-                          target.featureId === reference.featureId,
-                  );
+        const choice = getMeeplePlacementChoice(reference, choices, pendingTile);
         if (!choice) return null;
 
-        const usedMeepleIds = new Set(
-            this.placedTiles.flatMap((tile) =>
-                tile.meeplePlacements.map(({ meepleId }) => meepleId),
-            ),
-        );
-        const reservedMeepleIds = new Set(this.pendingBuilderDoubleTurn?.meepleIds ?? []);
-        const availableMeeples = currentPlayer.meeples.filter(
-            ({ id }) => !usedMeepleIds.has(id) && !reservedMeepleIds.has(id),
+        const availableMeeples = getAvailableMeeplesForPlacement(
+            currentPlayer,
+            this.placedTiles,
+            this.pendingBuilderDoubleTurn?.meepleIds,
         );
 
         return {
@@ -536,30 +444,9 @@ export class GameState {
 
     /** Returns surviving scoring followers owned by the active player. */
     getFairyPlacementTargets(): FairyPlacementTarget[] {
-        const player = this.currentPlayer;
-        if (!player || !this.pendingFairyDecision) return [];
-
-        const owned = new Map(
-            player.meeples.filter(canCarryFairy).map((meeple) => [meeple.id, meeple] as const),
-        );
-        return this.placedTiles.flatMap((tile) =>
-            tile.meeplePlacements.flatMap((placement) => {
-                const meeple = owned.get(placement.meepleId);
-                return meeple
-                    ? [
-                          {
-                              meepleId: meeple.id,
-                              type: meeple.type,
-                              tileX: tile.x,
-                              tileY: tile.y,
-                              cellX: placement.cellX,
-                              cellY: placement.cellY,
-                              featureId: placement.featureId,
-                          },
-                      ]
-                    : [];
-            }),
-        );
+        return this.pendingFairyDecision
+            ? getFairyPlacementTargets(this.currentPlayer, this.placedTiles)
+            : [];
     }
 
     /** Assigns the fairy to a surviving follower owned by the active player. */
@@ -687,38 +574,15 @@ export class GameState {
 
     /** Queues a double turn when a builder's connected feature is extended. */
     private queueTriggeredBuilderDoubleTurn(placedTile: PlacedTile): void {
-        const currentPlayer = this.currentPlayer;
-        if (!currentPlayer) return;
-
-        const builderIds = new Set(
-            currentPlayer.meeples.filter(({ type }) => type === 'builder').map(({ id }) => id),
+        const result = resolveTriggeredBuilderDoubleTurn(
+            this.currentPlayer,
+            this.placedTiles,
+            placedTile,
         );
-        const triggeredIds = new Set<string>();
+        if (!result) return;
 
-        for (const component of getFeatureComponentsForTile(this.placedTiles, placedTile)) {
-            if (component.type !== 'road' && component.type !== 'city') continue;
-
-            for (const { tile, feature } of component.features) {
-                for (const placement of tile.meeplePlacements) {
-                    if (placement.featureId === feature.id && builderIds.has(placement.meepleId)) {
-                        triggeredIds.add(placement.meepleId);
-                    }
-                }
-            }
-        }
-
-        if (triggeredIds.size === 0) return;
-
-        this.placedTiles = this.placedTiles.map((tile) => ({
-            ...tile,
-            meeplePlacements: tile.meeplePlacements.filter(
-                ({ meepleId }) => !triggeredIds.has(meepleId),
-            ),
-        }));
-        this.pendingBuilderDoubleTurn = {
-            playerId: currentPlayer.id,
-            meepleIds: [...triggeredIds],
-        };
+        this.placedTiles = result.placedTiles;
+        this.pendingBuilderDoubleTurn = result.pending;
     }
 
     /** Starts the dragon interrupt when the next tile bears a dragon symbol. */
@@ -740,155 +604,46 @@ export class GameState {
 
     /** Scores and returns meeples from features completed by the pending tile. */
     private resolveCompletedFeatureComponents(placedTile: PlacedTile): void {
-        const completedFeatureComponents = getCompletedFeatureComponentsForTile(
-            this.placedTiles,
+        const result = resolvePostPlacementScoring({
+            players: this.players,
+            placedTiles: this.placedTiles,
             placedTile,
-        );
-        const includeGoods = this.selectedExpansionIds.includes('traders-and-builders');
-        let mayPlaceFairy = false;
-
-        for (const component of completedFeatureComponents) {
-            const score = calculateCompletedFeatureScore(component);
-            if (score !== null) {
-                const beforeScores = new Map(
-                    this.players.map(({ id, score: playerScore }) => [id, playerScore]),
-                );
-                const beforeMeepleIds = new Set(
-                    this.placedTiles.flatMap(({ meeplePlacements }) =>
-                        meeplePlacements.map(({ meepleId }) => meepleId),
-                    ),
-                );
-                const beforeMeeplePlacements = this.getMeeplePlacementSnapshots();
-                const scoringPlayerIds = getFeatureScoringPlayerIds(this.players, component);
-                if (
-                    this.currentPlayer &&
-                    (component.type === 'road' || component.type === 'city') &&
-                    !scoringPlayerIds.has(this.currentPlayer.id)
-                ) {
-                    mayPlaceFairy = true;
-                }
-                if (
-                    this.fairyMeepleId &&
-                    component.features.some(({ tile, feature }) =>
-                        tile.meeplePlacements.some(
-                            ({ meepleId, featureId }) =>
-                                meepleId === this.fairyMeepleId && featureId === feature.id,
-                        ),
-                    )
-                ) {
-                    this.players = awardFairyBonus(this.players, this.fairyMeepleId);
-                    this.fairyMeepleId = null;
-                }
-                this.players = awardFeaturePoints(this.players, component, score);
-                this.placedTiles = returnCompletedFeatureMeeples(this.placedTiles, component);
-                this.addScoreEvent({
-                    kind: 'completed-feature',
-                    label: `Completed ${component.type}`,
-                    componentCells: component.features.map(({ x, y }) => ({ x, y })),
-                    beforeScores,
-                    beforeMeepleIds,
-                    beforeMeeplePlacements,
-                });
-            }
-
-            if (includeGoods && this.currentPlayer) {
-                this.players = awardCompletedCityGoods(
-                    this.players,
-                    component,
-                    this.currentPlayer.id,
-                );
-            }
-        }
-
-        if (mayPlaceFairy && this.selectedExpansionIds.includes('dragon-and-fairy')) {
-            this.pendingFairyDecision = true;
-        }
-
-        const coatOfArmsCityCompleted =
-            includeGoods &&
-            completedFeatureComponents.some(
-                (component) =>
-                    component.type === 'city' &&
-                    component.features.some(({ feature }) =>
-                        feature.attributes?.some(({ type }) => type === 'coatOfArms'),
-                    ),
-            );
-        if (!coatOfArmsCityCompleted) return;
-
-        const beforePigScores = new Map(
-            this.players.map(({ id, score: playerScore }) => [id, playerScore]),
-        );
-        const beforePigMeeplePlacements = this.getMeeplePlacementSnapshots();
-        const result = scoreTriggeredPigs(this.players, this.placedTiles);
+            currentPlayerId: this.currentPlayer?.id ?? null,
+            selectedExpansionIds: this.selectedExpansionIds,
+            fairyMeepleId: this.fairyMeepleId,
+            scoreEventCount: this.scoreEvents.length,
+        });
         this.players = result.players;
         this.placedTiles = result.placedTiles;
-        this.pendingPigDecisions = result.decisions;
-        for (const decision of result.decisions) {
-            const beforeScore = beforePigScores.get(decision.playerId) ?? 0;
-            const points =
-                (this.players.find(({ id }) => id === decision.playerId)?.score ?? beforeScore) -
-                beforeScore;
-            if (points <= 0) continue;
-            this.scoreEvents = [
-                ...this.scoreEvents,
-                {
-                    id: `pig-${this.scoreEvents.length}-${decision.pigMeepleId}`,
-                    kind: 'pig',
-                    label: 'Pig scoring',
-                    points: [{ playerId: decision.playerId, points: decision.points }],
-                    returnedMeepleIds: [decision.pigMeepleId],
-                    returnedMeeplePlacements: beforePigMeeplePlacements.filter(
-                        ({ placement }) => placement.meepleId === decision.pigMeepleId,
-                    ),
-                    cells: [],
-                },
-            ];
-        }
+        this.scoreEvents = [...this.scoreEvents, ...result.scoreEvents];
+        this.pendingPigDecisions = result.pendingPigDecisions;
+        this.fairyMeepleId = result.fairyMeepleId;
+        this.pendingFairyDecision = result.pendingFairyDecision;
     }
 
     /** Advances to the next blocking action or completes the current turn. */
     private advanceTurn(): void {
-        if (this.scoreEvents.length > 0) {
-            this.transitionTo({
-                type: 'resolve-score',
-                eventId: this.scoreEvents[0]!.id,
-            });
-            return;
-        }
-
-        if (this.endGameScoringResolved) {
+        const fairyTargetMeepleIds = this.getFairyPlacementTargets().map(
+            ({ meepleId }) => meepleId,
+        );
+        const action = resolvePostPlacementAction({
+            scoreEvents: this.scoreEvents,
+            endGameScoringResolved: this.endGameScoringResolved,
+            pendingPigDecisions: this.pendingPigDecisions,
+            pendingFairyDecision: this.pendingFairyDecision,
+            fairyTargetMeepleIds,
+            pendingMeepleTile: this.pendingMeepleTile,
+        });
+        if (action?.type === 'game-over') {
             this.pendingMeepleTile = null;
             this.gameOver = true;
-            this.transitionTo({ type: 'game-over' });
-            return;
+            this.transitionTo(action);
+        } else if (action) {
+            this.transitionTo(action);
+        } else {
+            this.pendingFairyDecision = false;
+            this.completeTurn();
         }
-
-        if (this.pendingPigDecisions.length > 0) {
-            this.transitionTo({
-                type: 'resolve-pig',
-                decisionId: this.pendingPigDecisions[0]!.pigMeepleId,
-            });
-            return;
-        }
-
-        if (this.pendingFairyDecision && this.getFairyPlacementTargets().length > 0) {
-            this.transitionTo({
-                type: 'place-fairy',
-                meepleIds: this.getFairyPlacementTargets().map(({ meepleId }) => meepleId),
-            });
-            return;
-        }
-        this.pendingFairyDecision = false;
-
-        if (this.pendingMeepleTile && getDragonHoardLocation(this.pendingMeepleTile)) {
-            this.transitionTo({
-                type: 'place-dragon-hoard',
-                tileId: this.pendingMeepleTile.tile.id,
-            });
-            return;
-        }
-
-        this.completeTurn();
     }
 
     /** Calculates final scores once and queues the result for presentation. */
@@ -901,22 +656,13 @@ export class GameState {
             return;
         }
 
-        const beforeScores = new Map(
-            this.players.map(({ id, score: playerScore }) => [id, playerScore]),
-        );
-        const beforeMeepleIds = new Set(
-            this.placedTiles.flatMap(({ meeplePlacements }) =>
-                meeplePlacements.map(({ meepleId }) => meepleId),
-            ),
-        );
-        const beforeMeeplePlacements = this.getMeeplePlacementSnapshots();
-        const result = scoreEndGame(
-            this.players,
-            this.placedTiles,
-            this.selectedExpansionIds.includes('farmers'),
-            this.selectedExpansionIds.includes('traders-and-builders'),
-            this.fairyMeepleId,
-        );
+        const result = resolveFinalScoring({
+            players: this.players,
+            placedTiles: this.placedTiles,
+            selectedExpansionIds: this.selectedExpansionIds,
+            fairyMeepleId: this.fairyMeepleId,
+            scoreEventCount: this.scoreEvents.length,
+        });
         this.players = result.players;
         this.fairyMeepleId = null;
         this.placedTiles = result.placedTiles;
@@ -925,14 +671,7 @@ export class GameState {
         this.pendingBuilderDoubleTurn = null;
         this.builderDoubleTurnActive = false;
         this.endGameScoringResolved = true;
-        this.addScoreEvent({
-            kind: 'end-game',
-            label: 'Final scoring',
-            componentCells: [],
-            beforeScores,
-            beforeMeepleIds,
-            beforeMeeplePlacements,
-        });
+        if (result.scoreEvent) this.scoreEvents = [...this.scoreEvents, result.scoreEvent];
         this.advanceTurn();
     }
 
@@ -946,28 +685,32 @@ export class GameState {
 
     /** Applies shared turn-start interrupts for ordinary and builder turns. */
     private beginCurrentPlayerTurn(): void {
-        this.transitionTo({ type: 'draw-or-place-tile' });
-        if (this.dragonPlayerId === this.currentPlayer?.id) {
+        const action = resolveTurnStartAction({
+            currentPlayerId: this.currentPlayer?.id ?? null,
+            dragonPlayerId: this.dragonPlayerId,
+            nextTile: this.nextTile,
+            dragonIsPlaced: this.dragon !== null,
+        });
+        if (action.type === 'redeploy-held-dragon') {
             this.pendingHeldDragonHoard = null;
-            this.transitionTo({
-                type: 'redeploy-held-dragon',
-                playerId: this.dragonPlayerId,
-            });
-            return;
         }
-        this.triggerDragonSymbolIfNeeded();
+        this.transitionTo(action);
     }
 
     /** Sweeps once and transfers an off-board dragon to the fairy owner when interrupted. */
     private applyDragonSweep(): boolean {
         if (!this.dragon) return false;
-        const result = sweepDragon(this.placedTiles, this.dragon, this.fairyMeepleId);
+        const result = resolveDragonSweep({
+            placedTiles: this.placedTiles,
+            dragon: this.dragon,
+            fairyMeepleId: this.fairyMeepleId,
+            players: this.players,
+        });
         this.placedTiles = result.placedTiles;
         this.dragon = result.dragon;
-        if (!result.fairyInterrupted || !result.fairyMeepleId) return false;
+        if (!result.fairyInterrupted || !result.dragonPlayerId) return false;
 
-        this.dragonPlayerId = getMeepleOwner(this.players, result.fairyMeepleId).id;
-        this.dragon = null;
+        this.dragonPlayerId = result.dragonPlayerId;
         this.pendingHeldDragonHoard = null;
         this.transitionTo({ type: 'draw-or-place-tile' });
         return true;
@@ -978,87 +721,8 @@ export class GameState {
         this.currentTurnAction = action;
     }
 
-    private addScoreEvent({
-        kind,
-        label,
-        componentCells,
-        beforeScores,
-        beforeMeepleIds,
-        beforeMeeplePlacements,
-    }: {
-        kind: ScoreEvent['kind'];
-        label: string;
-        componentCells: { x: number; y: number }[];
-        beforeScores: Map<string, number>;
-        beforeMeepleIds: Set<string>;
-        beforeMeeplePlacements: ScoreEvent['returnedMeeplePlacements'];
-    }): void {
-        const remainingMeepleIds = new Set(
-            this.placedTiles.flatMap(({ meeplePlacements }) =>
-                meeplePlacements.map(({ meepleId }) => meepleId),
-            ),
-        );
-        const points = this.getScoreDeltas(beforeScores);
-        const returnedMeepleIds = [...beforeMeepleIds].filter((id) => !remainingMeepleIds.has(id));
-        if (points.length === 0 && returnedMeepleIds.length === 0) return;
-
-        this.scoreEvents = [
-            ...this.scoreEvents,
-            {
-                id: `${kind}-${this.scoreEvents.length}`,
-                kind,
-                label,
-                points,
-                returnedMeepleIds,
-                returnedMeeplePlacements: beforeMeeplePlacements.filter(({ placement }) =>
-                    returnedMeepleIds.includes(placement.meepleId),
-                ),
-                cells: [
-                    ...new Map(
-                        componentCells.map((cell) => [`${cell.x},${cell.y}`, cell]),
-                    ).values(),
-                ],
-            },
-        ];
-    }
-
     /** Shows score-event meeples until their removal is confirmed by the player. */
     getDisplayPlacedTiles(): PlacedTile[] {
-        if (this.scoreEvents.length === 0) return this.placedTiles;
-
-        const pendingPlacementsByTile = new Map<string, PlacedTile['meeplePlacements']>();
-        for (const event of this.scoreEvents) {
-            for (const { tileX, tileY, placement } of event.returnedMeeplePlacements) {
-                const key = `${tileX},${tileY}`;
-                pendingPlacementsByTile.set(key, [
-                    ...(pendingPlacementsByTile.get(key) ?? []),
-                    placement,
-                ]);
-            }
-        }
-
-        return this.placedTiles.map((tile) => {
-            const pending = pendingPlacementsByTile.get(`${tile.x},${tile.y}`);
-            return pending
-                ? { ...tile, meeplePlacements: [...tile.meeplePlacements, ...pending] }
-                : tile;
-        });
-    }
-
-    private getMeeplePlacementSnapshots(): ScoreEvent['returnedMeeplePlacements'] {
-        return this.placedTiles.flatMap((tile) =>
-            tile.meeplePlacements.map((placement) => ({
-                tileX: tile.x,
-                tileY: tile.y,
-                placement: { ...placement },
-            })),
-        );
-    }
-
-    private getScoreDeltas(beforeScores: Map<string, number>) {
-        return this.players.flatMap(({ id, score }) => {
-            const points = score - (beforeScores.get(id) ?? 0);
-            return points === 0 ? [] : [{ playerId: id, points }];
-        });
+        return getDisplayPlacedTiles(this.placedTiles, this.scoreEvents);
     }
 }

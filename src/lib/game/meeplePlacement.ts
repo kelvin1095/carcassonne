@@ -6,12 +6,23 @@ import type {
     MeepleType,
 } from '#lib/types/meeple.ts';
 import type { FeatureType } from '#lib/types/tiles.ts';
+import type { MeeplePlacementTarget, PlacedTile } from '#lib/types/tiles.ts';
+import type { Player } from '#lib/types/player.ts';
+import { getAllFeatureComponents, getPlacedFeatures } from '#lib/game/feature.ts';
+import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
+
+export interface MeeplePlacementChoice {
+    target: MeeplePlacementTarget;
+    options: MeeplePlacementOptions;
+}
+
+export type MeeplePlacementReference = MeeplePlacementTarget | string;
 
 /** Checks whether a meeple type is allowed for an expansion and feature type. */
 export function canPlaceMeepleType(
     type: MeepleType,
     featureType: FeatureType,
-    selectedExpansionIds: ExpansionId[],
+    selectedExpansionIds: readonly ExpansionId[],
 ): boolean {
     switch (type) {
         case 'normal':
@@ -34,7 +45,7 @@ export function canPlaceMeepleType(
 export function getMeeplePlacementOptions(
     availableMeeples: Meeple[],
     featureType: FeatureType,
-    selectedExpansionIds: ExpansionId[],
+    selectedExpansionIds: readonly ExpansionId[],
 ): MeeplePlacementOptions {
     const getAvailableTypes = (types: MeepleType[]): AvailableMeepleType[] =>
         types.flatMap((type) => {
@@ -76,4 +87,111 @@ export function resolveMeeplePlacement(
     if (meeples.some((meeple) => !meeple)) return null;
 
     return meeples.filter((meeple): meeple is Meeple => meeple !== undefined);
+}
+
+/** Returns Meeples still available to a player after board and Builder reservations. */
+export function getAvailableMeeplesForPlacement(
+    player: Player,
+    placedTiles: PlacedTile[],
+    reservedMeepleIds: readonly string[] = [],
+): Meeple[] {
+    const usedMeepleIds = new Set(
+        placedTiles.flatMap((tile) => tile.meeplePlacements.map(({ meepleId }) => meepleId)),
+    );
+    const reservedIds = new Set(reservedMeepleIds);
+    return player.meeples.filter(({ id }) => !usedMeepleIds.has(id) && !reservedIds.has(id));
+}
+
+/** Calculates every legal board target and the Meeple choices available there. */
+export function calculateMeeplePlacementChoices({
+    placedTiles,
+    pendingTile,
+    currentPlayer,
+    selectedExpansionIds,
+    reservedMeepleIds = [],
+}: {
+    placedTiles: PlacedTile[];
+    pendingTile: PlacedTile;
+    currentPlayer: Player;
+    selectedExpansionIds: readonly ExpansionId[];
+    reservedMeepleIds?: readonly string[];
+}): MeeplePlacementChoice[] {
+    const availableMeeples = getAvailableMeeplesForPlacement(
+        currentPlayer,
+        placedTiles,
+        reservedMeepleIds,
+    );
+    const hoardCells = new Set(
+        placedTiles
+            .flatMap(getPlacedFeatures)
+            .flatMap(({ feature, x, y }) => (feature.type === 'dragonHoard' ? [`${x},${y}`] : [])),
+    );
+    const isPortal = pendingTile.tile.effect === 'magicPortal';
+    const choices: MeeplePlacementChoice[] = [];
+
+    for (const component of getAllFeatureComponents(placedTiles)) {
+        if (!['city', 'road', 'field', 'monastery'].includes(component.type)) continue;
+        if (!canPlaceMeepleOnFeatureType(selectedExpansionIds, component.type)) continue;
+
+        const featureIsOccupied = component.features.some(({ tile, feature }) =>
+            tile.meeplePlacements.some((placement) => placement.featureId === feature.id),
+        );
+        if (featureIsOccupied) continue;
+
+        const options = getMeeplePlacementOptions(
+            availableMeeples,
+            component.type,
+            selectedExpansionIds,
+        );
+        if (options.primary.length === 0) continue;
+
+        for (const { tile, feature, x, y } of component.features) {
+            const isPendingTile = tile.x === pendingTile.x && tile.y === pendingTile.y;
+            if (
+                !isPendingTile &&
+                (!isPortal || (component.type !== 'field' && component.complete))
+            ) {
+                continue;
+            }
+            if (hoardCells.has(`${x},${y}`)) continue;
+
+            choices.push({
+                target: {
+                    tileX: tile.x,
+                    tileY: tile.y,
+                    cellX: x,
+                    cellY: y,
+                    featureId: feature.id,
+                },
+                options,
+            });
+        }
+    }
+
+    return choices;
+}
+
+/** Resolves either a legacy feature ID or a complete placement target to one choice. */
+export function getMeeplePlacementChoice(
+    reference: MeeplePlacementReference,
+    choices: MeeplePlacementChoice[],
+    pendingTile: PlacedTile,
+): MeeplePlacementChoice | undefined {
+    if (typeof reference === 'string') {
+        return choices.find(
+            ({ target }) =>
+                target.tileX === pendingTile.x &&
+                target.tileY === pendingTile.y &&
+                target.featureId === reference,
+        );
+    }
+
+    return choices.find(
+        ({ target }) =>
+            target.tileX === reference.tileX &&
+            target.tileY === reference.tileY &&
+            target.cellX === reference.cellX &&
+            target.cellY === reference.cellY &&
+            target.featureId === reference.featureId,
+    );
 }

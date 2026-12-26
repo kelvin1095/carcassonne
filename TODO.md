@@ -2,77 +2,76 @@
 
 ## General
 
-- Revisit explicit turn and interrupt handling.
-    1. Place tile
-    2. Place meeple
-    3. Score features
-    - Important for player control box.
-
 - Add staged scoring and board animations
-    - Introduce explicit score events for completed features and end-game scoring.
-    - Highlight the scored feature and briefly show who gained points.
     - Animate meeples returning to players and score changes in the player cards.
     - Add short tile-placement and meeple-placement animations.
     - Support preferring-reduced-motion and a skip/fast-forward control.
-    - Keep game-state advancement separate from animation timing so pausing or skipping
-      never desynchronizes the turn.
-
-- Redesign the player score section.
-    - After freeing space from tile controls, show more scoring information.
 
 - Fix issue where game can get stuck if tile drawn has no valid placement locations.
 
-- Finish layered board rendering
 - Improve player setup with editable names and colours.
 
 ## Expansion
 
-- Should the abbott meeple be implemented with the monastery only?
-- Should use scanned tiles instead?
+- Implement the Abbot expansion?
+- Use scanned tiles?
 
 ### Inns & Cathedrals
 
-- Large meeple,
-- Inn
-- Cathedral
+**Implemented**
+
+- **Large meeple:** Each player receives one extra large meeple when this expansion is selected.
+  The large meeple counts as two meeple pieces for feature majority scoring.
+- **Inn:** A completed road containing an Inn scores two points per tile. An unfinished
+  Inn road scores no points.
+- **Cathedral:** A completed city containing a Cathedral scores three points per city
+  tile or coat of arms. An unfinished Cathedral city scores no points.
+- **Coat of arms:** Pennants add one point each in completed and unfinished city scoring.
 
 ### Traders & Builders
 
-- Builder
-- Pig
-- Goods (chicken, wheat, and cloth)
+**Implemented**
+
+- **Builder:** The Builder can be placed on an unoccupied road or city, alongside a
+  normal meeple or large meeple. Extending that player's Builder feature removes the
+  Builder from the board and grants an immediate second tile turn. The Builder remains
+  reserved until that bonus turn is confirmed.
+- **Pig:** The Pig can be placed with a normal meeple or large meeple in a field.
+  When a field is triggered by a completed adjacent city, the Pig scores three points
+  per completed city with the field and is returned to the player. The player can
+  return the attached farmer instead, at the cost of leaving it in the field.
+- **Goods:** Completing a city collects its wheat, cloth, and chicken symbols for the
+  player who completes the city. The goods are tracked in each player's inventory;
+  at end-game scoring, each goods type awards 10 points to the tied player or players
+  holding the highest quantity.
 
 ### Dragon & Fairy
 
-- **Implemented: dragon hoards**
-    - Placing a hoard moves the neutral dragon onto the new hoard.
-    - The player orients it toward an adjacent occupied tile.
-    - Continuous line of sight containing a meeple restricts orientation to those directions.
-    - Meeples cannot be placed on features in the dragon-hoard cell.
-- **Implemented: dragon symbols**
-    - Before placing the symbol tile, the dragon is activated twice.
-    - The dragon does one sweep (moves forward in a straight line until there are no more tiles) in the direction it is facing.
-        - All meeple gets 'eaten' and returned to the player without scoring.
-    - The player who drew the dragon symbol tile then picks the direction the dragon faces at the end of the first sweep.
-        - The rules are the same as placing on dragon hoard.
-    - The dragon then does a second sweep eating meeples in its path.
-    - The player picks the next orientation of the dragon according to the same rules.
-    - Then place tile and proceed with turn normally.
-- **Implemented: fairy**
-    - When the player completes a road or city but scored no points, they can assign the fairy to one of their meeple (including if its already assigned to another meeple).
-    - This is independent of if another player scored points from the road or city.
-    - Fairy protects meeple from dragon. If fairy attached meeple is in the dragon's sweep, remove dragon from play and place in front of the player whose meeple is assigned to the fairy.
-        - Meeple 'behind' the fairy are protected.
-        - If the dragon token is in front of the player when they start their turn, they pick which dragon hoard and direction to place the dragon.
-        - If another player places a dragon hoard, that player moves the dragon from with the player on to the hoard.
-    - Bonus 3 points if feature the meeple the fairy is attached to is complete. The fairy gets moved back next to the play area.
-        - If the player loses majority, they still get the 3 bonus points from the fairy.
-        - Score bonus 3 points in the final scoring round.
-- **Implemented: magic portals**
-    - A player may place a meeple on the portal tile as usual.
-    - A player may instead place on any incomplete, unoccupied feature elsewhere on the board.
-    - Placement is not allowed in a dragon-hoard cell.
-    - Portal placement targets are calculated in a single board traversal.
+**Implemented**
+
+- **Dragon hoards:** Placing a tile with a Dragon hoard moves the neutral Dragon to
+  that board cell. The player chooses an adjacent board direction. When meeples are
+  in continuous sight lines from the hoard, only directions containing meeples are
+  offered. Meeples cannot be placed on a feature in a Dragon-hoard cell.
+- **Dragon symbols:** Drawing a Dragon-symbol tile interrupts the turn before tile
+  placement. The Dragon sweeps in the current direction, removes meeples in its path
+  without scoring, and then lets the drawing player orient it for a second sweep.
+  Meeples and attached Pigs are returned to their owners. The turn resumes after the
+  two sweeps and normal tile placement.
+- **Fairy:** After completing a road or city for which the active player wins no
+  majority, that player may assign the Fairy to one of their eligible surviving
+  followers, including moving it from an existing follower.
+- When a Dragon reaches a Fairy-bearing follower, the Fairy interrupts the sweep:
+  followers at or behind the Fairy are protected, and the Dragon is held by the
+  Fairy owner's player.
+- The held Dragon is redeployed at the beginning of that player's turn, unless another
+  player places a Dragon hoard and redeploys it instead.
+- Completing the feature carrying the Fairy awards the owner 3 points and returns the
+  Fairy to the shared area. The Fairy also awards 3 points during final scoring while
+  it remains attached.
+- **Magic portals:** The current player's meeple can be placed normally on the portal
+  tile, or on any unoccupied, incomplete feature elsewhere on the board. Placement
+  is not allowed in a Dragon-hoard cell.
 
 ### Towers & Thieves
 

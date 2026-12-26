@@ -1,5 +1,7 @@
 import { getRotatedTileSegments } from '#lib/game/placement.ts';
-import type { DragonState } from '#lib/types/game.ts';
+import { getMeepleOwner } from '#lib/game/fairy.ts';
+import type { DragonState, TurnAction } from '#lib/types/game.ts';
+import type { Player } from '#lib/types/player.ts';
 import type { Direction, PlacedTile, TileFeature } from '#lib/types/tiles.ts';
 
 interface DragonHoardLocation {
@@ -111,6 +113,36 @@ export function getDragonDirectionOptionsForCell(
     return visibleMeepleDirections.length > 0 ? visibleMeepleDirections : adjacentDirections;
 }
 
+/** Returns direction options for the Dragon action currently awaiting player input. */
+export function getDragonActionDirectionOptions({
+    action,
+    placedTiles,
+    pendingMeepleTile,
+    dragon,
+    pendingHeldDragonHoard,
+}: {
+    action: TurnAction;
+    placedTiles: PlacedTile[];
+    pendingMeepleTile: PlacedTile | null;
+    dragon: DragonState | null;
+    pendingHeldDragonHoard: { cellX: number; cellY: number } | null;
+}): Direction[] {
+    if (action.type === 'place-dragon-hoard' && pendingMeepleTile) {
+        return getDragonDirectionOptions(placedTiles, pendingMeepleTile);
+    }
+    if (dragon && action.type === 'orient-dragon') {
+        return getDragonDirectionOptionsForCell(placedTiles, dragon.cellX, dragon.cellY);
+    }
+    if (action.type === 'redeploy-held-dragon' && pendingHeldDragonHoard) {
+        return getDragonDirectionOptionsForCell(
+            placedTiles,
+            pendingHeldDragonHoard.cellX,
+            pendingHeldDragonHoard.cellY,
+        );
+    }
+    return [];
+}
+
 /** Moves the dragon to the end of its current line and removes meeples from crossed cells. */
 export function sweepDragon(
     placedTiles: PlacedTile[],
@@ -189,5 +221,40 @@ export function sweepDragon(
         dragon: { ...dragon, cellX, cellY },
         fairyInterrupted: Boolean(fairyCell && sweepCellOrder.includes(fairyCell)),
         fairyMeepleId,
+    };
+}
+
+/** Resolves one sweep and identifies the player holding an interrupted Dragon. */
+export function resolveDragonSweep({
+    placedTiles,
+    dragon,
+    fairyMeepleId,
+    players,
+}: {
+    placedTiles: PlacedTile[];
+    dragon: DragonState;
+    fairyMeepleId: string | null;
+    players: Player[];
+}): {
+    placedTiles: PlacedTile[];
+    dragon: DragonState | null;
+    dragonPlayerId: string | null;
+    fairyInterrupted: boolean;
+} {
+    const result = sweepDragon(placedTiles, dragon, fairyMeepleId);
+    if (!result.fairyInterrupted || !result.fairyMeepleId) {
+        return {
+            placedTiles: result.placedTiles,
+            dragon: result.dragon,
+            dragonPlayerId: null,
+            fairyInterrupted: false,
+        };
+    }
+
+    return {
+        placedTiles: result.placedTiles,
+        dragon: null,
+        dragonPlayerId: getMeepleOwner(players, result.fairyMeepleId).id,
+        fairyInterrupted: true,
     };
 }
