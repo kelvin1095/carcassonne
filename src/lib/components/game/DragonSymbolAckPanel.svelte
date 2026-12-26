@@ -1,10 +1,17 @@
 <script lang="ts">
+    import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
+    import type { TileDefinition } from '#lib/types/tiles.ts';
+
     let {
         playerName,
+        tile,
+        rotation,
         onAcknowledge,
         onHide,
     }: {
         playerName: string;
+        tile: TileDefinition | null;
+        rotation: number;
         onAcknowledge: () => void;
         onHide: () => void;
     } = $props();
@@ -25,7 +32,11 @@
 
 <div class="control-body" id="player-control-content">
     <div class="acknowledgment" role="status">
-        <img src="/meeple/dragon.svg" alt="" aria-hidden="true" />
+        {#if tile}
+            <div class="drawn-tile">
+                <TileDisplay {tile} {rotation} />
+            </div>
+        {/if}
         <div>
             <p class="body-title">The dragon is about to move</p>
             <p class="body-muted">
@@ -105,12 +116,10 @@
         justify-content: center;
         gap: 18px;
     }
-    .acknowledgment img {
-        width: 120px;
-        max-height: 120px;
+    .drawn-tile {
+        width: 160px;
+        height: 160px;
         flex: 0 0 auto;
-        object-fit: contain;
-        filter: invert(23%) sepia(75%) saturate(2000%) hue-rotate(337deg) brightness(85%);
     }
     .body-title {
         margin: 0;
@@ -148,8 +157,9 @@
         font-weight: 700;
     }
     @media (max-width: 520px) {
-        .acknowledgment img {
-            width: 80px;
+        .drawn-tile {
+            width: 100px;
+            height: 100px;
         }
         .primary-action {
             width: 100%;

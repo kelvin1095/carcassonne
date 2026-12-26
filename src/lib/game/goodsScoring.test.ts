@@ -32,7 +32,7 @@ function placedFeature(attributes: PlacedFeature['feature']['attributes']): Plac
     const feature = {
         id: 'city',
         type: 'city' as const,
-        edges: ['centre' as const],
+        edges: [],
         anchor: { x: 0.5, y: 0.5 },
         attributes,
     };

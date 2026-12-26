@@ -41,7 +41,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.75859,
                     y: 0.71845,
@@ -173,7 +173,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13203,
                     y: 0.48095,
@@ -182,7 +182,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.35546,
                     y: 0.69658,
@@ -247,7 +247,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.48671,
                     y: 0.73251,
@@ -313,7 +313,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.51171,
                     y: 0.86533,
@@ -369,7 +369,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.57578,
                     y: 0.84814,
@@ -516,7 +516,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.48671,
                     y: 0.85283,
@@ -566,7 +566,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.17109,
                     y: 0.47314,
@@ -575,7 +575,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.48359,
                     y: 0.89501,
@@ -631,7 +631,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.53046,
                     y: 0.70126,
@@ -696,7 +696,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.51328,
                     y: 0.72939,
@@ -883,7 +883,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.93046,
                     y: 0.50439,
@@ -892,7 +892,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.4789,
                     y: 0.86064,
@@ -1071,7 +1071,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.4664,
                     y: 0.17783,
@@ -1080,7 +1080,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49609,
                     y: 0.90439,
@@ -1146,7 +1146,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.50078,
                     y: 0.83564,
@@ -1263,7 +1263,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.83671,
                     y: 0.50439,
@@ -1272,7 +1272,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.47421,
                     y: 0.80908,
@@ -1335,7 +1335,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49765,
                     y: 0.83564,
@@ -1401,7 +1401,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.92734,
                     y: 0.48876,
@@ -1444,7 +1444,7 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 },
             },
             {
-                id: 'field_3',
+                id: 'field_1',
                 type: 'field',
                 edges: [],
                 adjacentCityIds: ['city_1', 'city_2'],

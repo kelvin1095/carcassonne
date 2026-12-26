@@ -94,11 +94,69 @@ describe('feature components', () => {
         expect(component?.complete).toBe(false);
     });
 
+    it('marks a road with no external boundaries as complete', () => {
+        const tile = roadTile('closed-road', [], 0, 0);
+
+        const component = getFeatureComponent([tile], 0, 0, 'road');
+
+        expect(component?.complete).toBe(true);
+        expect(component?.features).toHaveLength(1);
+    });
+
+    it('connects matching feature IDs across composite tile segments', () => {
+        const tile: PlacedTile = {
+            tile: {
+                id: 'composite-road',
+                image: '',
+                category: 'regular',
+                width: 2,
+                height: 1,
+                segments: [
+                    {
+                        x: 0,
+                        y: 0,
+                        edges: { ...fieldEdges, east: 'road' },
+                        features: [
+                            {
+                                id: 'road',
+                                type: 'road',
+                                edges: ['east'],
+                                anchor: { x: 0.5, y: 0.5 },
+                            },
+                        ],
+                    },
+                    {
+                        x: 1,
+                        y: 0,
+                        edges: { ...fieldEdges, west: 'road' },
+                        features: [
+                            {
+                                id: 'road',
+                                type: 'road',
+                                edges: ['west'],
+                                anchor: { x: 0.5, y: 0.5 },
+                            },
+                        ],
+                    },
+                ],
+            },
+            x: 0,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [],
+        };
+
+        const component = getFeatureComponent([tile], 0, 0, 'road');
+
+        expect(component?.complete).toBe(true);
+        expect(component?.features).toHaveLength(2);
+    });
+
     it('completes a monastery only when all eight neighboring cells are occupied', () => {
         const monasteryFeature: TileFeature = {
             id: 'monastery',
             type: 'monastery',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
         };
         const center: PlacedTile = {
@@ -186,7 +244,7 @@ describe('feature components', () => {
         const monasteryFeature: TileFeature = {
             id: 'monastery',
             type: 'monastery',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
         };
         const monastery: PlacedTile = {

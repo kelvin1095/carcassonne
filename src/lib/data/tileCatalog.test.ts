@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { baseGameTiles } from './baseGameTiles.ts';
-import { dragonAndFairyTiles } from './dragonAndFairyTiles.ts';
-import { innsAndCathedralsTiles } from './innsAndCathedralsTiles.ts';
-import { messengersAndMayorsTiles } from './messengersAndMayorsTiles.ts';
 import { riverTiles } from './riverTiles.ts';
-import { towersAndThievesTiles } from './towersAndThievesTiles.ts';
+import { innsAndCathedralsTiles } from './innsAndCathedralsTiles.ts';
 import { tradersAndBuildersTiles } from './tradersAndBuildersTiles.ts';
+import { dragonAndFairyTiles } from './dragonAndFairyTiles.ts';
+import { towersAndThievesTiles } from './towersAndThievesTiles.ts';
+import { messengersAndMayorsTiles } from './messengersAndMayorsTiles.ts';
 import type {
     Direction,
     FeatureConnection,
@@ -20,6 +20,16 @@ const connectionsByDirection: Record<Direction, FeatureConnection[]> = {
     south: ['south', 'south-west', 'south-east'],
     west: ['west', 'west-north', 'west-south'],
 };
+const subedgeConnections: FeatureConnection[] = [
+    'north-west',
+    'north-east',
+    'east-north',
+    'east-south',
+    'south-west',
+    'south-east',
+    'west-north',
+    'west-south',
+];
 const catalogs = [
     ['base game', baseGameTiles],
     ['river', riverTiles],
@@ -83,6 +93,109 @@ describe.each(catalogs)('%s tile catalog', (_, tiles) => {
                 ),
             ),
         );
+
+        expect(errors).toEqual([]);
+    });
+
+    it('uses field/city subedges and cardinal road/river connections', () => {
+        const errors = tiles.flatMap((tile) =>
+            getSegments(tile).flatMap((segment) =>
+                segment.features.flatMap((feature) =>
+                    feature.edges.flatMap((connection) => {
+                        if (
+                            subedgeConnections.includes(connection) &&
+                            feature.type !== 'field' &&
+                            feature.type !== 'city'
+                        ) {
+                            return [
+                                `${tile.id} (${segment.x},${segment.y}) ${feature.id} uses subedge ${connection} on ${feature.type}; subedges must belong to field or city features`,
+                            ];
+                        }
+
+                        if (
+                            (feature.type === 'road' || feature.type === 'river') &&
+                            subedgeConnections.includes(connection)
+                        ) {
+                            return [
+                                `${tile.id} (${segment.x},${segment.y}) ${feature.id} uses subedge ${connection} on ${feature.type}; roads and rivers must use cardinal connections`,
+                            ];
+                        }
+
+                        return [];
+                    }),
+                ),
+            ),
+        );
+
+        expect(errors).toEqual([]);
+    });
+
+    it('uses each subedge connection no more than once per tile segment', () => {
+        const errors = tiles.flatMap((tile) =>
+            getSegments(tile).flatMap((segment) => {
+                const counts = new Map<FeatureConnection, number>();
+
+                for (const feature of segment.features) {
+                    for (const connection of feature.edges) {
+                        if (subedgeConnections.includes(connection)) {
+                            counts.set(connection, (counts.get(connection) ?? 0) + 1);
+                        }
+                    }
+                }
+
+                return [...counts.entries()].flatMap(([connection, count]) =>
+                    count > 1
+                        ? [
+                              `${tile.id} (${segment.x},${segment.y}) uses subedge ${connection} ${count} times`,
+                          ]
+                        : [],
+                );
+            }),
+        );
+
+        expect(errors).toEqual([]);
+    });
+
+    it('uses sequential type-based feature IDs and valid adjacent city IDs', () => {
+        const errors = tiles.flatMap((tile) => {
+            const segments = getSegments(tile);
+            const cityIds = new Set(
+                segments.flatMap((segment) =>
+                    segment.features
+                        .filter((feature) => feature.type === 'city')
+                        .map((feature) => feature.id),
+                ),
+            );
+            const counts = new Map<string, number>();
+
+            return segments.flatMap((segment) => {
+                const segmentErrors: string[] = [];
+
+                for (const feature of segment.features) {
+                    const number = (counts.get(feature.type) ?? 0) + 1;
+                    counts.set(feature.type, number);
+                    const expectedId = `${feature.type}_${number}`;
+
+                    if (feature.id !== expectedId) {
+                        segmentErrors.push(
+                            `${tile.id} (${segment.x},${segment.y}) ${feature.type} feature has id ${feature.id}; expected ${expectedId}`,
+                        );
+                    }
+
+                    if (feature.type === 'field') {
+                        for (const cityId of feature.adjacentCityIds) {
+                            if (!cityIds.has(cityId)) {
+                                segmentErrors.push(
+                                    `${tile.id} (${segment.x},${segment.y}) ${feature.id} references unknown adjacent city ${cityId}`,
+                                );
+                            }
+                        }
+                    }
+                }
+
+                return segmentErrors;
+            });
+        });
 
         expect(errors).toEqual([]);
     });

@@ -288,6 +288,8 @@
         {#if activeMode === 'dragon_symbol_ack'}
             <DragonSymbolAckPanel
                 playerName={controlPlayer?.name ?? 'Player'}
+                tile={game.nextTile}
+                rotation={game.rotation}
                 onAcknowledge={() => game.acknowledgeDragonSymbol()}
                 onHide={() => (showControls = false)}
             />

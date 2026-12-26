@@ -177,7 +177,6 @@ export function getRotatedFeatureConnections(
         east: 'south',
         south: 'west',
         west: 'north',
-        centre: 'centre',
 
         'north-west': 'east-north',
         'north-east': 'east-south',

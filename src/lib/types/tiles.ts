@@ -22,7 +22,7 @@ export type TileEffect = 'dragon' | 'magicPortal';
 export type FeatureAttributeType =
     'coatOfArms' | 'inn' | 'cathedral' | 'wheat' | 'cloth' | 'chicken';
 
-export type FeatureConnection = Direction | FeatureEdge | 'centre';
+export type FeatureConnection = Direction | FeatureEdge;
 
 export interface FeatureAttribute {
     type: FeatureAttributeType;

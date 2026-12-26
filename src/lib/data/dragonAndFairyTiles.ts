@@ -223,7 +223,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'field_2',
                 type: 'field',
-                edges: ['south-east', 'west-south'],
+                edges: ['south-west', 'west-south'],
                 anchor: {
                     x: 0.16015,
                     y: 0.80439,
@@ -286,7 +286,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.87265,
                     y: 0.48408,
@@ -295,7 +295,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.46796,
                     y: 0.87314,
@@ -304,7 +304,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.1414,
                     y: 0.52158,
@@ -630,7 +630,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.88671,
                     y: 0.51376,
@@ -639,7 +639,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.51015,
                     y: 0.91845,
@@ -648,7 +648,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.18515,
                     y: 0.5872,
@@ -761,7 +761,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.85859,
                     y: 0.49189,
@@ -770,7 +770,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.47578,
                     y: 0.88564,
@@ -779,7 +779,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.11015,
                     y: 0.51376,
@@ -1234,7 +1234,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['south', 'centre'],
+                edges: ['south'],
                 anchor: {
                     x: 0.55546,
                     y: 0.87939,
@@ -1548,7 +1548,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                     {
                         id: 'river_2',
                         type: 'river',
-                        edges: ['centre', 'north'],
+                        edges: ['north'],
                         anchor: {
                             x: 0.50859375,
                             y: 0.620947265625,
@@ -1655,7 +1655,7 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                     {
                         id: 'river_2',
                         type: 'river',
-                        edges: ['centre', 'north'],
+                        edges: ['north'],
                         anchor: {
                             x: 0.49453125,
                             y: 0.652978515625,

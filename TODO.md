@@ -13,16 +13,7 @@
     1. Place tile
     2. Place meeple
     3. Score features
-    - Define interruptions from Dragon, Tower, Joust, and Siege rules interact with this order.
-
-- Improve closed-road topology.
-    - Replace duplicate `centre` values currently used for closed internal roads (`['centre', 'centre']`) with an explicit model.
-    - Minimal approach: add `closed?: boolean` to road features and use `edges: []` with `closed: true`.
-    - During feature traversal, closed roads contribute no open boundaries and score as complete.
-    - Consider named internal ports later if more complex internal topology is needed.
-
-- Add automated catalog validation for duplicate IDs, invalid feature connections, anchors, field/city references, and asset paths.
-- Add component or browser tests for drag/drop placement, board zoom/pan, meeple controls, and scoring-lab flows.
+    - Important for player control box.
 
 - Fix issue where game can get stuck if tile drawn has no valid placement locations.
 

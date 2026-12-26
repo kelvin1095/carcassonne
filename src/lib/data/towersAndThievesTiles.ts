@@ -200,7 +200,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.51484,
                     y: 0.92783,
@@ -294,6 +294,11 @@ export const towersAndThievesTiles: TileDefinition[] = [
                     x: 0.28828,
                     y: 0.35751,
                 },
+                attributes: [
+                    {
+                        type: 'coatOfArms',
+                    },
+                ],
             },
             {
                 id: 'city_2',
@@ -335,6 +340,11 @@ export const towersAndThievesTiles: TileDefinition[] = [
                     x: 0.3039,
                     y: 0.49345,
                 },
+                attributes: [
+                    {
+                        type: 'coatOfArms',
+                    },
+                ],
             },
             {
                 id: 'field_1',
@@ -379,7 +389,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.4789,
                     y: 0.14814,
@@ -388,7 +398,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49921,
                     y: 0.9247,
@@ -510,7 +520,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['north', 'centre'],
+                edges: ['north'],
                 anchor: {
                     x: 0.54453,
                     y: 0.1247,
@@ -519,7 +529,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['east', 'centre'],
+                edges: ['east'],
                 anchor: {
                     x: 0.82578,
                     y: 0.60126,
@@ -528,7 +538,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13828,
                     y: 0.51689,
@@ -790,7 +800,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.89609,
                     y: 0.48095,
@@ -841,7 +851,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.43046,
                     y: 0.70595,
@@ -902,7 +912,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49296,
                     y: 0.87314,

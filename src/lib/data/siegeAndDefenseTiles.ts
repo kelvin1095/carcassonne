@@ -72,7 +72,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_2',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
@@ -143,7 +143,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
@@ -427,7 +427,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
@@ -497,7 +497,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
@@ -820,7 +820,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
@@ -919,7 +919,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
@@ -1038,7 +1038,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,

@@ -129,22 +129,7 @@ function getFeatureComponentFromIndex(
         if (!current || visited.has(current.key)) continue;
         visited.set(current.key, current);
 
-        for (const placedFeature of index.featuresByTile.get(current.tile) ?? []) {
-            if (
-                current.feature.type !== 'road' &&
-                placedFeature.feature.id !== current.feature.id &&
-                placedFeature.feature.type === current.feature.type &&
-                current.feature.edges.includes('centre') &&
-                placedFeature.feature.edges.includes('centre') &&
-                !visited.has(placedFeature.key)
-            ) {
-                queue.push(placedFeature);
-            }
-        }
-
         for (const connection of current.feature.edges) {
-            if (connection === 'centre') continue;
-
             const neighbourOffset = getBoundaryNeighbour(connection);
             if (!neighbourOffset) continue;
 

@@ -47,7 +47,7 @@ describe('feature scoring', () => {
         const firstFeature: TileFeature = {
             id: 'city',
             type: 'city',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
             attributes: [{ type: 'coatOfArms', quantity: 2 }],
         };
@@ -55,17 +55,51 @@ describe('feature scoring', () => {
         const splitFeature: TileFeature = {
             id: 'city',
             type: 'city',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
         };
         const city = component('city', [
             { tile: firstTile, feature: firstFeature },
-            { tile: firstTile, feature: { ...firstFeature, id: 'city-second-segment' } },
+            {
+                tile: firstTile,
+                feature: { ...firstFeature, id: 'city-second-segment', attributes: undefined },
+            },
             { tile: secondTile, feature: splitFeature },
         ]);
 
-        expect(calculateCompletedFeatureScore(city)).toBe(12);
-        expect(calculateIncompleteFeatureScore([firstTile, secondTile], city)).toBe(6);
+        expect(calculateCompletedFeatureScore(city)).toBe(8);
+        expect(calculateIncompleteFeatureScore([firstTile, secondTile], city)).toBe(4);
+    });
+
+    it('counts a road tile once when two of its segments belong to the same road', () => {
+        const sharedTile = placedTile('shared', 0);
+        const otherTile = placedTile('other', 1);
+        const firstSegment: TileFeature = {
+            id: 'road_1',
+            type: 'road',
+            edges: ['east'],
+            anchor: { x: 0.25, y: 0.5 },
+        };
+        const secondSegment: TileFeature = {
+            id: 'road_2',
+            type: 'road',
+            edges: ['west'],
+            anchor: { x: 0.75, y: 0.5 },
+        };
+        const connectingSegment: TileFeature = {
+            id: 'road',
+            type: 'road',
+            edges: ['west'],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const road = component('road', [
+            { tile: sharedTile, feature: firstSegment },
+            { tile: sharedTile, feature: secondSegment },
+            { tile: otherTile, feature: connectingSegment },
+        ]);
+
+        expect(calculateCompletedFeatureScore(road)).toBe(2);
+        expect(calculateIncompleteFeatureScore([sharedTile, otherTile], road)).toBe(2);
     });
 
     it('applies cathedral and inn multipliers to completed features', () => {
@@ -76,7 +110,7 @@ describe('feature scoring', () => {
                 feature: {
                     id: 'city',
                     type: 'city',
-                    edges: ['centre'],
+                    edges: [],
                     anchor: { x: 0.5, y: 0.5 },
                     attributes: [{ type: 'cathedral' }],
                 },
@@ -88,7 +122,7 @@ describe('feature scoring', () => {
                 feature: {
                     id: 'road',
                     type: 'road',
-                    edges: ['centre'],
+                    edges: [],
                     anchor: { x: 0.5, y: 0.5 },
                     attributes: [{ type: 'inn' }],
                 },
@@ -103,7 +137,7 @@ describe('feature scoring', () => {
         const feature: TileFeature = {
             id: 'road',
             type: 'road',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
         };
         const firstTile = placedTile('first', 0, [feature]);
@@ -153,7 +187,7 @@ describe('feature scoring', () => {
         const feature: TileFeature = {
             id: 'road',
             type: 'road',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
         };
 
@@ -215,7 +249,7 @@ describe('feature scoring', () => {
         const feature: TileFeature = {
             id: 'city',
             type: 'city',
-            edges: ['centre'],
+            edges: [],
             anchor: { x: 0.5, y: 0.5 },
         };
         const tile = placedTile('mixed', 0, [feature]);
@@ -267,7 +301,7 @@ describe('feature scoring', () => {
                 feature: {
                     id: 'monastery',
                     type: 'monastery',
-                    edges: ['centre'],
+                    edges: [],
                     anchor: { x: 0.5, y: 0.5 },
                 },
             },

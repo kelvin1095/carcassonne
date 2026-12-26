@@ -75,7 +75,6 @@
         { value: 'west-south', label: 'W-S', description: 'West edge, south half', position: 'ws' },
         { value: 'west', label: 'W', description: 'West edge', position: 'w' },
         { value: 'west-north', label: 'W-N', description: 'West edge, north half', position: 'wn' },
-        { value: 'centre', label: 'C', description: 'Centre', position: 'c' },
     ];
 
     /** Checks whether a template uses a multi-cell composite definition. */

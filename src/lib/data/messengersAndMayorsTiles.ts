@@ -64,7 +64,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.53984,
                     y: 0.19501,
@@ -73,7 +73,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.83359,
                     y: 0.47158,
@@ -82,7 +82,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['south', 'centre'],
+                edges: ['south'],
                 anchor: {
                     x: 0.52734,
                     y: 0.89345,
@@ -91,7 +91,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_4',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.14609,
                     y: 0.51689,
@@ -127,6 +127,11 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
                     x: 0.1289,
                     y: 0.47783,
                 },
+                attributes: [
+                    {
+                        type: 'coatOfArms',
+                    },
+                ],
             },
             {
                 id: 'field_1',
@@ -178,6 +183,12 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
                     x: 0.36015,
                     y: 0.47626,
                 },
+                attributes: [
+                    {
+                        type: 'coatOfArms',
+                        quantity: 2,
+                    },
+                ],
             },
         ],
     },
@@ -209,6 +220,11 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
                     x: 0.80546,
                     y: 0.49814,
                 },
+                attributes: [
+                    {
+                        type: 'coatOfArms',
+                    },
+                ],
             },
             {
                 id: 'field_1',
@@ -243,7 +259,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.48984,
                     y: 0.81064,
@@ -294,7 +310,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.69921,
                     y: 0.55439,
@@ -364,7 +380,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49921,
                     y: 0.8997,
@@ -373,7 +389,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13359,
                     y: 0.4872,
@@ -433,7 +449,7 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49453,
                     y: 0.86845,
@@ -461,6 +477,11 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
                     x: 0.44453,
                     y: 0.34814,
                 },
+                attributes: [
+                    {
+                        type: 'coatOfArms',
+                    },
+                ],
             },
             {
                 id: 'field_1',

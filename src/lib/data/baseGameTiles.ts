@@ -1101,7 +1101,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.86484,
                     y: 0.5122,
@@ -1110,7 +1110,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.52578,
                     y: 0.87001,
@@ -1119,7 +1119,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.18515,
                     y: 0.54501,
@@ -1180,7 +1180,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.8789,
                     y: 0.50751,
@@ -1189,7 +1189,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.52578,
                     y: 0.87314,
@@ -1198,7 +1198,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.18515,
                     y: 0.53251,
@@ -1259,7 +1259,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.88515,
                     y: 0.52158,
@@ -1268,7 +1268,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.53046,
                     y: 0.87939,
@@ -1277,7 +1277,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.12734,
                     y: 0.53095,
@@ -1936,7 +1936,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49296,
                     y: 0.8122,
@@ -1999,7 +1999,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.5039,
                     y: 0.87158,
@@ -2057,7 +2057,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.50859,
                     y: 0.85126,
@@ -2886,7 +2886,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13984,
                     y: 0.47314,
@@ -2895,7 +2895,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.83359,
                     y: 0.51845,
@@ -2904,7 +2904,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.41015,
                     y: 0.81533,
@@ -2956,7 +2956,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.1289,
                     y: 0.47939,
@@ -2965,7 +2965,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.83671,
                     y: 0.51689,
@@ -2974,7 +2974,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.38984,
                     y: 0.80126,
@@ -3026,7 +3026,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13984,
                     y: 0.47001,
@@ -3035,7 +3035,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.83828,
                     y: 0.51533,
@@ -3044,7 +3044,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.39921,
                     y: 0.79345,
@@ -3096,7 +3096,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13984,
                     y: 0.4622,
@@ -3105,7 +3105,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.84921,
                     y: 0.52001,
@@ -3114,7 +3114,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.40546,
                     y: 0.81376,
@@ -3176,7 +3176,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.55078,
                     y: 0.22314,
@@ -3185,7 +3185,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.85546,
                     y: 0.47783,
@@ -3194,7 +3194,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.45859,
                     y: 0.8247,
@@ -3203,7 +3203,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_4',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.13515,
                     y: 0.51845,
@@ -3253,7 +3253,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.63515,
                     y: 0.86533,
@@ -3303,7 +3303,7 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.66328,
                     y: 0.85283,

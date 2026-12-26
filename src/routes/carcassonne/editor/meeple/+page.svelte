@@ -317,7 +317,6 @@
 
     // // Order features code
     // const edgeOrder = [
-    //     'centre',
     //     'north-west',
     //     'north',
     //     'north-east',

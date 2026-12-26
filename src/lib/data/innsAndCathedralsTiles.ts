@@ -146,7 +146,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 attributes: [
                     {
                         type: 'inn',
@@ -160,7 +160,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.50546,
                     y: 0.8372,
@@ -169,7 +169,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 attributes: [
                     {
                         type: 'inn',
@@ -225,7 +225,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.85703,
                     y: 0.51533,
@@ -234,7 +234,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.1664,
                     y: 0.62626,
@@ -346,7 +346,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.68203,
                     y: 0.60908,
@@ -527,7 +527,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.8664,
                     y: 0.48251,
@@ -536,7 +536,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'centre'],
+                edges: [],
                 anchor: {
                     x: 0.47734,
                     y: 0.32314,
@@ -545,7 +545,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.16328,
                     y: 0.5247,
@@ -554,7 +554,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_4',
                 type: 'road',
-                edges: ['centre', 'centre'],
+                edges: [],
                 anchor: {
                     x: 0.53359,
                     y: 0.69658,
@@ -605,7 +605,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49453,
                     y: 0.53251,
@@ -845,7 +845,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 attributes: [
                     {
                         type: 'inn',
@@ -1022,7 +1022,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.46953,
                     y: 0.17783,
@@ -1031,7 +1031,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.49921,
                     y: 0.92626,
@@ -1091,7 +1091,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.38046,
                     y: 0.66533,
@@ -1151,7 +1151,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.58984,
                     y: 0.70283,
@@ -1297,7 +1297,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.72109,
                     y: 0.48408,
@@ -1306,7 +1306,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.28984,
                     y: 0.54345,
@@ -1377,7 +1377,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.84296,
                     y: 0.45908,
@@ -1386,7 +1386,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.4414,
                     y: 0.73251,
@@ -1395,7 +1395,7 @@ export const innsAndCathedralsTiles: TileDefinition[] = [
             {
                 id: 'road_3',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.12578,
                     y: 0.49658,

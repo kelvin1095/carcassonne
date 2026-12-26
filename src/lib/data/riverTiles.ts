@@ -46,7 +46,7 @@ export const riverTiles: TileDefinition[] = [
             {
                 id: 'river_1',
                 type: 'river',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.50078,
                     y: 0.80908,
@@ -135,7 +135,7 @@ export const riverTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.38984,
                     y: 0.61376,
@@ -449,7 +449,7 @@ export const riverTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.39609,
                     y: 0.80126,
@@ -681,7 +681,7 @@ export const riverTiles: TileDefinition[] = [
             {
                 id: 'river_1',
                 type: 'river',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.41328,
                     y: 0.37158,

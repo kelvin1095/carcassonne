@@ -64,7 +64,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.9526,
                     y: 0.48772,
@@ -73,7 +73,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.48385,
                     y: 0.8846,
@@ -124,7 +124,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.80104,
                     y: 0.50022,
@@ -175,7 +175,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.24479,
                     y: 0.49241,
@@ -236,7 +236,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.73385,
                     y: 0.48929,
@@ -306,7 +306,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'west'],
+                edges: ['west'],
                 anchor: {
                     x: 0.2651,
                     y: 0.51272,
@@ -424,7 +424,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.79791,
                     y: 0.4971,
@@ -433,7 +433,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.52447,
                     y: 0.85022,
@@ -555,7 +555,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'east'],
+                edges: ['east'],
                 anchor: {
                     x: 0.8026,
                     y: 0.49866,
@@ -721,7 +721,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.53385,
                     y: 0.78772,
@@ -830,7 +830,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.5151,
                     y: 0.86272,
@@ -891,7 +891,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.50104,
                     y: 0.85335,
@@ -952,7 +952,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.48697,
                     y: 0.87522,
@@ -1135,7 +1135,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_1',
                 type: 'road',
-                edges: ['centre', 'north'],
+                edges: ['north'],
                 anchor: {
                     x: 0.48229,
                     y: 0.06793,
@@ -1144,7 +1144,7 @@ export const joustsAndCrestsTiles: TileDefinition[] = [
             {
                 id: 'road_2',
                 type: 'road',
-                edges: ['centre', 'south'],
+                edges: ['south'],
                 anchor: {
                     x: 0.3151,
                     y: 0.78356,
