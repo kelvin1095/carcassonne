@@ -14,6 +14,7 @@
     let {
         placedTiles,
         players,
+        scoringMeepleIds = new Set(),
         meeplePlacementTile = null,
         meeplePlacementTargets = [],
         selectedMeepleTargetKey = null,
@@ -27,6 +28,7 @@
     }: {
         placedTiles: PlacedTile[];
         players: Player[];
+        scoringMeepleIds?: Set<string>;
         meeplePlacementTile?: PlacedTile | null;
         meeplePlacementTargets?: MeeplePlacementTarget[];
         selectedMeepleTargetKey?: string | null;
@@ -302,6 +304,7 @@
                         {placedTile}
                         {bounds}
                         {players}
+                        {scoringMeepleIds}
                         placementActive={Boolean(meeplePlacementTile && tileTargets.length > 0)}
                         placementTargets={tileTargets}
                         selectedTargetKey={selectedMeepleTargetKey}

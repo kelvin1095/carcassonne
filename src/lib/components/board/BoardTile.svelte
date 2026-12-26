@@ -21,6 +21,7 @@
         placedTile,
         bounds,
         players,
+        scoringMeepleIds = new Set(),
         placementActive = false,
         placementTargets = [],
         selectedTargetKey = null,
@@ -31,6 +32,7 @@
         placedTile: PlacedTile;
         bounds: BoardBounds;
         players: Player[];
+        scoringMeepleIds?: Set<string>;
         placementActive?: boolean;
         placementTargets?: MeeplePlacementTarget[];
         selectedTargetKey?: string | null;
@@ -143,6 +145,7 @@
             <span
                 class="meeple-marker"
                 class:meeple-big={display.type === 'big'}
+                class:scoring-highlight={scoringMeepleIds.has(placement.meepleId)}
                 aria-hidden="true"
                 style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'builder' || display.type === 'pig' ? display.type : 'meeple'}.svg');`}
             ></span>
@@ -200,6 +203,11 @@
     .meeple-marker.meeple-big {
         width: 88px;
         height: 88px;
+    }
+    .meeple-marker.scoring-highlight {
+        animation: scoring-meeple-fade 3s ease-in-out infinite;
+        filter: drop-shadow(0 0 3px rgb(255 255 255 / 100%))
+            drop-shadow(0 0 9px rgb(227 189 112 / 95%));
     }
     .fairy-marker {
         position: absolute;
@@ -293,8 +301,20 @@
                 0 0 16px 7px rgb(255 255 255 / 65%);
         }
     }
+    @keyframes scoring-meeple-fade {
+        0%,
+        100% {
+            opacity: 0.75;
+        }
+        50% {
+            opacity: 1;
+        }
+    }
     @media (prefers-reduced-motion: reduce) {
         .meeple-placement-point::before {
+            animation: none;
+        }
+        .meeple-marker.scoring-highlight {
             animation: none;
         }
     }

@@ -526,7 +526,7 @@ describe('game turns', () => {
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'west' });
     });
 
-    it('waits for acknowledgement before sweeping on a dragon-symbol draw', () => {
+    it('waits for confirmation before sweeping on a dragon-symbol draw', () => {
         const startingTile = roadTile('dragon-start', ['east']);
         const symbolTile: SingleTileDefinition = {
             ...roadTile('dragon-symbol', ['west']),
@@ -546,10 +546,10 @@ describe('game turns', () => {
 
         game.completeTurn();
 
-        expect(game.turnPhase).toBe('dragon-symbol-ack');
+        expect(game.turnPhase).toBe('dragon-symbol-confirm');
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'east' });
         expect(game.placeNextTile(2, 0).placed).toBe(false);
-        expect(game.acknowledgeDragonSymbol()).toBe(true);
+        expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.turnPhase).toBe('orienting-dragon-after-first-sweep');
         expect(game.dragon).toEqual({ cellX: 1, cellY: 0, direction: 'east' });
     });
@@ -660,12 +660,46 @@ describe('game turns', () => {
         expect(game.turnPhase).toBe('resolving-scores');
         expect(game.scoreEvents).toHaveLength(1);
         expect(game.scoreEvents[0]?.points).toEqual([{ playerId: 'player_1', points: 2 }]);
+        expect(game.scoreEvents[0]?.returnedMeeplePlacements).toEqual([
+            {
+                tileX: 0,
+                tileY: 0,
+                placement: {
+                    meepleId: follower.id,
+                    featureId: 'road',
+                    cellX: 0,
+                    cellY: 0,
+                },
+            },
+        ]);
         expect(game.players[0]?.score).toBe(2);
         expect(game.currentPlayerIndex).toBe(0);
+        expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([]);
+        expect(
+            game.getDisplayPlacedTiles().flatMap(({ meeplePlacements }) => meeplePlacements),
+        ).toEqual([
+            {
+                meepleId: follower.id,
+                featureId: 'road',
+                cellX: 0,
+                cellY: 0,
+            },
+        ]);
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'normal',
+            count: 6,
+        });
 
         expect(game.continueScoring()).toBe(true);
         expect(game.turnPhase).toBe('placing-tile');
         expect(game.currentPlayerIndex).toBe(1);
+        expect(
+            game.getDisplayPlacedTiles().flatMap(({ meeplePlacements }) => meeplePlacements),
+        ).toEqual([]);
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'normal',
+            count: 7,
+        });
         expect(game.continueScoring()).toBe(false);
         expect(game.players[0]?.score).toBe(2);
     });
@@ -709,7 +743,7 @@ describe('game turns', () => {
         game.skipMeeple();
 
         expect(game.currentPlayerIndex).toBe(0);
-        expect(game.turnPhase).toBe('builder-double-turn-ack');
+        expect(game.turnPhase).toBe('builder-double-turn-confirm');
         expect(game.pendingBuilderDoubleTurn).not.toBeNull();
         expect(game.builderDoubleTurnActive).toBe(false);
         expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
@@ -717,7 +751,7 @@ describe('game turns', () => {
             count: 0,
         });
 
-        expect(game.startBuilderDoubleTurn()).toBe(true);
+        expect(game.confirmBuilderDoubleTurn()).toBe(true);
         expect(game.turnPhase).toBe('placing-tile');
         expect(game.pendingBuilderDoubleTurn).toBeNull();
         expect(game.builderDoubleTurnActive).toBe(true);
@@ -745,11 +779,19 @@ describe('game turns', () => {
         expect(game.players[0]?.score).toBe(2);
         expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([]);
         expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'normal',
+            count: 6,
+        });
         expect(game.finishScoring()).toBe(true);
-        expect(game.turnPhase).toBe('builder-double-turn-ack');
+        expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({
+            type: 'normal',
+            count: 7,
+        });
+        expect(game.turnPhase).toBe('builder-double-turn-confirm');
         expect(game.builderDoubleTurnActive).toBe(false);
 
-        expect(game.startBuilderDoubleTurn()).toBe(true);
+        expect(game.confirmBuilderDoubleTurn()).toBe(true);
         expect(game.builderDoubleTurnActive).toBe(true);
     });
 
@@ -757,7 +799,7 @@ describe('game turns', () => {
         const game = new GameState([], baseGameTiles[0]!);
         game.initializePlayers(1);
 
-        expect(game.startBuilderDoubleTurn()).toBe(false);
+        expect(game.confirmBuilderDoubleTurn()).toBe(false);
         expect(game.turnPhase).toBe('placing-tile');
         expect(game.builderDoubleTurnActive).toBe(false);
     });

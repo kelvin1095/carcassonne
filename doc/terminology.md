@@ -97,8 +97,12 @@ Use these action terms with their specific meanings:
 | `calculate`        | Derive a count, score, or coordinate.        |
 | `resolve`          | Apply pending rules and state changes.       |
 | `continue`         | Advance through a workflow or turn sequence. |
+| `confirm`          | Accept or confirm a pending player choice.   |
 | `complete`         | Finish an entire operation or turn.          |
 | `skip`             | Intentionally omit an optional action.       |
+
+Use `confirm` for code APIs that accept a pending player choice. User-facing buttons may say
+`Continue` when that wording better describes the game's workflow.
 
 Prefix values awaiting a player action with `pending`, for example:
 

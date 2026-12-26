@@ -79,9 +79,9 @@ describe('scoring lab state', () => {
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
         expect(game.selectNextTile(symbolTile)).toBe(true);
-        expect(game.turnPhase).toBe('dragon-symbol-ack');
+        expect(game.turnPhase).toBe('dragon-symbol-confirm');
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'east' });
-        expect(game.acknowledgeDragonSymbol()).toBe(true);
+        expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.turnPhase).toBe('orienting-dragon-after-first-sweep');
         expect(game.dragon).toEqual({ cellX: 2, cellY: 0, direction: 'east' });
         expect(game.tileDeck).toEqual([symbolTile]);

@@ -35,7 +35,7 @@
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
-    const controlPlayer = $derived(
+    const activeControlPlayer = $derived(
         game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
     );
 
@@ -94,8 +94,9 @@
     <div class="game-layout">
         <section class="board-section">
             <GameBoard
-                placedTiles={game.placedTiles}
+                placedTiles={game.getDisplayPlacedTiles()}
                 players={game.players}
+                scoringMeepleIds={new Set(game.activeScoreEvent?.returnedMeepleIds ?? [])}
                 meeplePlacementTile={game.turnPhase === 'placing-meeple'
                     ? game.pendingMeepleTile
                     : null}
@@ -117,7 +118,7 @@
                 {selectedMeepleTargetKey}
                 {dragPosition}
                 {meeplePlacementError}
-                bind:showControls={showControlPanel}
+                bind:showControlPanel
                 onStartDragging={startDragging}
                 onPlaceMeeple={placeMeeple}
                 onSkipMeeple={skipMeeple}
@@ -142,8 +143,8 @@
                     {#each game.players as player, index}
                         <PlayerCard
                             {player}
-                            active={controlPlayer?.id === player.id ||
-                                (!controlPlayer && index === game.currentPlayerIndex)}
+                            active={activeControlPlayer?.id === player.id ||
+                                (!activeControlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
                             showGoods={game.selectedExpansionIds.includes('traders-and-builders')}
                             holdsDragon={game.dragonPlayerId === player.id}

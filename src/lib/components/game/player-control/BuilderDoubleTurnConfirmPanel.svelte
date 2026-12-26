@@ -1,18 +1,11 @@
 <script lang="ts">
-    import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
-    import type { TileDefinition } from '#lib/types/tiles.ts';
-
     let {
         playerName,
-        tile,
-        rotation,
-        onAcknowledge,
+        onConfirm,
         onHide,
     }: {
         playerName: string;
-        tile: TileDefinition | null;
-        rotation: number;
-        onAcknowledge: () => void;
+        onConfirm: () => void;
         onHide: () => void;
     } = $props();
 </script>
@@ -22,7 +15,7 @@
         <span class="player-indicator" aria-hidden="true"></span>
         <span>
             <strong class="active-player">{playerName}</strong>
-            <span class="interrupt-title">Dragon symbol drawn</span>
+            <span class="interrupt-title">Builder double turn</span>
         </span>
     </div>
     <button type="button" class="control-toggle" aria-expanded="true" onclick={onHide}>
@@ -31,24 +24,19 @@
 </header>
 
 <div class="control-body" id="player-control-content">
-    <div class="acknowledgment" role="status">
-        {#if tile}
-            <div class="drawn-tile">
-                <TileDisplay {tile} {rotation} />
-            </div>
-        {/if}
+    <div class="confirmation" role="status">
+        <span class="builder-icon" aria-hidden="true"></span>
         <div>
-            <p class="body-title">The dragon is about to move</p>
+            <p class="body-title">Your builder grants a double turn</p>
             <p class="body-muted">
-                {playerName} drew a tile with a dragon symbol. Acknowledge the draw before the dragon's
-                first sweep begins.
+                {playerName} may place and score the second tile of this turn by continuing.
             </p>
         </div>
     </div>
 </div>
 
 <footer class="control-footer">
-    <button type="button" class="primary-action" onclick={onAcknowledge}>Acknowledge</button>
+    <button type="button" class="primary-action" onclick={onConfirm}> Continue </button>
 </footer>
 
 <style>
@@ -109,17 +97,20 @@
         overflow: auto;
         padding: 18px;
     }
-    .acknowledgment {
+    .confirmation {
         display: flex;
         height: 100%;
         align-items: center;
         justify-content: center;
         gap: 18px;
     }
-    .drawn-tile {
-        width: 160px;
-        height: 160px;
+    .builder-icon {
+        width: 52px;
+        height: 64px;
         flex: 0 0 auto;
+        background: var(--player-color);
+        mask: url('/meeple/builder.svg') center / contain no-repeat;
+        -webkit-mask: url('/meeple/builder.svg') center / contain no-repeat;
     }
     .body-title {
         margin: 0;
@@ -144,7 +135,7 @@
         padding: 10px 16px;
     }
     .primary-action {
-        min-width: 150px;
+        min-width: 190px;
         min-height: 38px;
         border: 1px solid #d6c179;
         border-radius: 7px;
@@ -157,10 +148,6 @@
         font-weight: 700;
     }
     @media (max-width: 520px) {
-        .drawn-tile {
-            width: 100px;
-            height: 100px;
-        }
         .primary-action {
             width: 100%;
         }

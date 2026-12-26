@@ -2,7 +2,7 @@
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type { Snippet } from 'svelte';
-    import ControlBoxHeader from './ControlBoxHeader.svelte';
+    import ControlPanelHeader from './ControlPanelHeader.svelte';
 
     let {
         game,
@@ -21,7 +21,7 @@
     } = $props();
 </script>
 
-<ControlBoxHeader {playerName} phase="place_tile" {onHide} />
+<ControlPanelHeader {playerName} turnPhase="placing-tile" {onHide} />
 
 <div class="control-body" id="player-control-content">
     {#if game.nextTileChoice}

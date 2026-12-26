@@ -1,4 +1,4 @@
-import type { Direction, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
+import type { Direction, MeeplePlacement, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 import type { MeepleType } from '#lib/types/meeple.ts';
 
 export type ExpansionId =
@@ -44,6 +44,11 @@ export interface ScoreEvent {
     label: string;
     points: { playerId: string; points: number }[];
     returnedMeepleIds: string[];
+    returnedMeeplePlacements: {
+        tileX: number;
+        tileY: number;
+        placement: MeeplePlacement;
+    }[];
     cells: { x: number; y: number }[];
 }
 
@@ -59,7 +64,7 @@ export interface FairyPlacementTarget {
 
 export type TurnPhase =
     | 'placing-tile'
-    | 'dragon-symbol-ack'
+    | 'dragon-symbol-confirm'
     | 'placing-held-dragon'
     | 'placing-dragon'
     | 'orienting-dragon-after-first-sweep'
@@ -68,5 +73,5 @@ export type TurnPhase =
     | 'resolving-scores'
     | 'placing-fairy'
     | 'resolving-pigs'
-    | 'builder-double-turn-ack'
+    | 'builder-double-turn-confirm'
     | 'game-over';

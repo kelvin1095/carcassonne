@@ -7,7 +7,7 @@
         MeepleType,
     } from '#lib/types/meeple.ts';
     import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
-    import ControlBoxHeader from './ControlBoxHeader.svelte';
+    import ControlPanelHeader from './ControlPanelHeader.svelte';
 
     let {
         game,
@@ -167,7 +167,7 @@
     </button>
 {/snippet}
 
-<ControlBoxHeader {playerName} phase="place_meeple" {onHide} />
+<ControlPanelHeader {playerName} turnPhase="placing-meeple" {onHide} />
 
 <div class="control-body" id="player-control-content">
     <div class="meeple-choice-area">

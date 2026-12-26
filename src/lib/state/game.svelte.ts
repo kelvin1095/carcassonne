@@ -326,11 +326,11 @@ export class GameState {
         return true;
     }
 
-    /** Acknowledges a dragon-symbol draw and starts its first sweep. */
-    acknowledgeDragonSymbol(): boolean {
+    /** Confirms a dragon-symbol draw and starts its first sweep. */
+    confirmDragonSymbol(): boolean {
         if (
             this.gameOver ||
-            this.turnPhase !== 'dragon-symbol-ack' ||
+            this.turnPhase !== 'dragon-symbol-confirm' ||
             this.nextTile?.effect !== 'dragon' ||
             !this.dragon
         ) {
@@ -376,7 +376,7 @@ export class GameState {
         }
 
         if (this.pendingBuilderDoubleTurn?.playerId === this.currentPlayer?.id) {
-            this.turnPhase = 'builder-double-turn-ack';
+            this.turnPhase = 'builder-double-turn-confirm';
             return;
         }
 
@@ -385,11 +385,11 @@ export class GameState {
         this.beginCurrentPlayerTurn();
     }
 
-    /** Starts the second tile placement of a builder double turn after acknowledgment. */
-    startBuilderDoubleTurn(): boolean {
+    /** Confirms the builder double turn and starts its second tile placement. */
+    confirmBuilderDoubleTurn(): boolean {
         if (
             this.gameOver ||
-            this.turnPhase !== 'builder-double-turn-ack' ||
+            this.turnPhase !== 'builder-double-turn-confirm' ||
             this.pendingBuilderDoubleTurn?.playerId !== this.currentPlayer?.id
         ) {
             return false;
@@ -607,7 +607,7 @@ export class GameState {
 
     /** Counts available meeples by type for the supplied player. */
     getAvailableMeepleCounts(player: Player): { type: MeepleType; count: number }[] {
-        const counts = getAvailableMeepleCounts(player, this.placedTiles);
+        const counts = getAvailableMeepleCounts(player, this.getDisplayPlacedTiles());
         const reservedMeepleIds = new Set(this.pendingBuilderDoubleTurn?.meepleIds ?? []);
         const reservedBuilders = player.meeples.filter(
             ({ id, type }) => type === 'builder' && reservedMeepleIds.has(id),
@@ -702,7 +702,7 @@ export class GameState {
             return;
         }
 
-        this.turnPhase = 'dragon-symbol-ack';
+        this.turnPhase = 'dragon-symbol-confirm';
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
@@ -725,6 +725,7 @@ export class GameState {
                         meeplePlacements.map(({ meepleId }) => meepleId),
                     ),
                 );
+                const beforeMeeplePlacements = this.getMeeplePlacementSnapshots();
                 const scoringPlayerIds = getFeatureScoringPlayerIds(this.players, component);
                 if (
                     this.currentPlayer &&
@@ -753,6 +754,7 @@ export class GameState {
                     componentCells: component.features.map(({ x, y }) => ({ x, y })),
                     beforeScores,
                     beforeMeepleIds,
+                    beforeMeeplePlacements,
                 });
             }
 
@@ -783,6 +785,7 @@ export class GameState {
         const beforePigScores = new Map(
             this.players.map(({ id, score: playerScore }) => [id, playerScore]),
         );
+        const beforePigMeeplePlacements = this.getMeeplePlacementSnapshots();
         const result = scoreTriggeredPigs(this.players, this.placedTiles);
         this.players = result.players;
         this.placedTiles = result.placedTiles;
@@ -801,6 +804,9 @@ export class GameState {
                     label: 'Pig scoring',
                     points: [{ playerId: decision.playerId, points: decision.points }],
                     returnedMeepleIds: [decision.pigMeepleId],
+                    returnedMeeplePlacements: beforePigMeeplePlacements.filter(
+                        ({ placement }) => placement.meepleId === decision.pigMeepleId,
+                    ),
                     cells: [],
                 },
             ];
@@ -858,6 +864,7 @@ export class GameState {
                 meeplePlacements.map(({ meepleId }) => meepleId),
             ),
         );
+        const beforeMeeplePlacements = this.getMeeplePlacementSnapshots();
         const result = scoreEndGame(
             this.players,
             this.placedTiles,
@@ -879,6 +886,7 @@ export class GameState {
             componentCells: [],
             beforeScores,
             beforeMeepleIds,
+            beforeMeeplePlacements,
         });
         this.advanceTurn();
     }
@@ -923,12 +931,14 @@ export class GameState {
         componentCells,
         beforeScores,
         beforeMeepleIds,
+        beforeMeeplePlacements,
     }: {
         kind: ScoreEvent['kind'];
         label: string;
         componentCells: { x: number; y: number }[];
         beforeScores: Map<string, number>;
         beforeMeepleIds: Set<string>;
+        beforeMeeplePlacements: ScoreEvent['returnedMeeplePlacements'];
     }): void {
         const remainingMeepleIds = new Set(
             this.placedTiles.flatMap(({ meeplePlacements }) =>
@@ -947,6 +957,9 @@ export class GameState {
                 label,
                 points,
                 returnedMeepleIds,
+                returnedMeeplePlacements: beforeMeeplePlacements.filter(({ placement }) =>
+                    returnedMeepleIds.includes(placement.meepleId),
+                ),
                 cells: [
                     ...new Map(
                         componentCells.map((cell) => [`${cell.x},${cell.y}`, cell]),
@@ -954,6 +967,39 @@ export class GameState {
                 ],
             },
         ];
+    }
+
+    /** Shows score-event meeples until their removal is confirmed by the player. */
+    getDisplayPlacedTiles(): PlacedTile[] {
+        if (this.scoreEvents.length === 0) return this.placedTiles;
+
+        const pendingPlacementsByTile = new Map<string, PlacedTile['meeplePlacements']>();
+        for (const event of this.scoreEvents) {
+            for (const { tileX, tileY, placement } of event.returnedMeeplePlacements) {
+                const key = `${tileX},${tileY}`;
+                pendingPlacementsByTile.set(key, [
+                    ...(pendingPlacementsByTile.get(key) ?? []),
+                    placement,
+                ]);
+            }
+        }
+
+        return this.placedTiles.map((tile) => {
+            const pending = pendingPlacementsByTile.get(`${tile.x},${tile.y}`);
+            return pending
+                ? { ...tile, meeplePlacements: [...tile.meeplePlacements, ...pending] }
+                : tile;
+        });
+    }
+
+    private getMeeplePlacementSnapshots(): ScoreEvent['returnedMeeplePlacements'] {
+        return this.placedTiles.flatMap((tile) =>
+            tile.meeplePlacements.map((placement) => ({
+                tileX: tile.x,
+                tileY: tile.y,
+                placement: { ...placement },
+            })),
+        );
     }
 
     private getScoreDeltas(beforeScores: Map<string, number>) {

@@ -1,26 +1,26 @@
 <script lang="ts">
-    import BuilderDoubleTurnAckPanel from './BuilderDoubleTurnAckPanel.svelte';
-    import ControlBoxHeader from './ControlBoxHeader.svelte';
-    import DragonSymbolAckPanel from './DragonSymbolAckPanel.svelte';
+    import BuilderDoubleTurnConfirmPanel from './BuilderDoubleTurnConfirmPanel.svelte';
+    import ControlPanelHeader from './ControlPanelHeader.svelte';
+    import DragonSymbolConfirmPanel from './DragonSymbolConfirmPanel.svelte';
     import DragonPlacementPanel from './DragonPlacementPanel.svelte';
     import FairyPlacementPanel from './FairyPlacementPanel.svelte';
     import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
-    import PigOptionPanel from './PigOptionPanel.svelte';
+    import PigDecisionPanel from './PigDecisionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type { Snippet } from 'svelte';
     import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
     import type { MeeplePlacementTarget } from '#lib/types/tiles.ts';
 
-    type ControlMode =
-        | 'dragon_symbol_ack'
+    type ControlPanelMode =
+        | 'dragon-symbol-confirm'
         | 'dragon'
         | 'fairy'
-        | 'builder_double_turn_ack'
-        | 'pig_option'
-        | 'place_tile'
-        | 'place_meeple'
-        | 'score'
+        | 'builder-double-turn-confirm'
+        | 'pig-decision'
+        | 'placing-tile'
+        | 'placing-meeple'
+        | 'resolving-scores'
         | 'waiting';
 
     let {
@@ -31,7 +31,7 @@
         selectedMeepleTargetKey,
         dragPosition,
         meeplePlacementError,
-        showControls = $bindable(true),
+        showControlPanel = $bindable(true),
         onStartDragging,
         onPlaceMeeple,
         onSkipMeeple,
@@ -43,7 +43,7 @@
         selectedMeepleTargetKey: string | null;
         dragPosition: { x: number; y: number } | null;
         meeplePlacementError: string;
-        showControls?: boolean;
+        showControlPanel?: boolean;
         onStartDragging: (event: PointerEvent) => void;
         onPlaceMeeple: (target: MeeplePlacementTarget, meepleTypes: MeepleType[]) => boolean;
         onSkipMeeple: () => void;
@@ -55,7 +55,7 @@
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
-    const controlPlayer = $derived(
+    const activeControlPlayer = $derived(
         game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
@@ -68,16 +68,16 @@
                 ? 'first-sweep'
                 : 'second-sweep',
     );
-    const activeMode = $derived(resolveActiveMode());
+    const activeControlPanelMode = $derived(resolveActiveControlPanelMode());
 
-    function resolveActiveMode(): ControlMode {
+    function resolveActiveControlPanelMode(): ControlPanelMode {
         if (game.gameOver) return 'waiting';
-        if (game.turnPhase === 'dragon-symbol-ack') return 'dragon_symbol_ack';
-        if (game.turnPhase === 'resolving-scores') return 'score';
+        if (game.turnPhase === 'dragon-symbol-confirm') return 'dragon-symbol-confirm';
+        if (game.turnPhase === 'resolving-scores') return 'resolving-scores';
         if (game.turnPhase === 'placing-fairy') return 'fairy';
-        if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
-        if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
-        if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'place_meeple';
+        if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig-decision';
+        if (game.turnPhase === 'builder-double-turn-confirm') return 'builder-double-turn-confirm';
+        if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'placing-meeple';
         if (
             game.turnPhase === 'placing-held-dragon' ||
             (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) ||
@@ -87,7 +87,7 @@
             return 'dragon';
         }
         if (game.turnPhase === 'placing-tile' && (game.nextTile || game.nextTileChoice)) {
-            return 'place_tile';
+            return 'placing-tile';
         }
         return 'waiting';
     }
@@ -95,23 +95,23 @@
     const phaseTitle = $derived(
         game.gameOver
             ? 'Game over'
-            : activeMode === 'dragon_symbol_ack'
+            : activeControlPanelMode === 'dragon-symbol-confirm'
               ? 'Dragon symbol drawn'
-              : activeMode === 'dragon'
+              : activeControlPanelMode === 'dragon'
                 ? 'Dragon placement'
-                : activeMode === 'fairy'
+                : activeControlPanelMode === 'fairy'
                   ? 'Fairy placement'
-                  : activeMode === 'pig_option'
+                  : activeControlPanelMode === 'pig-decision'
                     ? 'Pig scoring'
-                    : activeMode === 'builder_double_turn_ack'
+                    : activeControlPanelMode === 'builder-double-turn-confirm'
                       ? 'Builder double turn'
-                      : activeMode === 'place_meeple'
+                      : activeControlPanelMode === 'placing-meeple'
                         ? 'Meeple placement'
-                        : activeMode === 'score'
+                        : activeControlPanelMode === 'resolving-scores'
                           ? 'Scoring'
                           : game.nextTileChoice
                             ? 'Choose river end'
-                            : activeMode === 'waiting'
+                            : activeControlPanelMode === 'waiting'
                               ? 'Waiting'
                               : 'Tile placement',
     );
@@ -143,81 +143,83 @@
 
 <svelte:window onkeydown={handleRotationShortcut} />
 
-{#if showControls}
+{#if showControlPanel}
     <section
         class="player-control-panel"
         aria-label="Game controls"
-        style:--player-color={controlPlayer?.color ?? '#e3bd70'}
+        style:--player-color={activeControlPlayer?.color ?? '#e3bd70'}
     >
-        {#if activeMode === 'dragon_symbol_ack'}
-            <DragonSymbolAckPanel
-                playerName={controlPlayer?.name ?? 'Player'}
+        {#if activeControlPanelMode === 'dragon-symbol-confirm'}
+            <DragonSymbolConfirmPanel
+                playerName={activeControlPlayer?.name ?? 'Player'}
                 tile={game.nextTile}
                 rotation={game.rotation}
-                onAcknowledge={() => game.acknowledgeDragonSymbol()}
-                onHide={() => (showControls = false)}
+                onConfirm={() => game.confirmDragonSymbol()}
+                onHide={() => (showControlPanel = false)}
             />
-        {:else if activeMode === 'dragon'}
+        {:else if activeControlPanelMode === 'dragon'}
             <DragonPlacementPanel
-                playerName={controlPlayer?.name ?? 'Player'}
+                playerName={activeControlPlayer?.name ?? 'Player'}
                 options={dragonDirectionOptions}
                 step={dragonPlacementStep}
                 hoards={game.getHeldDragonHoardChoices()}
                 selectedHoard={game.pendingHeldDragonHoard}
                 onChooseHoard={(x, y) => game.chooseHeldDragonHoard(x, y)}
                 onPlace={(direction) => game.placeDragon(direction)}
-                onHide={() => (showControls = false)}
+                onHide={() => (showControlPanel = false)}
             />
-        {:else if activeMode === 'fairy'}
+        {:else if activeControlPanelMode === 'fairy'}
             <FairyPlacementPanel
-                playerName={controlPlayer?.name ?? 'Player'}
+                playerName={activeControlPlayer?.name ?? 'Player'}
                 targets={game.getFairyPlacementTargets()}
                 onPlace={(meepleId) => game.placeFairy(meepleId)}
                 onSkip={() => game.skipFairy()}
-                onHide={() => (showControls = false)}
+                onHide={() => (showControlPanel = false)}
             />
-        {:else if activeMode === 'pig_option' && pendingPigDecision}
-            <PigOptionPanel
+        {:else if activeControlPanelMode === 'pig-decision' && pendingPigDecision}
+            <PigDecisionPanel
                 playerName={pendingPigPlayer?.name ?? 'Player'}
                 decision={pendingPigDecision}
                 onResolve={(returnFarmer) => game.resolvePigDecision(returnFarmer)}
-                onHide={() => (showControls = false)}
+                onHide={() => (showControlPanel = false)}
             />
-        {:else if activeMode === 'builder_double_turn_ack'}
-            <BuilderDoubleTurnAckPanel
-                playerName={controlPlayer?.name ?? 'Player'}
-                onAcknowledge={() => game.startBuilderDoubleTurn()}
-                onHide={() => (showControls = false)}
+        {:else if activeControlPanelMode === 'builder-double-turn-confirm'}
+            <BuilderDoubleTurnConfirmPanel
+                playerName={activeControlPlayer?.name ?? 'Player'}
+                onConfirm={() => game.confirmBuilderDoubleTurn()}
+                onHide={() => (showControlPanel = false)}
             />
-        {:else if activeMode === 'place_tile'}
+        {:else if activeControlPanelMode === 'placing-tile'}
             <TilePlacementPanel
                 {game}
                 {tileActions}
                 {dragPosition}
-                playerName={controlPlayer?.name ?? 'Player'}
+                playerName={activeControlPlayer?.name ?? 'Player'}
                 {onStartDragging}
-                onHide={() => (showControls = false)}
+                onHide={() => (showControlPanel = false)}
             />
-        {:else if activeMode === 'place_meeple'}
+        {:else if activeControlPanelMode === 'placing-meeple'}
             <MeeplePlacementPanel
                 {game}
                 {meeplePlacementTargets}
                 {meeplePlacementOptions}
                 {selectedMeepleTargetKey}
                 {meeplePlacementError}
-                playerName={controlPlayer?.name ?? 'Player'}
+                playerName={activeControlPlayer?.name ?? 'Player'}
                 {onPlaceMeeple}
                 {onSkipMeeple}
-                onHide={() => (showControls = false)}
+                onHide={() => (showControlPanel = false)}
             />
         {:else}
-            <ControlBoxHeader
-                playerName={controlPlayer?.name ?? 'Player'}
-                phase={activeMode === 'score' ? 'score' : 'waiting'}
-                onHide={() => (showControls = false)}
+            <ControlPanelHeader
+                playerName={activeControlPlayer?.name ?? 'Player'}
+                turnPhase={activeControlPanelMode === 'resolving-scores'
+                    ? 'resolving-scores'
+                    : 'waiting'}
+                onHide={() => (showControlPanel = false)}
             />
             <div class="control-body" id="player-control-content">
-                {#if activeMode === 'score' && game.activeScoreEvent}
+                {#if activeControlPanelMode === 'resolving-scores' && game.activeScoreEvent}
                     <div class="score-event" role="status" aria-live="polite">
                         <p class="body-title">{game.activeScoreEvent.label}</p>
                         <div class="score-deltas">
@@ -241,7 +243,7 @@
             </div>
 
             <footer class="control-footer">
-                {#if activeMode === 'score'}
+                {#if activeControlPanelMode === 'resolving-scores'}
                     <button
                         type="button"
                         class="primary-action"
@@ -270,13 +272,13 @@
     <button
         type="button"
         class="collapsed-control"
-        style:--player-color={controlPlayer?.color ?? '#e3bd70'}
+        style:--player-color={activeControlPlayer?.color ?? '#e3bd70'}
         aria-expanded="false"
         aria-controls="player-control-content"
-        onclick={() => (showControls = true)}
+        onclick={() => (showControlPanel = true)}
     >
         <span class="player-indicator" aria-hidden="true"></span>
-        <span>{phaseTitle} · {controlPlayer?.name ?? 'Player'}</span>
+        <span>{phaseTitle} · {activeControlPlayer?.name ?? 'Player'}</span>
         <strong>Show</strong>
     </button>
 {/if}
