@@ -1,0 +1,462 @@
+<script lang="ts">
+    import BuilderDoubleTurnAckPanel from './BuilderDoubleTurnAckPanel.svelte';
+    import ControlBoxHeader from './ControlBoxHeader.svelte';
+    import DragonSymbolAckPanel from './DragonSymbolAckPanel.svelte';
+    import DragonPlacementPanel from './DragonPlacementPanel.svelte';
+    import FairyPlacementPanel from './FairyPlacementPanel.svelte';
+    import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
+    import PigOptionPanel from './PigOptionPanel.svelte';
+    import TilePlacementPanel from './TilePlacementPanel.svelte';
+    import { GameState } from '#lib/state/game.svelte.ts';
+    import type { Snippet } from 'svelte';
+    import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
+    import type { MeeplePlacementTarget } from '#lib/types/tiles.ts';
+
+    type ControlMode =
+        | 'dragon_symbol_ack'
+        | 'dragon'
+        | 'fairy'
+        | 'builder_double_turn_ack'
+        | 'pig_option'
+        | 'place_tile'
+        | 'place_meeple'
+        | 'score'
+        | 'waiting';
+
+    let {
+        game,
+        tileActions,
+        meeplePlacementTargets,
+        meeplePlacementOptions,
+        selectedMeepleTargetKey,
+        dragPosition,
+        meeplePlacementError,
+        showControls = $bindable(true),
+        onStartDragging,
+        onPlaceMeeple,
+        onSkipMeeple,
+    }: {
+        game: GameState;
+        tileActions?: Snippet;
+        meeplePlacementTargets: MeeplePlacementTarget[];
+        meeplePlacementOptions: Map<string, MeeplePlacementOptions>;
+        selectedMeepleTargetKey: string | null;
+        dragPosition: { x: number; y: number } | null;
+        meeplePlacementError: string;
+        showControls?: boolean;
+        onStartDragging: (event: PointerEvent) => void;
+        onPlaceMeeple: (target: MeeplePlacementTarget, meepleTypes: MeepleType[]) => boolean;
+        onSkipMeeple: () => void;
+    } = $props();
+
+    const pendingPigDecision = $derived(game.pendingPigDecisions[0] ?? null);
+    const pendingPigPlayer = $derived(
+        pendingPigDecision
+            ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
+            : null,
+    );
+    const controlPlayer = $derived(
+        game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
+    );
+    const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
+    const dragonPlacementStep = $derived(
+        game.turnPhase === 'placing-held-dragon'
+            ? 'held'
+            : game.turnPhase === 'placing-dragon'
+              ? 'hoard'
+              : game.turnPhase === 'orienting-dragon-after-first-sweep'
+                ? 'first-sweep'
+                : 'second-sweep',
+    );
+    const activeMode = $derived(resolveActiveMode());
+
+    function resolveActiveMode(): ControlMode {
+        if (game.gameOver) return 'waiting';
+        if (game.turnPhase === 'dragon-symbol-ack') return 'dragon_symbol_ack';
+        if (game.turnPhase === 'resolving-scores') return 'score';
+        if (game.turnPhase === 'placing-fairy') return 'fairy';
+        if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig_option';
+        if (game.turnPhase === 'builder-double-turn-ack') return 'builder_double_turn_ack';
+        if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'place_meeple';
+        if (
+            game.turnPhase === 'placing-held-dragon' ||
+            (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) ||
+            game.turnPhase === 'orienting-dragon-after-first-sweep' ||
+            game.turnPhase === 'orienting-dragon-after-second-sweep'
+        ) {
+            return 'dragon';
+        }
+        if (game.turnPhase === 'placing-tile' && (game.nextTile || game.nextTileChoice)) {
+            return 'place_tile';
+        }
+        return 'waiting';
+    }
+
+    const phaseTitle = $derived(
+        game.gameOver
+            ? 'Game over'
+            : activeMode === 'dragon_symbol_ack'
+              ? 'Dragon symbol drawn'
+              : activeMode === 'dragon'
+                ? 'Dragon placement'
+                : activeMode === 'fairy'
+                  ? 'Fairy placement'
+                  : activeMode === 'pig_option'
+                    ? 'Pig scoring'
+                    : activeMode === 'builder_double_turn_ack'
+                      ? 'Builder double turn'
+                      : activeMode === 'place_meeple'
+                        ? 'Meeple placement'
+                        : activeMode === 'score'
+                          ? 'Scoring'
+                          : game.nextTileChoice
+                            ? 'Choose river end'
+                            : activeMode === 'waiting'
+                              ? 'Waiting'
+                              : 'Tile placement',
+    );
+
+    function handleRotationShortcut(event: KeyboardEvent) {
+        if (
+            game.turnPhase !== 'placing-tile' ||
+            !game.nextTile ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey
+        ) {
+            return;
+        }
+        const target = event.target as HTMLElement | null;
+        if (target?.matches('input, select, textarea, button') || target?.isContentEditable) {
+            return;
+        }
+        const key = event.key.toLowerCase();
+        if (key === 'q') {
+            event.preventDefault();
+            game.rotateTile('anticlockwise');
+        } else if (key === 'e') {
+            event.preventDefault();
+            game.rotateTile();
+        }
+    }
+</script>
+
+<svelte:window onkeydown={handleRotationShortcut} />
+
+{#if showControls}
+    <section
+        class="player-control-panel"
+        aria-label="Game controls"
+        style:--player-color={controlPlayer?.color ?? '#e3bd70'}
+    >
+        {#if activeMode === 'dragon_symbol_ack'}
+            <DragonSymbolAckPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                tile={game.nextTile}
+                rotation={game.rotation}
+                onAcknowledge={() => game.acknowledgeDragonSymbol()}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'dragon'}
+            <DragonPlacementPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                options={dragonDirectionOptions}
+                step={dragonPlacementStep}
+                hoards={game.getHeldDragonHoardChoices()}
+                selectedHoard={game.pendingHeldDragonHoard}
+                onChooseHoard={(x, y) => game.chooseHeldDragonHoard(x, y)}
+                onPlace={(direction) => game.placeDragon(direction)}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'fairy'}
+            <FairyPlacementPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                targets={game.getFairyPlacementTargets()}
+                onPlace={(meepleId) => game.placeFairy(meepleId)}
+                onSkip={() => game.skipFairy()}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'pig_option' && pendingPigDecision}
+            <PigOptionPanel
+                playerName={pendingPigPlayer?.name ?? 'Player'}
+                decision={pendingPigDecision}
+                onResolve={(returnFarmer) => game.resolvePigDecision(returnFarmer)}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'builder_double_turn_ack'}
+            <BuilderDoubleTurnAckPanel
+                playerName={controlPlayer?.name ?? 'Player'}
+                onAcknowledge={() => game.startBuilderDoubleTurn()}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'place_tile'}
+            <TilePlacementPanel
+                {game}
+                {tileActions}
+                {dragPosition}
+                playerName={controlPlayer?.name ?? 'Player'}
+                {onStartDragging}
+                onHide={() => (showControls = false)}
+            />
+        {:else if activeMode === 'place_meeple'}
+            <MeeplePlacementPanel
+                {game}
+                {meeplePlacementTargets}
+                {meeplePlacementOptions}
+                {selectedMeepleTargetKey}
+                {meeplePlacementError}
+                playerName={controlPlayer?.name ?? 'Player'}
+                {onPlaceMeeple}
+                {onSkipMeeple}
+                onHide={() => (showControls = false)}
+            />
+        {:else}
+            <ControlBoxHeader
+                playerName={controlPlayer?.name ?? 'Player'}
+                phase={activeMode === 'score' ? 'score' : 'waiting'}
+                onHide={() => (showControls = false)}
+            />
+            <div class="control-body" id="player-control-content">
+                {#if activeMode === 'score' && game.activeScoreEvent}
+                    <div class="score-event" role="status" aria-live="polite">
+                        <p class="body-title">{game.activeScoreEvent.label}</p>
+                        <div class="score-deltas">
+                            {#each game.activeScoreEvent.points as score}
+                                {@const player = game.players.find(
+                                    ({ id }) => id === score.playerId,
+                                )}
+                                <p>
+                                    <span class="score-player">{player?.name ?? 'Player'}</span>
+                                    <strong>+{score.points}</strong>
+                                </p>
+                            {/each}
+                        </div>
+                    </div>
+                {:else}
+                    <div class="empty-state">
+                        <p class="body-title">No more tiles</p>
+                        <p class="body-muted">The draw deck has been exhausted.</p>
+                    </div>
+                {/if}
+            </div>
+
+            <footer class="control-footer">
+                {#if activeMode === 'score'}
+                    <button
+                        type="button"
+                        class="primary-action"
+                        onclick={() => game.continueScoring()}
+                    >
+                        Continue
+                    </button>
+                    <button
+                        type="button"
+                        class="secondary-action"
+                        onclick={() => game.finishScoring()}
+                    >
+                        Skip scoring
+                    </button>
+                {:else}
+                    <span class="footer-hint">
+                        {game.gameOver
+                            ? 'Final scores are shown in the player rail.'
+                            : 'Waiting for the next game phase.'}
+                    </span>
+                {/if}
+            </footer>
+        {/if}
+    </section>
+{:else}
+    <button
+        type="button"
+        class="collapsed-control"
+        style:--player-color={controlPlayer?.color ?? '#e3bd70'}
+        aria-expanded="false"
+        aria-controls="player-control-content"
+        onclick={() => (showControls = true)}
+    >
+        <span class="player-indicator" aria-hidden="true"></span>
+        <span>{phaseTitle} · {controlPlayer?.name ?? 'Player'}</span>
+        <strong>Show</strong>
+    </button>
+{/if}
+
+<style>
+    .player-control-panel {
+        position: absolute;
+        z-index: 4;
+        bottom: 32px;
+        left: 32px;
+        display: grid;
+        width: min(640px, calc(100% - 64px));
+        height: 400px;
+        max-height: calc(100% - 72px);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        overflow: hidden;
+        border: 1px solid #9c8953;
+        border-radius: 14px;
+        background: #19261f;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+    }
+    .player-indicator {
+        width: 13px;
+        height: 13px;
+        flex: 0 0 auto;
+        border: 2px solid rgb(255 255 255 / 25%);
+        border-radius: 50%;
+        background: var(--player-color);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color) 18%, transparent);
+    }
+    .collapsed-control {
+        border: 1px solid color-mix(in srgb, var(--player-color) 55%, #657b69);
+        background: color-mix(in srgb, var(--player-color) 12%, #25372a);
+        color: #f1e8d1;
+        cursor: pointer;
+        font: inherit;
+    }
+    .collapsed-control:hover {
+        border-color: var(--player-color);
+        background: color-mix(in srgb, var(--player-color) 20%, #25372a);
+    }
+    .control-body {
+        min-height: 0;
+        overflow: auto;
+        padding: 18px;
+    }
+    .body-title {
+        margin: 0;
+        color: #f1e8d1;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+    .score-event {
+        display: grid;
+        height: 100%;
+        align-content: center;
+        justify-items: center;
+        gap: 16px;
+        text-align: center;
+    }
+    .score-deltas {
+        display: grid;
+        gap: 8px;
+    }
+    .score-deltas p {
+        display: flex;
+        min-width: 180px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 0;
+        color: #f1e8d1;
+    }
+    .score-player {
+        color: #b6c8ba;
+    }
+    .body-muted,
+    .footer-hint {
+        margin: 0;
+        color: #b6c8ba;
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+    .empty-state {
+        display: flex;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        text-align: left;
+    }
+    .empty-state {
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+    }
+    .control-footer {
+        display: flex;
+        height: 59px;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        border-top: 1px solid #405548;
+        background: #17231c;
+        padding: 10px 16px;
+    }
+    .control-footer .footer-hint {
+        margin-right: auto;
+    }
+    .primary-action,
+    .secondary-action {
+        min-width: 118px;
+        min-height: 38px;
+        border: 1px solid #657b69;
+        border-radius: 7px;
+        background: #25372a;
+        padding: 8px 12px;
+        color: #e4ecdf;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+    .primary-action {
+        border-color: #d6c179;
+        background: #d6c179;
+        color: #172016;
+    }
+    .primary-action:disabled {
+        border-color: #657b69;
+        background: #25372a;
+        color: #849489;
+        cursor: not-allowed;
+        opacity: 0.72;
+    }
+    .secondary-action:hover,
+    .secondary-action:focus-visible {
+        border-color: #e3bd70;
+    }
+    .collapsed-control {
+        position: absolute;
+        z-index: 4;
+        bottom: 32px;
+        left: 32px;
+        display: flex;
+        max-width: calc(100% - 64px);
+        align-items: center;
+        gap: 9px;
+        border-radius: 999px;
+        padding: 9px 12px;
+        box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+        font-size: 0.78rem;
+    }
+    .collapsed-control span:not(.player-indicator) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .collapsed-control strong {
+        color: #e3bd70;
+    }
+    @media (max-width: 700px) {
+        .player-control-panel {
+            bottom: 28px;
+            left: 28px;
+            width: calc(100% - 56px);
+            height: 420px;
+            max-height: calc(100% - 56px);
+        }
+        .collapsed-control {
+            bottom: 28px;
+            left: 28px;
+            max-width: calc(100% - 56px);
+        }
+    }
+    @media (max-width: 520px) {
+        .control-footer .primary-action,
+        .control-footer .secondary-action {
+            min-width: 0;
+            flex: 1 1 0;
+        }
+    }
+</style>

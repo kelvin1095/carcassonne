@@ -5,7 +5,7 @@
         onHide,
     }: {
         playerName: string;
-        phase: 'place_tile' | 'place_meeple' | 'waiting';
+        phase: 'place_tile' | 'place_meeple' | 'score' | 'waiting';
         onHide: () => void;
     } = $props();
 </script>
@@ -29,6 +29,7 @@
     <ol class="step-indicator" aria-label="Turn steps">
         <li class:active={phase === 'place_tile'}>1. Place Tile</li>
         <li class:active={phase === 'place_meeple'}>2. Place Meeple</li>
+        <li class:active={phase === 'score'}>3. Score</li>
     </ol>
 </header>
 
@@ -86,7 +87,7 @@
     .step-indicator {
         display: grid;
         grid-column: 1 / -1;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         margin: 0;
         padding: 0;
         color: #76877a;

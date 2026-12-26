@@ -2,7 +2,7 @@
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import PlayerCard from '#lib/components/game/PlayerCard.svelte';
     import GameBoard from '#lib/components/board/GameBoard.svelte';
-    import PlayerControlPanel from '#lib/components/game/PlayerControlPanel.svelte';
+    import PlayerControlPanel from '#lib/components/game/player-control/PlayerControlPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type { Snippet } from 'svelte';
     import type { MeepleType } from '#lib/types/meeple.ts';

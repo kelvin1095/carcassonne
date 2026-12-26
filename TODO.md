@@ -2,20 +2,28 @@
 
 ## General
 
-- Finish layered board rendering
-
-- Improve player setup with editable names and colours.
-
-- Redesign the player score section.
-    - After freeing space from tile controls, show more scoring information.
-
 - Revisit explicit turn and interrupt handling.
     1. Place tile
     2. Place meeple
     3. Score features
     - Important for player control box.
 
+- Add staged scoring and board animations
+    - Introduce explicit score events for completed features and end-game scoring.
+    - Highlight the scored feature and briefly show who gained points.
+    - Animate meeples returning to players and score changes in the player cards.
+    - Add short tile-placement and meeple-placement animations.
+    - Support preferring-reduced-motion and a skip/fast-forward control.
+    - Keep game-state advancement separate from animation timing so pausing or skipping
+      never desynchronizes the turn.
+
+- Redesign the player score section.
+    - After freeing space from tile controls, show more scoring information.
+
 - Fix issue where game can get stuck if tile drawn has no valid placement locations.
+
+- Finish layered board rendering
+- Improve player setup with editable names and colours.
 
 ## Expansion
 

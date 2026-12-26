@@ -38,6 +38,15 @@ export interface DragonState {
     direction: Direction;
 }
 
+export interface ScoreEvent {
+    id: string;
+    kind: 'completed-feature' | 'pig' | 'end-game';
+    label: string;
+    points: { playerId: string; points: number }[];
+    returnedMeepleIds: string[];
+    cells: { x: number; y: number }[];
+}
+
 export interface FairyPlacementTarget {
     meepleId: string;
     type: MeepleType;
@@ -56,6 +65,8 @@ export type TurnPhase =
     | 'orienting-dragon-after-first-sweep'
     | 'orienting-dragon-after-second-sweep'
     | 'placing-meeple'
+    | 'resolving-scores'
     | 'placing-fairy'
     | 'resolving-pigs'
-    | 'builder-double-turn-ack';
+    | 'builder-double-turn-ack'
+    | 'game-over';

@@ -150,15 +150,15 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
+                anchor: {
+                    x: 0.19609,
+                    y: 0.23876,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
                     },
                 ],
-                anchor: {
-                    x: 0.19609,
-                    y: 0.23876,
-                },
             },
             {
                 id: 'city_2',
@@ -183,11 +183,11 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                 id: 'field_2',
                 type: 'field',
                 edges: [],
-                adjacentCityIds: ['city_1', 'city_2'],
                 anchor: {
                     x: 0.47734,
                     y: 0.48251,
                 },
+                adjacentCityIds: ['city_1', 'city_2'],
             },
         ],
     },
@@ -505,15 +505,15 @@ export const dragonAndFairyTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['west-south', 'west-north', 'east-north', 'east-south'],
+                anchor: {
+                    x: 0.40546,
+                    y: 0.53251,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
                     },
                 ],
-                anchor: {
-                    x: 0.40546,
-                    y: 0.53251,
-                },
             },
             {
                 id: 'field_1',

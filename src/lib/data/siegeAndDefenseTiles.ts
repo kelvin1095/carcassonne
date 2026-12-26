@@ -14,70 +14,70 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['east-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: ['south-west', 'west-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_4',
+                type: 'field',
                 edges: ['west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['west', 'south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
             {
                 id: 'road_2',
+                type: 'road',
                 edges: ['east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -94,70 +94,70 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-east', 'north-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['east-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: ['south-west', 'west-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_4',
+                type: 'field',
                 edges: ['west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
             {
                 id: 'road_2',
+                type: 'road',
                 edges: ['south', 'east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -174,61 +174,61 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['east-north', 'east-south', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['north-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: ['south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_4',
+                type: 'field',
                 edges: ['south-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['north', 'south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -245,41 +245,41 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-east', 'north-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['east-north', 'south-west', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['east', 'south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -296,40 +296,40 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'city_2',
+                type: 'city',
                 edges: ['west-north', 'west-south', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['south-east', 'south-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
         ],
@@ -347,30 +347,30 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'city_2',
+                type: 'city',
                 edges: ['south-east', 'south-west', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
         ],
@@ -388,51 +388,51 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['south-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: ['west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -449,60 +449,60 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-east', 'north-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'city_2',
+                type: 'city',
                 edges: ['east-south', 'east-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['west-south', 'south-west', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -519,32 +519,32 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['west-north', 'north-west', 'north-east', 'east-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east', 'south-west', 'west-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['west', 'east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -561,41 +561,41 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['west-south', 'west-north', 'north-west', 'north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['east-north', 'south-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['south', 'east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -612,6 +612,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: [
                     'west-south',
                     'west-north',
@@ -624,16 +625,15 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['south-west', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
         ],
@@ -651,40 +651,40 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['east-north', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'city_2',
+                type: 'city',
                 edges: ['south-east', 'south-west', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['north-east', 'north-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
         ],
@@ -702,61 +702,61 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['north-east', 'east-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: ['south-west', 'west-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_4',
+                type: 'field',
                 edges: ['west-north', 'north-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'monastery_1',
+                type: 'monastery',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'monastery',
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['east', 'north', 'west', 'south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -773,59 +773,59 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'city_2',
+                type: 'city',
                 edges: ['east-north', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'city_3',
+                type: 'city',
                 edges: ['west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['south-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -842,31 +842,31 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['east-north', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['south-east', 'south-west', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
         ],
@@ -884,15 +884,16 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: [
                     'east-north',
                     'east-south',
@@ -905,26 +906,25 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'monastery_1',
+                type: 'monastery',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'monastery',
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -941,6 +941,7 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'field_1',
+                type: 'field',
                 edges: [
                     'north-west',
                     'north-east',
@@ -953,36 +954,35 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['east-south', 'south-east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'monastery_1',
+                type: 'monastery',
                 edges: [],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'monastery',
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['south', 'east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },
@@ -999,51 +999,51 @@ export const siegeAndDefenseTiles: TileDefinition[] = [
         features: [
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['east-north', 'north-east', 'north-west', 'west-north'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_2',
+                type: 'field',
                 edges: ['south-east', 'east-south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'field_3',
+                type: 'field',
                 edges: ['west-south', 'south-west'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'field',
                 adjacentCityIds: [],
             },
             {
                 id: 'river_1',
+                type: 'river',
                 edges: ['west', 'east'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'river',
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['south'],
                 anchor: {
                     x: 0.5,
                     y: 0.5,
                 },
-                type: 'road',
             },
         ],
     },

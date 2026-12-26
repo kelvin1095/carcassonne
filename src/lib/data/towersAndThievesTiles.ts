@@ -257,12 +257,11 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 id: 'field_1',
                 type: 'field',
                 edges: [],
-
-                adjacentCityIds: ['city_1', 'city_2'],
                 anchor: {
                     x: 0.49765,
                     y: 0.76689,
                 },
+                adjacentCityIds: ['city_1', 'city_2'],
             },
             {
                 id: 'tower_1',
@@ -982,21 +981,21 @@ export const towersAndThievesTiles: TileDefinition[] = [
         features: [
             {
                 id: 'city_1',
+                type: 'city',
                 edges: ['north-east', 'north-west', 'west-north', 'west-south'],
                 anchor: {
                     x: 0.23984,
                     y: 0.25595,
                 },
-                type: 'city',
             },
             {
                 id: 'field_1',
+                type: 'field',
                 edges: ['east-north', 'east-south', 'south-east', 'south-west'],
                 anchor: {
                     x: 0.60234,
                     y: 0.81689,
                 },
-                type: 'field',
                 adjacentCityIds: ['city_1'],
             },
         ],

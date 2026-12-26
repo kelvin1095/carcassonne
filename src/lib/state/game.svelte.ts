@@ -3,6 +3,7 @@ import type {
     ExpansionId,
     FairyPlacementTarget,
     PlacementResult,
+    ScoreEvent,
     TurnPhase,
 } from '#lib/types/game.ts';
 import {
@@ -67,7 +68,9 @@ export class GameState {
     pendingPigDecisions = $state<PendingPigDecision[]>([]);
     pendingBuilderDoubleTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
     builderDoubleTurnActive = $state(false);
+    scoreEvents = $state<ScoreEvent[]>([]);
     gameOver = $state(false);
+    private endGameScoringResolved = false;
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
     );
@@ -75,6 +78,11 @@ export class GameState {
     /** Returns the player whose turn is active, or null before players are initialized. */
     get currentPlayer(): Player | null {
         return this.players[this.currentPlayerIndex] ?? null;
+    }
+
+    /** Returns the score event currently waiting to be presented. */
+    get activeScoreEvent(): ScoreEvent | null {
+        return this.scoreEvents[0] ?? null;
     }
 
     /** Places the starting tile and retains the tile catalog for deck setup. */
@@ -287,7 +295,6 @@ export class GameState {
             this.dragon = { cellX: hoard.x, cellY: hoard.y, direction };
             this.dragonPlayerId = null;
             this.completeTurn();
-            this.resolveEndGameIfNeeded();
             return true;
         }
 
@@ -357,9 +364,16 @@ export class GameState {
 
     /** Advances to the next player, wrapping to the first player after the last. */
     completeTurn(): void {
+        const completedTileTurn = this.pendingMeepleTile !== null;
         this.pendingMeepleTile = null;
-        this.turnPhase = 'placing-tile';
         if (this.players.length === 0) return;
+
+        if (completedTileTurn && this.tileDeck.length === 0) {
+            this.pendingBuilderDoubleTurn = null;
+            this.builderDoubleTurnActive = false;
+            this.resolveEndGameScoring();
+            return;
+        }
 
         if (this.pendingBuilderDoubleTurn?.playerId === this.currentPlayer?.id) {
             this.turnPhase = 'builder-double-turn-ack';
@@ -418,7 +432,7 @@ export class GameState {
         );
 
         this.resolveCompletedFeatureComponents(pendingTile);
-        this.continueTurnAfterMeeplePhase();
+        this.advanceTurn();
         return true;
     }
 
@@ -497,7 +511,7 @@ export class GameState {
         const pendingTile = this.pendingMeepleTile;
         if (this.gameOver || this.turnPhase !== 'placing-meeple' || !pendingTile) return;
         this.resolveCompletedFeatureComponents(pendingTile);
-        this.continueTurnAfterMeeplePhase();
+        this.advanceTurn();
     }
 
     /** Returns surviving scoring followers owned by the active player. */
@@ -540,7 +554,7 @@ export class GameState {
 
         this.fairyMeepleId = meepleId;
         this.pendingFairyDecision = false;
-        this.continueTurnAfterMeeplePhase();
+        this.advanceTurn();
         return true;
     }
 
@@ -548,7 +562,7 @@ export class GameState {
     skipFairy(): void {
         if (this.gameOver || this.turnPhase !== 'placing-fairy') return;
         this.pendingFairyDecision = false;
-        this.continueTurnAfterMeeplePhase();
+        this.advanceTurn();
     }
 
     /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
@@ -568,8 +582,26 @@ export class GameState {
         this.pendingPigDecisions = this.pendingPigDecisions.slice(1);
 
         if (this.pendingPigDecisions.length === 0) {
-            this.continueTurnAfterMeeplePhase();
+            this.advanceTurn();
         }
+        return true;
+    }
+
+    /** Presents the next score event, or advances once the queue is exhausted. */
+    continueScoring(): boolean {
+        if (this.gameOver || this.turnPhase !== 'resolving-scores') return false;
+
+        this.scoreEvents = this.scoreEvents.slice(1);
+        this.advanceTurn();
+        return true;
+    }
+
+    /** Finishes score presentation without changing the already-applied game result. */
+    finishScoring(): boolean {
+        if (this.gameOver || this.turnPhase !== 'resolving-scores') return false;
+
+        this.scoreEvents = [];
+        this.advanceTurn();
         return true;
     }
 
@@ -685,6 +717,14 @@ export class GameState {
         for (const component of completedFeatureComponents) {
             const score = calculateCompletedFeatureScore(component);
             if (score !== null) {
+                const beforeScores = new Map(
+                    this.players.map(({ id, score: playerScore }) => [id, playerScore]),
+                );
+                const beforeMeepleIds = new Set(
+                    this.placedTiles.flatMap(({ meeplePlacements }) =>
+                        meeplePlacements.map(({ meepleId }) => meepleId),
+                    ),
+                );
                 const scoringPlayerIds = getFeatureScoringPlayerIds(this.players, component);
                 if (
                     this.currentPlayer &&
@@ -707,6 +747,13 @@ export class GameState {
                 }
                 this.players = awardFeaturePoints(this.players, component, score);
                 this.placedTiles = returnCompletedFeatureMeeples(this.placedTiles, component);
+                this.addScoreEvent({
+                    kind: 'completed-feature',
+                    label: `Completed ${component.type}`,
+                    componentCells: component.features.map(({ x, y }) => ({ x, y })),
+                    beforeScores,
+                    beforeMeepleIds,
+                });
             }
 
             if (includeGoods && this.currentPlayer) {
@@ -733,14 +780,47 @@ export class GameState {
             );
         if (!coatOfArmsCityCompleted) return;
 
+        const beforePigScores = new Map(
+            this.players.map(({ id, score: playerScore }) => [id, playerScore]),
+        );
         const result = scoreTriggeredPigs(this.players, this.placedTiles);
         this.players = result.players;
         this.placedTiles = result.placedTiles;
         this.pendingPigDecisions = result.decisions;
+        for (const decision of result.decisions) {
+            const beforeScore = beforePigScores.get(decision.playerId) ?? 0;
+            const points =
+                (this.players.find(({ id }) => id === decision.playerId)?.score ?? beforeScore) -
+                beforeScore;
+            if (points <= 0) continue;
+            this.scoreEvents = [
+                ...this.scoreEvents,
+                {
+                    id: `pig-${this.scoreEvents.length}-${decision.pigMeepleId}`,
+                    kind: 'pig',
+                    label: 'Pig scoring',
+                    points: [{ playerId: decision.playerId, points: decision.points }],
+                    returnedMeepleIds: [decision.pigMeepleId],
+                    cells: [],
+                },
+            ];
+        }
     }
 
-    /** Advances the turn unless pig-triggered farmer choices still need resolving. */
-    private continueTurnAfterMeeplePhase(): void {
+    /** Advances to the next blocking phase or completes the current turn. */
+    private advanceTurn(): void {
+        if (this.scoreEvents.length > 0) {
+            this.turnPhase = 'resolving-scores';
+            return;
+        }
+
+        if (this.endGameScoringResolved) {
+            this.pendingMeepleTile = null;
+            this.gameOver = true;
+            this.turnPhase = 'game-over';
+            return;
+        }
+
         if (this.pendingPigDecisions.length > 0) {
             this.turnPhase = 'resolving-pigs';
             return;
@@ -758,13 +838,26 @@ export class GameState {
         }
 
         this.completeTurn();
-        this.resolveEndGameIfNeeded();
     }
 
-    /** Scores unfinished features and fields after the final tile turn is resolved. */
-    private resolveEndGameIfNeeded(): void {
-        if (!this.endGameScoringEnabled() || this.tileDeck.length !== 0 || this.gameOver) return;
+    /** Calculates final scores once and queues the result for presentation. */
+    private resolveEndGameScoring(): void {
+        if (this.gameOver || this.endGameScoringResolved) return;
 
+        if (!this.endGameScoringEnabled()) {
+            this.endGameScoringResolved = true;
+            this.advanceTurn();
+            return;
+        }
+
+        const beforeScores = new Map(
+            this.players.map(({ id, score: playerScore }) => [id, playerScore]),
+        );
+        const beforeMeepleIds = new Set(
+            this.placedTiles.flatMap(({ meeplePlacements }) =>
+                meeplePlacements.map(({ meepleId }) => meepleId),
+            ),
+        );
         const result = scoreEndGame(
             this.players,
             this.placedTiles,
@@ -779,8 +872,15 @@ export class GameState {
         this.pendingHeldDragonHoard = null;
         this.pendingBuilderDoubleTurn = null;
         this.builderDoubleTurnActive = false;
-        this.turnPhase = 'placing-tile';
-        this.gameOver = true;
+        this.endGameScoringResolved = true;
+        this.addScoreEvent({
+            kind: 'end-game',
+            label: 'Final scoring',
+            componentCells: [],
+            beforeScores,
+            beforeMeepleIds,
+        });
+        this.advanceTurn();
     }
 
     protected removePlacedTileFromDeck(): void {
@@ -815,5 +915,51 @@ export class GameState {
         this.pendingHeldDragonHoard = null;
         this.turnPhase = 'placing-tile';
         return true;
+    }
+
+    private addScoreEvent({
+        kind,
+        label,
+        componentCells,
+        beforeScores,
+        beforeMeepleIds,
+    }: {
+        kind: ScoreEvent['kind'];
+        label: string;
+        componentCells: { x: number; y: number }[];
+        beforeScores: Map<string, number>;
+        beforeMeepleIds: Set<string>;
+    }): void {
+        const remainingMeepleIds = new Set(
+            this.placedTiles.flatMap(({ meeplePlacements }) =>
+                meeplePlacements.map(({ meepleId }) => meepleId),
+            ),
+        );
+        const points = this.getScoreDeltas(beforeScores);
+        const returnedMeepleIds = [...beforeMeepleIds].filter((id) => !remainingMeepleIds.has(id));
+        if (points.length === 0 && returnedMeepleIds.length === 0) return;
+
+        this.scoreEvents = [
+            ...this.scoreEvents,
+            {
+                id: `${kind}-${this.scoreEvents.length}`,
+                kind,
+                label,
+                points,
+                returnedMeepleIds,
+                cells: [
+                    ...new Map(
+                        componentCells.map((cell) => [`${cell.x},${cell.y}`, cell]),
+                    ).values(),
+                ],
+            },
+        ];
+    }
+
+    private getScoreDeltas(beforeScores: Map<string, number>) {
+        return this.players.flatMap(({ id, score }) => {
+            const points = score - (beforeScores.get(id) ?? 0);
+            return points === 0 ? [] : [{ playerId: id, points }];
+        });
     }
 }

@@ -346,10 +346,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'field_1',
                 type: 'field',
-                anchor: {
-                    x: 0.50703,
-                    y: 0.7247,
-                },
                 edges: [
                     'east-north',
                     'south-east',
@@ -358,6 +354,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.50703,
+                    y: 0.7247,
+                },
                 adjacentCityIds: ['city_1'],
             },
         ],
@@ -416,15 +416,15 @@ export const baseGameTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.45234,
+                    y: 0.54658,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
                     },
                 ],
-                anchor: {
-                    x: 0.45234,
-                    y: 0.54658,
-                },
             },
             {
                 id: 'field_1',
@@ -463,15 +463,15 @@ export const baseGameTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.43828,
+                    y: 0.56689,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
                     },
                 ],
-                anchor: {
-                    x: 0.43828,
-                    y: 0.56689,
-                },
             },
             {
                 id: 'field_1',
@@ -909,11 +909,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.5414,
                     y: 0.17314,
                 },
-                edges: ['north-west', 'north-east'],
             },
             {
                 id: 'field_1',
@@ -960,11 +960,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.55703,
                     y: 0.18564,
                 },
-                edges: ['north-west', 'north-east'],
             },
             {
                 id: 'field_1',
@@ -1011,11 +1011,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.52734,
                     y: 0.1372,
                 },
-                edges: ['north-west', 'north-east'],
             },
             {
                 id: 'field_1',
@@ -1062,11 +1062,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.48828,
                     y: 0.1497,
                 },
-                edges: ['north-west', 'north-east'],
             },
             {
                 id: 'field_1',
@@ -1141,11 +1141,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.49453,
                     y: 0.12783,
                 },
-                edges: ['north-west', 'north-east'],
             },
             {
                 id: 'field_1',
@@ -1220,11 +1220,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east'],
                 anchor: {
                     x: 0.48359,
                     y: 0.11376,
                 },
-                edges: ['north-west', 'north-east'],
             },
             {
                 id: 'field_1',
@@ -1299,11 +1299,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.58359,
                     y: 0.21689,
                 },
-                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -1336,11 +1336,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.54765,
                     y: 0.20439,
                 },
-                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -1373,11 +1373,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.68671,
                     y: 0.25908,
                 },
-                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
             },
             {
                 id: 'field_1',
@@ -1405,11 +1405,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.65234,
                     y: 0.2622,
                 },
-                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
             },
             {
                 id: 'field_1',
@@ -1437,11 +1437,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
                 anchor: {
                     x: 0.69453,
                     y: 0.25283,
                 },
-                edges: ['north-west', 'north-east', 'east-north', 'east-south'],
             },
             {
                 id: 'field_1',
@@ -1469,11 +1469,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.35546,
                     y: 0.2872,
                 },
-                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -1525,11 +1525,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.3164,
                     y: 0.2872,
                 },
-                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -1581,11 +1581,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.2789,
                     y: 0.28251,
                 },
-                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
             },
             {
                 id: 'field_1',
@@ -1632,11 +1632,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.26015,
                     y: 0.27158,
                 },
-                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
             },
             {
                 id: 'field_1',
@@ -1683,11 +1683,11 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
+                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
                 anchor: {
                     x: 0.29296,
                     y: 0.27158,
                 },
-                edges: ['north-west', 'north-east', 'west-south', 'west-north'],
             },
             {
                 id: 'field_1',
@@ -1734,10 +1734,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.44609,
-                    y: 0.3622,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -1746,6 +1742,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.44609,
+                    y: 0.3622,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -1778,10 +1778,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.46328,
-                    y: 0.37001,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -1790,6 +1786,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.46328,
+                    y: 0.37001,
+                },
             },
             {
                 id: 'field_1',
@@ -1817,10 +1817,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.50078,
-                    y: 0.36064,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -1829,6 +1825,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.50078,
+                    y: 0.36064,
+                },
             },
             {
                 id: 'field_1',
@@ -1856,10 +1856,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.45703,
-                    y: 0.33095,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -1868,6 +1864,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.45703,
+                    y: 0.33095,
+                },
             },
             {
                 id: 'field_1',
@@ -1895,10 +1895,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.49765,
-                    y: 0.34814,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -1907,6 +1903,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.49765,
+                    y: 0.34814,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -1958,10 +1958,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.52578,
-                    y: 0.37626,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -1970,6 +1966,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.52578,
+                    y: 0.37626,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',
@@ -2021,10 +2021,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.49609,
-                    y: 0.36689,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -2033,6 +2029,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.49609,
+                    y: 0.36689,
+                },
             },
             {
                 id: 'field_1',
@@ -3489,10 +3489,6 @@ export const baseGameTiles: TileDefinition[] = [
             {
                 id: 'city_1',
                 type: 'city',
-                anchor: {
-                    x: 0.42734,
-                    y: 0.54501,
-                },
                 edges: [
                     'north-west',
                     'north-east',
@@ -3503,6 +3499,10 @@ export const baseGameTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.42734,
+                    y: 0.54501,
+                },
                 attributes: [
                     {
                         type: 'coatOfArms',

@@ -205,15 +205,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
+                anchor: {
+                    x: 0.75703,
+                    y: 0.39189,
+                },
                 attributes: [
                     {
                         type: 'wheat',
                     },
                 ],
-                anchor: {
-                    x: 0.75703,
-                    y: 0.39189,
-                },
             },
             {
                 id: 'city_2',
@@ -270,15 +270,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.50703,
+                    y: 0.45908,
+                },
                 attributes: [
                     {
                         type: 'wheat',
                     },
                 ],
-                anchor: {
-                    x: 0.50703,
-                    y: 0.45908,
-                },
             },
             {
                 id: 'field_1',
@@ -336,15 +336,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.2789,
+                    y: 0.2997,
+                },
                 attributes: [
                     {
                         type: 'wheat',
                     },
                 ],
-                anchor: {
-                    x: 0.2789,
-                    y: 0.2997,
-                },
             },
             {
                 id: 'field_1',
@@ -392,15 +392,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.26796,
+                    y: 0.29814,
+                },
                 attributes: [
                     {
                         type: 'wheat',
                     },
                 ],
-                anchor: {
-                    x: 0.26796,
-                    y: 0.29814,
-                },
             },
             {
                 id: 'field_1',
@@ -436,15 +436,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.51328,
+                    y: 0.36689,
+                },
                 attributes: [
                     {
                         type: 'wheat',
                     },
                 ],
-                anchor: {
-                    x: 0.51328,
-                    y: 0.36689,
-                },
             },
             {
                 id: 'field_1',
@@ -473,15 +473,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.46953,
+                    y: 0.35439,
+                },
                 attributes: [
                     {
                         type: 'wheat',
                     },
                 ],
-                anchor: {
-                    x: 0.46953,
-                    y: 0.35439,
-                },
             },
             {
                 id: 'field_1',
@@ -598,15 +598,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
+                anchor: {
+                    x: 0.56171,
+                    y: 0.2247,
+                },
                 attributes: [
                     {
                         type: 'cloth',
                     },
                 ],
-                anchor: {
-                    x: 0.56171,
-                    y: 0.2247,
-                },
             },
             {
                 id: 'field_1',
@@ -654,15 +654,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.21796,
+                    y: 0.47626,
+                },
                 attributes: [
                     {
                         type: 'cloth',
                     },
                 ],
-                anchor: {
-                    x: 0.21796,
-                    y: 0.47626,
-                },
             },
             {
                 id: 'city_2',
@@ -719,15 +719,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.3664,
+                    y: 0.26533,
+                },
                 attributes: [
                     {
                         type: 'cloth',
                     },
                 ],
-                anchor: {
-                    x: 0.3664,
-                    y: 0.26533,
-                },
             },
             {
                 id: 'city_2',
@@ -751,11 +751,11 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'field_1',
                 type: 'field',
                 edges: [],
-                adjacentCityIds: ['city_1', 'city_2', 'city_3'],
                 anchor: {
                     x: 0.60078,
                     y: 0.6247,
                 },
+                adjacentCityIds: ['city_1', 'city_2', 'city_3'],
             },
         ],
     },
@@ -783,15 +783,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_2',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.25234,
+                    y: 0.50908,
+                },
                 attributes: [
                     {
                         type: 'cloth',
                     },
                 ],
-                anchor: {
-                    x: 0.25234,
-                    y: 0.50908,
-                },
             },
             {
                 id: 'field_1',
@@ -807,11 +807,11 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'field_2',
                 type: 'field',
                 edges: [],
-                adjacentCityIds: ['city_1', 'city_2'],
                 anchor: {
                     x: 0.4789,
                     y: 0.23876,
                 },
+                adjacentCityIds: ['city_1', 'city_2'],
             },
         ],
     },
@@ -830,15 +830,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.41171,
+                    y: 0.34189,
+                },
                 attributes: [
                     {
                         type: 'cloth',
                     },
                 ],
-                anchor: {
-                    x: 0.41171,
-                    y: 0.34189,
-                },
             },
             {
                 id: 'field_1',
@@ -915,15 +915,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.47265,
+                    y: 0.46533,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.47265,
-                    y: 0.46533,
-                },
             },
             {
                 id: 'city_2',
@@ -948,11 +948,11 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'field_2',
                 type: 'field',
                 edges: [],
-                adjacentCityIds: ['city_1', 'city_2'],
                 anchor: {
                     x: 0.47734,
                     y: 0.75751,
                 },
+                adjacentCityIds: ['city_1', 'city_2'],
             },
         ],
     },
@@ -971,15 +971,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.48046,
+                    y: 0.46689,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.48046,
-                    y: 0.46689,
-                },
             },
             {
                 id: 'field_1',
@@ -1018,15 +1018,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.48046,
+                    y: 0.55439,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.48046,
-                    y: 0.55439,
-                },
             },
             {
                 id: 'field_1',
@@ -1103,15 +1103,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['east-north', 'west-south', 'west-north', 'east-south'],
+                anchor: {
+                    x: 0.47578,
+                    y: 0.42626,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.47578,
-                    y: 0.42626,
-                },
             },
             {
                 id: 'field_1',
@@ -1169,15 +1169,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'east-north', 'east-south'],
+                anchor: {
+                    x: 0.7789,
+                    y: 0.27001,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.7789,
-                    y: 0.27001,
-                },
             },
             {
                 id: 'field_1',
@@ -1302,15 +1302,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                     'west-north',
                     'east-south',
                 ],
+                anchor: {
+                    x: 0.44765,
+                    y: 0.35595,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.44765,
-                    y: 0.35595,
-                },
             },
             {
                 id: 'field_1',
@@ -1358,15 +1358,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.41953,
+                    y: 0.39033,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.41953,
-                    y: 0.39033,
-                },
             },
             {
                 id: 'field_1',
@@ -1424,15 +1424,15 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'city_1',
                 type: 'city',
                 edges: ['north-west', 'north-east', 'west-south', 'west-north'],
+                anchor: {
+                    x: 0.23046,
+                    y: 0.29658,
+                },
                 attributes: [
                     {
                         type: 'chicken',
                     },
                 ],
-                anchor: {
-                    x: 0.23046,
-                    y: 0.29658,
-                },
             },
             {
                 id: 'city_2',
@@ -1447,11 +1447,11 @@ export const tradersAndBuildersTiles: TileDefinition[] = [
                 id: 'field_1',
                 type: 'field',
                 edges: [],
-                adjacentCityIds: ['city_1', 'city_2'],
                 anchor: {
                     x: 0.50703,
                     y: 0.55439,
                 },
+                adjacentCityIds: ['city_1', 'city_2'],
             },
         ],
     },

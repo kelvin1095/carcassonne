@@ -449,12 +449,12 @@ export const messengersAndMayorsTiles: TileDefinition[] = [
             },
             {
                 id: 'road_1',
+                type: 'road',
                 edges: ['south'],
                 anchor: {
                     x: 0.49453,
                     y: 0.86845,
                 },
-                type: 'road',
             },
         ],
     },

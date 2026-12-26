@@ -400,6 +400,8 @@ describe('game turns', () => {
             game.placeMeeple(getPendingMeeplePlacementTarget(game, 'road-left'), ['normal']),
         ).toBe(true);
 
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.finishScoring()).toBe(true);
         expect(game.turnPhase).toBe('placing-dragon');
         expect(game.getDragonDirectionOptions()).toEqual(['west']);
         expect(game.placeDragon('east')).toBe(false);
@@ -457,6 +459,8 @@ describe('game turns', () => {
 
         expect(game.players.map(({ score }) => score)).toEqual([3, 2]);
         expect(game.fairyMeepleId).toBeNull();
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.finishScoring()).toBe(true);
         expect(game.turnPhase).toBe('placing-fairy');
         expect(game.getFairyPlacementTargets().map(({ meepleId }) => meepleId)).toEqual([
             survivor.id,
@@ -641,6 +645,31 @@ describe('game turns', () => {
         expect(game.turnPhase).toBe('placing-tile');
     });
 
+    it('queues completed-feature scoring once before advancing the turn', () => {
+        const game = new GameState([], roadTile('start', ['east']));
+        game.initializePlayers(2);
+        const follower = game.players[0]!.meeples[0]!;
+        game.placedTiles[0]!.meeplePlacements = [
+            { meepleId: follower.id, featureId: 'road', cellX: 0, cellY: 0 },
+        ];
+        game.tileDeck = [roadTile('finish', ['west']), roadTile('spare', [])];
+
+        game.placeNextTile(1, 0);
+        game.skipMeeple();
+
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.scoreEvents).toHaveLength(1);
+        expect(game.scoreEvents[0]?.points).toEqual([{ playerId: 'player_1', points: 2 }]);
+        expect(game.players[0]?.score).toBe(2);
+        expect(game.currentPlayerIndex).toBe(0);
+
+        expect(game.continueScoring()).toBe(true);
+        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.currentPlayerIndex).toBe(1);
+        expect(game.continueScoring()).toBe(false);
+        expect(game.players[0]?.score).toBe(2);
+    });
+
     it('supports feature ID references for existing callers', () => {
         const startingTile = baseGameTiles[0]!;
         const game = new GameState([], startingTile);
@@ -715,6 +744,8 @@ describe('game turns', () => {
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.players[0]?.score).toBe(2);
         expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([]);
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.finishScoring()).toBe(true);
         expect(game.turnPhase).toBe('builder-double-turn-ack');
         expect(game.builderDoubleTurnActive).toBe(false);
 
@@ -750,6 +781,8 @@ describe('game turns', () => {
 
         game.skipMeeple();
 
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.finishScoring()).toBe(true);
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.builderDoubleTurnActive).toBe(false);
         expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([]);
@@ -842,7 +875,7 @@ describe('game turns', () => {
         game.skipMeeple();
 
         expect(game.gameOver).toBe(true);
-        expect(game.turnPhase).toBe('placing-tile');
+        expect(game.turnPhase).toBe('game-over');
         expect(game.pendingMeepleTile).toBeNull();
     });
 
@@ -868,6 +901,8 @@ describe('game turns', () => {
         ).toBe(true);
 
         expect(game.players[0]?.score).toBe(3);
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.finishScoring()).toBe(true);
         expect(game.turnPhase).toBe('resolving-pigs');
         expect(game.placedTiles[1]?.meeplePlacements).toHaveLength(1);
         expect(game.placedTiles[1]?.meeplePlacements[0]?.meepleId).toBe('player_1_meeple_1');
@@ -912,6 +947,8 @@ describe('game turns', () => {
         game.skipMeeple();
 
         expect(game.players[0]?.score).toBe(3);
+        expect(game.turnPhase).toBe('resolving-scores');
+        expect(game.finishScoring()).toBe(true);
         expect(game.turnPhase).toBe('resolving-pigs');
         expect(game.pendingPigDecisions).toHaveLength(1);
         expect(game.placedTiles[0]?.meeplePlacements).toEqual([
@@ -932,10 +969,14 @@ describe('game turns', () => {
             game.placeNextTile(1, 0);
             game.placeMeeple(getPendingMeeplePlacementTarget(game, 'field'), ['normal', 'pig']);
 
+            expect(game.finishScoring()).toBe(true);
             expect(game.resolvePigDecision(returnFarmer)).toBe(true);
+            if (game.turnPhase === 'resolving-scores') {
+                expect(game.finishScoring()).toBe(true);
+            }
             expect(game.players[0]?.score).toBe(finalScore);
             expect(game.gameOver).toBe(true);
-            expect(game.turnPhase).toBe('placing-tile');
+            expect(game.turnPhase).toBe('game-over');
             expect(
                 game.placedTiles.every(({ meeplePlacements }) => meeplePlacements.length === 0),
             ).toBe(true);
