@@ -30,7 +30,9 @@ describe('scoring lab state', () => {
 
     it('only selects a tile during tile placement', () => {
         const game = new ScoringLabState([], baseGameTiles[0]!);
-        game.turnPhase = 'placing-meeple';
+        game.initializePlayers(1);
+        game.tileDeck = [baseGameTiles[1]!];
+        game.placeNextTile(1, 0);
 
         expect(game.selectNextTile(baseGameTiles[1]!)).toBe(false);
     });
@@ -79,10 +81,10 @@ describe('scoring lab state', () => {
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
         expect(game.selectNextTile(symbolTile)).toBe(true);
-        expect(game.turnPhase).toBe('dragon-symbol-confirm');
+        expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'east' });
         expect(game.confirmDragonSymbol()).toBe(true);
-        expect(game.turnPhase).toBe('orienting-dragon-after-first-sweep');
+        expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'first' });
         expect(game.dragon).toEqual({ cellX: 2, cellY: 0, direction: 'east' });
         expect(game.tileDeck).toEqual([symbolTile]);
     });

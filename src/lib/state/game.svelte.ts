@@ -4,7 +4,7 @@ import type {
     FairyPlacementTarget,
     PlacementResult,
     ScoreEvent,
-    TurnPhase,
+    TurnAction,
 } from '#lib/types/game.ts';
 import {
     isTileChoiceDefinition,
@@ -58,7 +58,7 @@ export class GameState {
     rotation = $state(0);
     players = $state<Player[]>([]);
     currentPlayerIndex = $state(0);
-    turnPhase = $state<TurnPhase>('placing-tile');
+    private currentTurnAction = $state<TurnAction>({ type: 'draw-or-place-tile' });
     pendingMeepleTile = $state<PlacedTile | null>(null);
     dragon = $state<DragonState | null>(null);
     dragonPlayerId = $state<string | null>(null);
@@ -74,6 +74,11 @@ export class GameState {
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
     );
+
+    /** Returns the exact blocking action that the UI may currently resolve. */
+    get turnAction(): TurnAction {
+        return this.currentTurnAction;
+    }
 
     /** Returns the player whose turn is active, or null before players are initialized. */
     get currentPlayer(): Player | null {
@@ -127,7 +132,7 @@ export class GameState {
 
     /** Selects a variant for the pending river-end piece. */
     chooseNextTileChoice(tileId: string): boolean {
-        if (this.gameOver || this.turnPhase !== 'placing-tile') return false;
+        if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') return false;
 
         const choice = this.nextTileChoice;
         const tile = choice?.choices.find(({ id }) => id === tileId);
@@ -150,7 +155,7 @@ export class GameState {
         return context !== null && context.options.primary.length > 0;
     }
 
-    /** Returns every legal board target for the current meeple placement phase. */
+    /** Returns every legal board target for the current Meeple placement action. */
     getMeeplePlacementTargets(): MeeplePlacementTarget[] {
         return this.getMeeplePlacementChoices().map(({ target }) => target);
     }
@@ -164,7 +169,8 @@ export class GameState {
         const currentPlayer = this.currentPlayer;
         if (
             this.gameOver ||
-            this.turnPhase !== 'placing-meeple' ||
+            this.turnAction.type !== 'place-meeple' ||
+            this.turnAction.tileId !== pendingTile?.tile.id ||
             !pendingTile ||
             !currentPlayer
         ) {
@@ -237,21 +243,17 @@ export class GameState {
 
     /** Returns the valid absolute board directions for the pending dragon placement. */
     getDragonDirectionOptions(): Direction[] {
-        if (this.turnPhase === 'placing-dragon' && this.pendingMeepleTile) {
+        if (this.turnAction.type === 'place-dragon-hoard' && this.pendingMeepleTile) {
             return getDragonDirectionOptions(this.placedTiles, this.pendingMeepleTile);
         }
-        if (
-            this.dragon &&
-            (this.turnPhase === 'orienting-dragon-after-first-sweep' ||
-                this.turnPhase === 'orienting-dragon-after-second-sweep')
-        ) {
+        if (this.dragon && this.turnAction.type === 'orient-dragon') {
             return getDragonDirectionOptionsForCell(
                 this.placedTiles,
                 this.dragon.cellX,
                 this.dragon.cellY,
             );
         }
-        if (this.turnPhase === 'placing-held-dragon' && this.pendingHeldDragonHoard) {
+        if (this.turnAction.type === 'redeploy-held-dragon' && this.pendingHeldDragonHoard) {
             return getDragonDirectionOptionsForCell(
                 this.placedTiles,
                 this.pendingHeldDragonHoard.cellX,
@@ -263,7 +265,7 @@ export class GameState {
 
     /** Returns all board cells where the held dragon may be redeployed. */
     getHeldDragonHoardChoices(): { x: number; y: number }[] {
-        if (this.turnPhase !== 'placing-held-dragon') return [];
+        if (this.turnAction.type !== 'redeploy-held-dragon') return [];
         return getAllDragonHoardCells(this.placedTiles);
     }
 
@@ -271,7 +273,8 @@ export class GameState {
     chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
         if (
             this.gameOver ||
-            this.turnPhase !== 'placing-held-dragon' ||
+            this.turnAction.type !== 'redeploy-held-dragon' ||
+            this.turnAction.playerId !== this.currentPlayer?.id ||
             this.dragonPlayerId !== this.currentPlayer?.id ||
             !this.getHeldDragonHoardChoices().some(({ x, y }) => x === cellX && y === cellY)
         ) {
@@ -288,7 +291,11 @@ export class GameState {
         if (this.gameOver) return false;
         if (!this.getDragonDirectionOptions().includes(direction)) return false;
 
-        if (this.turnPhase === 'placing-dragon' && pendingTile) {
+        if (
+            this.turnAction.type === 'place-dragon-hoard' &&
+            this.turnAction.tileId === pendingTile?.tile.id &&
+            pendingTile
+        ) {
             const hoard = getDragonHoardLocation(pendingTile);
             if (!hoard) return false;
 
@@ -299,26 +306,27 @@ export class GameState {
         }
 
         if (
-            this.turnPhase === 'placing-held-dragon' &&
+            this.turnAction.type === 'redeploy-held-dragon' &&
+            this.turnAction.playerId === this.currentPlayer?.id &&
             this.pendingHeldDragonHoard &&
             this.dragonPlayerId === this.currentPlayer?.id
         ) {
             this.dragon = { ...this.pendingHeldDragonHoard, direction };
             this.dragonPlayerId = null;
             this.pendingHeldDragonHoard = null;
-            this.turnPhase = 'placing-tile';
+            this.transitionTo({ type: 'draw-or-place-tile' });
             return true;
         }
 
         if (!this.dragon) return false;
         this.dragon = { ...this.dragon, direction };
 
-        if (this.turnPhase === 'orienting-dragon-after-first-sweep') {
+        if (this.turnAction.type === 'orient-dragon' && this.turnAction.sweep === 'first') {
             if (!this.applyDragonSweep()) {
-                this.turnPhase = 'orienting-dragon-after-second-sweep';
+                this.transitionTo({ type: 'orient-dragon', sweep: 'second' });
             }
-        } else if (this.turnPhase === 'orienting-dragon-after-second-sweep') {
-            this.turnPhase = 'placing-tile';
+        } else if (this.turnAction.type === 'orient-dragon' && this.turnAction.sweep === 'second') {
+            this.transitionTo({ type: 'draw-or-place-tile' });
         } else {
             return false;
         }
@@ -330,7 +338,8 @@ export class GameState {
     confirmDragonSymbol(): boolean {
         if (
             this.gameOver ||
-            this.turnPhase !== 'dragon-symbol-confirm' ||
+            this.turnAction.type !== 'confirm-dragon-symbol' ||
+            this.turnAction.tileId !== this.nextTile?.id ||
             this.nextTile?.effect !== 'dragon' ||
             !this.dragon
         ) {
@@ -338,7 +347,7 @@ export class GameState {
         }
 
         if (!this.applyDragonSweep()) {
-            this.turnPhase = 'orienting-dragon-after-first-sweep';
+            this.transitionTo({ type: 'orient-dragon', sweep: 'first' });
         }
         return true;
     }
@@ -375,8 +384,15 @@ export class GameState {
             return;
         }
 
-        if (this.pendingBuilderDoubleTurn?.playerId === this.currentPlayer?.id) {
-            this.turnPhase = 'builder-double-turn-confirm';
+        const pendingBuilderDoubleTurn = this.pendingBuilderDoubleTurn;
+        if (
+            pendingBuilderDoubleTurn &&
+            pendingBuilderDoubleTurn.playerId === this.currentPlayer?.id
+        ) {
+            this.transitionTo({
+                type: 'confirm-builder-double-turn',
+                playerId: pendingBuilderDoubleTurn.playerId,
+            });
             return;
         }
 
@@ -389,7 +405,8 @@ export class GameState {
     confirmBuilderDoubleTurn(): boolean {
         if (
             this.gameOver ||
-            this.turnPhase !== 'builder-double-turn-confirm' ||
+            this.turnAction.type !== 'confirm-builder-double-turn' ||
+            this.turnAction.playerId !== this.pendingBuilderDoubleTurn?.playerId ||
             this.pendingBuilderDoubleTurn?.playerId !== this.currentPlayer?.id
         ) {
             return false;
@@ -463,7 +480,8 @@ export class GameState {
         const currentPlayer = this.currentPlayer;
         if (
             this.gameOver ||
-            this.turnPhase !== 'placing-meeple' ||
+            this.turnAction.type !== 'place-meeple' ||
+            this.turnAction.tileId !== pendingTile?.tile.id ||
             !pendingTile ||
             !currentPlayer
         ) {
@@ -509,7 +527,9 @@ export class GameState {
     /** Ends the current turn without placing a meeple. */
     skipMeeple(): void {
         const pendingTile = this.pendingMeepleTile;
-        if (this.gameOver || this.turnPhase !== 'placing-meeple' || !pendingTile) return;
+        if (this.gameOver || this.turnAction.type !== 'place-meeple' || !pendingTile) {
+            return;
+        }
         this.resolveCompletedFeatureComponents(pendingTile);
         this.advanceTurn();
     }
@@ -546,7 +566,8 @@ export class GameState {
     placeFairy(meepleId: string): boolean {
         if (
             this.gameOver ||
-            this.turnPhase !== 'placing-fairy' ||
+            this.turnAction.type !== 'place-fairy' ||
+            !this.turnAction.meepleIds.includes(meepleId) ||
             !this.getFairyPlacementTargets().some((target) => target.meepleId === meepleId)
         ) {
             return false;
@@ -560,16 +581,16 @@ export class GameState {
 
     /** Continues the turn without assigning the available fairy. */
     skipFairy(): void {
-        if (this.gameOver || this.turnPhase !== 'placing-fairy') return;
+        if (this.gameOver || this.turnAction.type !== 'place-fairy') return;
         this.pendingFairyDecision = false;
         this.advanceTurn();
     }
 
     /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
     resolvePigDecision(returnFarmer: boolean): boolean {
-        if (this.gameOver || this.turnPhase !== 'resolving-pigs') return false;
+        if (this.gameOver || this.turnAction.type !== 'resolve-pig') return false;
         const decision = this.pendingPigDecisions[0];
-        if (!decision) return false;
+        if (!decision || decision.pigMeepleId !== this.turnAction.decisionId) return false;
 
         if (returnFarmer) {
             this.placedTiles = this.placedTiles.map((tile) => ({
@@ -581,7 +602,12 @@ export class GameState {
         }
         this.pendingPigDecisions = this.pendingPigDecisions.slice(1);
 
-        if (this.pendingPigDecisions.length === 0) {
+        if (this.pendingPigDecisions.length > 0) {
+            this.transitionTo({
+                type: 'resolve-pig',
+                decisionId: this.pendingPigDecisions[0]!.pigMeepleId,
+            });
+        } else {
             this.advanceTurn();
         }
         return true;
@@ -589,7 +615,8 @@ export class GameState {
 
     /** Presents the next score event, or advances once the queue is exhausted. */
     continueScoring(): boolean {
-        if (this.gameOver || this.turnPhase !== 'resolving-scores') return false;
+        if (this.gameOver || this.turnAction.type !== 'resolve-score') return false;
+        if (this.scoreEvents[0]?.id !== this.turnAction.eventId) return false;
 
         this.scoreEvents = this.scoreEvents.slice(1);
         this.advanceTurn();
@@ -598,7 +625,8 @@ export class GameState {
 
     /** Finishes score presentation without changing the already-applied game result. */
     finishScoring(): boolean {
-        if (this.gameOver || this.turnPhase !== 'resolving-scores') return false;
+        if (this.gameOver || this.turnAction.type !== 'resolve-score') return false;
+        if (this.scoreEvents[0]?.id !== this.turnAction.eventId) return false;
 
         this.scoreEvents = [];
         this.advanceTurn();
@@ -627,7 +655,9 @@ export class GameState {
 
     /** Places the next tile, advances the deck, and begins meeple placement. */
     placeNextTile(x: number, y: number): PlacementResult {
-        if (this.gameOver || this.turnPhase !== 'placing-tile') return { placed: false };
+        if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') {
+            return { placed: false };
+        }
 
         const nextTile = this.nextTile;
         if (!nextTile) return { placed: false };
@@ -650,7 +680,7 @@ export class GameState {
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.pendingMeepleTile = result.placedTile;
-        this.turnPhase = 'placing-meeple';
+        this.transitionTo({ type: 'place-meeple', tileId: result.placedTile.tile.id });
 
         return result;
     }
@@ -695,14 +725,17 @@ export class GameState {
     protected triggerDragonSymbolIfNeeded(): void {
         if (
             this.gameOver ||
-            this.turnPhase !== 'placing-tile' ||
+            this.turnAction.type !== 'draw-or-place-tile' ||
             this.nextTile?.effect !== 'dragon' ||
             !this.dragon
         ) {
             return;
         }
 
-        this.turnPhase = 'dragon-symbol-confirm';
+        this.transitionTo({
+            type: 'confirm-dragon-symbol',
+            tileId: this.nextTile.id,
+        });
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
@@ -813,33 +846,45 @@ export class GameState {
         }
     }
 
-    /** Advances to the next blocking phase or completes the current turn. */
+    /** Advances to the next blocking action or completes the current turn. */
     private advanceTurn(): void {
         if (this.scoreEvents.length > 0) {
-            this.turnPhase = 'resolving-scores';
+            this.transitionTo({
+                type: 'resolve-score',
+                eventId: this.scoreEvents[0]!.id,
+            });
             return;
         }
 
         if (this.endGameScoringResolved) {
             this.pendingMeepleTile = null;
             this.gameOver = true;
-            this.turnPhase = 'game-over';
+            this.transitionTo({ type: 'game-over' });
             return;
         }
 
         if (this.pendingPigDecisions.length > 0) {
-            this.turnPhase = 'resolving-pigs';
+            this.transitionTo({
+                type: 'resolve-pig',
+                decisionId: this.pendingPigDecisions[0]!.pigMeepleId,
+            });
             return;
         }
 
         if (this.pendingFairyDecision && this.getFairyPlacementTargets().length > 0) {
-            this.turnPhase = 'placing-fairy';
+            this.transitionTo({
+                type: 'place-fairy',
+                meepleIds: this.getFairyPlacementTargets().map(({ meepleId }) => meepleId),
+            });
             return;
         }
         this.pendingFairyDecision = false;
 
         if (this.pendingMeepleTile && getDragonHoardLocation(this.pendingMeepleTile)) {
-            this.turnPhase = 'placing-dragon';
+            this.transitionTo({
+                type: 'place-dragon-hoard',
+                tileId: this.pendingMeepleTile.tile.id,
+            });
             return;
         }
 
@@ -901,10 +946,13 @@ export class GameState {
 
     /** Applies shared turn-start interrupts for ordinary and builder turns. */
     private beginCurrentPlayerTurn(): void {
-        this.turnPhase = 'placing-tile';
+        this.transitionTo({ type: 'draw-or-place-tile' });
         if (this.dragonPlayerId === this.currentPlayer?.id) {
             this.pendingHeldDragonHoard = null;
-            this.turnPhase = 'placing-held-dragon';
+            this.transitionTo({
+                type: 'redeploy-held-dragon',
+                playerId: this.dragonPlayerId,
+            });
             return;
         }
         this.triggerDragonSymbolIfNeeded();
@@ -921,8 +969,13 @@ export class GameState {
         this.dragonPlayerId = getMeepleOwner(this.players, result.fairyMeepleId).id;
         this.dragon = null;
         this.pendingHeldDragonHoard = null;
-        this.turnPhase = 'placing-tile';
+        this.transitionTo({ type: 'draw-or-place-tile' });
         return true;
+    }
+
+    /** Centralizes all blocking-action transitions made by the turn state. */
+    protected transitionTo(action: TurnAction): void {
+        this.currentTurnAction = action;
     }
 
     private addScoreEvent({

@@ -4,7 +4,7 @@ import type { TileDefinition } from '#lib/types/tiles.ts';
 /** Adds repeatable tile selection and explicit player control for the scoring lab. */
 export class ScoringLabState extends GameState {
     selectNextTile(tile: TileDefinition): boolean {
-        if (this.gameOver || this.turnPhase !== 'placing-tile') return false;
+        if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') return false;
 
         this.tileDeck = [tile];
         this.deckReady = true;

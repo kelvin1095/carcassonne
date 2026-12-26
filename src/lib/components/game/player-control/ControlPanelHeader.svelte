@@ -1,11 +1,11 @@
 <script lang="ts">
     let {
         playerName,
-        turnPhase,
+        turnAction,
         onHide,
     }: {
         playerName: string;
-        turnPhase: 'placing-tile' | 'placing-meeple' | 'resolving-scores' | 'waiting';
+        turnAction: 'draw-or-place-tile' | 'place-meeple' | 'resolve-score' | 'waiting';
         onHide: () => void;
     } = $props();
 </script>
@@ -27,9 +27,9 @@
         </button>
     </div>
     <ol class="step-indicator" aria-label="Turn steps">
-        <li class:active={turnPhase === 'placing-tile'}>1. Place Tile</li>
-        <li class:active={turnPhase === 'placing-meeple'}>2. Place Meeple</li>
-        <li class:active={turnPhase === 'resolving-scores'}>3. Score</li>
+        <li class:active={turnAction === 'draw-or-place-tile'}>1. Place Tile</li>
+        <li class:active={turnAction === 'place-meeple'}>2. Place Meeple</li>
+        <li class:active={turnAction === 'resolve-score'}>3. Score</li>
     </ol>
 </header>
 

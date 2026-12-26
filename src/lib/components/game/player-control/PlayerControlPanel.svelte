@@ -49,50 +49,60 @@
         onSkipMeeple: () => void;
     } = $props();
 
-    const pendingPigDecision = $derived(game.pendingPigDecisions[0] ?? null);
+    const turnAction = $derived(game.turnAction);
+    const pendingPigDecision = $derived(
+        turnAction.type === 'resolve-pig'
+            ? (game.pendingPigDecisions.find(
+                  ({ pigMeepleId }) => pigMeepleId === turnAction.decisionId,
+              ) ?? null)
+            : null,
+    );
     const pendingPigPlayer = $derived(
         pendingPigDecision
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
     const activeControlPlayer = $derived(
-        game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
+        turnAction.type === 'resolve-pig' ? pendingPigPlayer : game.currentPlayer,
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
     const dragonPlacementStep = $derived(
-        game.turnPhase === 'placing-held-dragon'
+        turnAction.type === 'redeploy-held-dragon'
             ? 'held'
-            : game.turnPhase === 'placing-dragon'
+            : turnAction.type === 'place-dragon-hoard'
               ? 'hoard'
-              : game.turnPhase === 'orienting-dragon-after-first-sweep'
+              : turnAction.type === 'orient-dragon' && turnAction.sweep === 'first'
                 ? 'first-sweep'
                 : 'second-sweep',
     );
     const activeControlPanelMode = $derived(resolveActiveControlPanelMode());
 
     function resolveActiveControlPanelMode(): ControlPanelMode {
-        if (game.gameOver) return 'waiting';
-        if (game.turnPhase === 'dragon-symbol-confirm') return 'dragon-symbol-confirm';
-        if (game.turnPhase === 'resolving-scores') return 'resolving-scores';
-        if (game.turnPhase === 'placing-fairy') return 'fairy';
-        if (game.turnPhase === 'resolving-pigs' && pendingPigDecision) return 'pig-decision';
-        if (game.turnPhase === 'builder-double-turn-confirm') return 'builder-double-turn-confirm';
-        if (game.turnPhase === 'placing-meeple' && game.pendingMeepleTile) return 'placing-meeple';
-        if (
-            game.turnPhase === 'placing-held-dragon' ||
-            (game.turnPhase === 'placing-dragon' && game.pendingMeepleTile) ||
-            game.turnPhase === 'orienting-dragon-after-first-sweep' ||
-            game.turnPhase === 'orienting-dragon-after-second-sweep'
-        ) {
-            return 'dragon';
+        switch (turnAction.type) {
+            case 'confirm-dragon-symbol':
+                return 'dragon-symbol-confirm';
+            case 'resolve-score':
+                return 'resolving-scores';
+            case 'place-fairy':
+                return 'fairy';
+            case 'resolve-pig':
+                return pendingPigDecision ? 'pig-decision' : 'waiting';
+            case 'confirm-builder-double-turn':
+                return 'builder-double-turn-confirm';
+            case 'place-meeple':
+                return game.pendingMeepleTile ? 'placing-meeple' : 'waiting';
+            case 'redeploy-held-dragon':
+            case 'place-dragon-hoard':
+            case 'orient-dragon':
+                return 'dragon';
+            case 'draw-or-place-tile':
+                return game.nextTile || game.nextTileChoice ? 'placing-tile' : 'waiting';
+            case 'game-over':
+                return 'waiting';
         }
-        if (game.turnPhase === 'placing-tile' && (game.nextTile || game.nextTileChoice)) {
-            return 'placing-tile';
-        }
-        return 'waiting';
     }
 
-    const phaseTitle = $derived(
+    const actionTitle = $derived(
         game.gameOver
             ? 'Game over'
             : activeControlPanelMode === 'dragon-symbol-confirm'
@@ -118,7 +128,7 @@
 
     function handleRotationShortcut(event: KeyboardEvent) {
         if (
-            game.turnPhase !== 'placing-tile' ||
+            turnAction.type !== 'draw-or-place-tile' ||
             !game.nextTile ||
             event.altKey ||
             event.ctrlKey ||
@@ -213,8 +223,8 @@
         {:else}
             <ControlPanelHeader
                 playerName={activeControlPlayer?.name ?? 'Player'}
-                turnPhase={activeControlPanelMode === 'resolving-scores'
-                    ? 'resolving-scores'
+                turnAction={activeControlPanelMode === 'resolving-scores'
+                    ? 'resolve-score'
                     : 'waiting'}
                 onHide={() => (showControlPanel = false)}
             />
@@ -262,7 +272,7 @@
                     <span class="footer-hint">
                         {game.gameOver
                             ? 'Final scores are shown in the player rail.'
-                            : 'Waiting for the next game phase.'}
+                            : 'Waiting for the next game action.'}
                     </span>
                 {/if}
             </footer>
@@ -278,7 +288,7 @@
         onclick={() => (showControlPanel = true)}
     >
         <span class="player-indicator" aria-hidden="true"></span>
-        <span>{phaseTitle} · {activeControlPlayer?.name ?? 'Player'}</span>
+        <span>{actionTitle} · {activeControlPlayer?.name ?? 'Player'}</span>
         <strong>Show</strong>
     </button>
 {/if}

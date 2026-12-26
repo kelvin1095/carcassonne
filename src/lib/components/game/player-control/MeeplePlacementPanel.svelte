@@ -167,7 +167,7 @@
     </button>
 {/snippet}
 
-<ControlPanelHeader {playerName} turnPhase="placing-meeple" {onHide} />
+<ControlPanelHeader {playerName} turnAction="place-meeple" {onHide} />
 
 <div class="control-body" id="player-control-content">
     <div class="meeple-choice-area">

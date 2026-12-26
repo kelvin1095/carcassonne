@@ -29,14 +29,21 @@
             ]),
         ),
     );
-    const pendingPigDecision = $derived(game.pendingPigDecisions[0] ?? null);
+    const turnAction = $derived(game.turnAction);
+    const pendingPigDecision = $derived(
+        turnAction.type === 'resolve-pig'
+            ? (game.pendingPigDecisions.find(
+                  ({ pigMeepleId }) => pigMeepleId === turnAction.decisionId,
+              ) ?? null)
+            : null,
+    );
     const pendingPigPlayer = $derived(
         pendingPigDecision
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
     const activeControlPlayer = $derived(
-        game.turnPhase === 'resolving-pigs' ? pendingPigPlayer : game.currentPlayer,
+        turnAction.type === 'resolve-pig' ? pendingPigPlayer : game.currentPlayer,
     );
 
     /** Starts dragging the next tile from the user's pointer position. */
@@ -97,7 +104,7 @@
                 placedTiles={game.getDisplayPlacedTiles()}
                 players={game.players}
                 scoringMeepleIds={new Set(game.activeScoreEvent?.returnedMeepleIds ?? [])}
-                meeplePlacementTile={game.turnPhase === 'placing-meeple'
+                meeplePlacementTile={turnAction.type === 'place-meeple'
                     ? game.pendingMeepleTile
                     : null}
                 {meeplePlacementTargets}

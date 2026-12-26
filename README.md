@@ -98,7 +98,7 @@ Project conventions:
 
 - [Terminology](./doc/terminology.md)
 - [Coding standards](./doc/coding_standards.md)
-- [Turn phases](./doc/turn_phases.md)
+- [Turn actions](./doc/turn_actions.md)
 
 Run the type and Svelte checks while changing game logic or components:
 

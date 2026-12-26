@@ -138,7 +138,9 @@
             <span>Play as</span>
             <select
                 value={lab.game.currentPlayerIndex}
-                disabled={!['placing-tile', 'placing-meeple'].includes(lab.game.turnPhase)}
+                disabled={!['draw-or-place-tile', 'place-meeple'].includes(
+                    lab.game.turnAction.type,
+                )}
                 onchange={changePlayer}
             >
                 {#each lab.game.players as player, index (player.id)}

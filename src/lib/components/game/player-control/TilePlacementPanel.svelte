@@ -21,7 +21,7 @@
     } = $props();
 </script>
 
-<ControlPanelHeader {playerName} turnPhase="placing-tile" {onHide} />
+<ControlPanelHeader {playerName} turnAction="draw-or-place-tile" {onHide} />
 
 <div class="control-body" id="player-control-content">
     {#if game.nextTileChoice}

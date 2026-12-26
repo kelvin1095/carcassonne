@@ -62,16 +62,15 @@ export interface FairyPlacementTarget {
     featureId: string;
 }
 
-export type TurnPhase =
-    | 'placing-tile'
-    | 'dragon-symbol-confirm'
-    | 'placing-held-dragon'
-    | 'placing-dragon'
-    | 'orienting-dragon-after-first-sweep'
-    | 'orienting-dragon-after-second-sweep'
-    | 'placing-meeple'
-    | 'resolving-scores'
-    | 'placing-fairy'
-    | 'resolving-pigs'
-    | 'builder-double-turn-confirm'
-    | 'game-over';
+export type TurnAction =
+    | { readonly type: 'draw-or-place-tile' }
+    | { readonly type: 'place-meeple'; readonly tileId: string }
+    | { readonly type: 'resolve-score'; readonly eventId: string }
+    | { readonly type: 'resolve-pig'; readonly decisionId: string }
+    | { readonly type: 'place-fairy'; readonly meepleIds: readonly string[] }
+    | { readonly type: 'redeploy-held-dragon'; readonly playerId: string }
+    | { readonly type: 'confirm-dragon-symbol'; readonly tileId: string }
+    | { readonly type: 'orient-dragon'; readonly sweep: 'first' | 'second' }
+    | { readonly type: 'place-dragon-hoard'; readonly tileId: string }
+    | { readonly type: 'confirm-builder-double-turn'; readonly playerId: string }
+    | { readonly type: 'game-over' };

@@ -112,7 +112,8 @@ pendingPigDecisions;
 pendingBuilderDoubleTurn;
 ```
 
-Use `turnPhase` for the explicit game-loop stage. Avoid introducing synonyms such as `turnStep` or
+Use `turnAction` for the explicit, blocking game-loop operation. Prefer action names that describe
+the command the player or system may perform next. Avoid generic synonyms such as `turnStep` or
 `turnStage`.
 
 ## Stable external vocabulary
