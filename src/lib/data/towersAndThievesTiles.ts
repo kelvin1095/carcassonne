@@ -75,8 +75,8 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 type: 'tower',
                 edges: [],
                 anchor: {
-                    x: 0.27265,
-                    y: 0.29345,
+                    x: 0.28203,
+                    y: 0.42939,
                 },
             },
         ],
@@ -144,8 +144,8 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 type: 'tower',
                 edges: [],
                 anchor: {
-                    x: 0.57265,
-                    y: 0.2747,
+                    x: 0.56953,
+                    y: 0.4122,
                 },
             },
         ],
@@ -212,7 +212,7 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 edges: [],
                 anchor: {
                     x: 0.7539,
-                    y: 0.26845,
+                    y: 0.42001,
                 },
             },
         ],
@@ -268,8 +268,8 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 type: 'tower',
                 edges: [],
                 anchor: {
-                    x: 0.74765,
-                    y: 0.26689,
+                    x: 0.74609,
+                    y: 0.41845,
                 },
             },
         ],
@@ -685,8 +685,8 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 type: 'tower',
                 edges: [],
                 anchor: {
-                    x: 0.73203,
-                    y: 0.41845,
+                    x: 0.7289,
+                    y: 0.55439,
                 },
             },
         ],
@@ -1063,8 +1063,8 @@ export const towersAndThievesTiles: TileDefinition[] = [
                 type: 'tower',
                 edges: [],
                 anchor: {
-                    x: 0.37265,
-                    y: 0.37158,
+                    x: 0.36953,
+                    y: 0.50283,
                 },
             },
         ],

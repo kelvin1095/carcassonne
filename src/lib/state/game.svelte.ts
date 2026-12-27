@@ -52,6 +52,8 @@ import {
 import { resolveFinalScoring } from '#lib/state/finalScoring.ts';
 import {
     calculateEndGameWatchmanPoints,
+    getThiefTowerFloorTargets,
+    getTowerKey,
     hasTowerWatchmen,
     resolveThiefTowerFloors,
     resolveThiefWatchmen,
@@ -429,6 +431,46 @@ export class GameState {
         return true;
     }
 
+    /** Returns the valid tower choices for the active thief floor selection. */
+    getThiefTowerFloorTargets(): TowerState[] {
+        if (this.turnAction.type !== 'select-thief-tower-floors') return [];
+        const towerKeys = new Set(this.turnAction.towerKeys);
+        return getThiefTowerFloorTargets({
+            towers: this.towers,
+            placedTiles: this.placedTiles,
+        }).filter((tower) => towerKeys.has(getTowerKey(tower)));
+    }
+
+    /** Applies a validated thief floor selection and proceeds to Watchman resolution. */
+    confirmThiefTowerFloorSelection(selectedTowerKeys: readonly string[]): boolean {
+        const action = this.turnAction;
+        const tile = this.nextTile;
+        if (
+            this.gameOver ||
+            action.type !== 'select-thief-tower-floors' ||
+            !tile ||
+            action.tileId !== tile.id ||
+            typeof tile.effect !== 'object' ||
+            tile.effect.type !== 'thief' ||
+            new Set(selectedTowerKeys).size !== selectedTowerKeys.length ||
+            selectedTowerKeys.length !== action.floorsToAdd ||
+            selectedTowerKeys.some((key) => !action.towerKeys.includes(key))
+        ) {
+            return false;
+        }
+
+        const floorResult = resolveThiefTowerFloors({
+            floorTokensRemaining: this.towerFloorTokensRemaining,
+            towers: this.towers,
+            placedTiles: this.placedTiles,
+            selectedTowerKeys,
+        });
+        this.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
+        this.towers = floorResult.towers;
+        this.resolveThiefEffect(tile, tile.effect.watchmanPoints, floorResult.floorsAdded ?? 0);
+        return true;
+    }
+
     /** Places a meeple on a feature of the tile just placed. */
     placeMeeple(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
         const pendingTile = this.pendingMeepleTile;
@@ -769,62 +811,83 @@ export class GameState {
                 towers: this.towers,
                 placedTiles: this.placedTiles,
             });
-            this.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
-            this.towers = floorResult.towers;
-
-            if (!hasTowerWatchmen({ towers: this.towers, placedTiles: this.placedTiles })) {
+            if (floorResult.requiresSelection) {
+                const towerTargets = getThiefTowerFloorTargets({
+                    towers: this.towers,
+                    placedTiles: this.placedTiles,
+                });
                 this.transitionTo({
-                    type: 'confirm-tower-effect',
+                    type: 'select-thief-tower-floors',
                     tileId: tile.id,
-                    kind: 'thief',
-                    floorsAdded: floorResult.floorsAdded ?? 0,
-                    replaceDraw: true,
+                    floorsToAdd: this.towerFloorTokensRemaining,
+                    towerKeys: towerTargets.map(getTowerKey),
                 });
                 return;
             }
+            this.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
+            this.towers = floorResult.towers;
+            this.resolveThiefEffect(tile, effect.watchmanPoints, floorResult.floorsAdded ?? 0);
+            return;
+        }
+    }
 
-            const beforeScores = new Map(
-                this.players.map(({ id, score: playerScore }) => [id, playerScore]),
-            );
-            const beforeMeepleIds = new Set(
-                this.placedTiles.flatMap(({ meeplePlacements }) =>
-                    meeplePlacements.map(({ meepleId }) => meepleId),
-                ),
-            );
-            const beforeMeeplePlacements = getMeeplePlacementSnapshots(this.placedTiles);
-            const watchmanResult = resolveThiefWatchmen({
-                players: this.players,
-                placedTiles: this.placedTiles,
-                towers: floorResult.towers,
-                watchmanPoints: effect.watchmanPoints,
-                fairyMeepleId: this.fairyMeepleId,
-            });
-            const scoreEvent = createScoreEvent({
-                id: `thief-${this.scoreEvents.length}`,
-                kind: 'thief',
-                label: 'Watchtower scoring',
-                componentCells: watchmanResult.scoredTowerCells,
-                players: watchmanResult.players,
-                placedTiles: watchmanResult.placedTiles,
-                beforeScores,
-                beforeMeepleIds,
-                beforeMeeplePlacements,
-            });
-
-            this.players = watchmanResult.players;
-            this.placedTiles = watchmanResult.placedTiles;
-            this.towers = watchmanResult.towers;
-            this.fairyMeepleId = watchmanResult.fairyMeepleId;
-            if (scoreEvent) this.scoreEvents = [...this.scoreEvents, scoreEvent];
+    /** Completes Watchman scoring and queues the thief effect acknowledgement. */
+    private resolveThiefEffect(
+        tile: TileDefinition,
+        watchmanPoints: number,
+        floorsAdded: number,
+    ): void {
+        if (!hasTowerWatchmen({ towers: this.towers, placedTiles: this.placedTiles })) {
             this.transitionTo({
                 type: 'confirm-tower-effect',
                 tileId: tile.id,
                 kind: 'thief',
-                floorsAdded: floorResult.floorsAdded ?? 0,
-                replaceDraw: false,
+                floorsAdded,
+                replaceDraw: true,
             });
             return;
         }
+
+        const beforeScores = new Map(
+            this.players.map(({ id, score: playerScore }) => [id, playerScore]),
+        );
+        const beforeMeepleIds = new Set(
+            this.placedTiles.flatMap(({ meeplePlacements }) =>
+                meeplePlacements.map(({ meepleId }) => meepleId),
+            ),
+        );
+        const beforeMeeplePlacements = getMeeplePlacementSnapshots(this.placedTiles);
+        const watchmanResult = resolveThiefWatchmen({
+            players: this.players,
+            placedTiles: this.placedTiles,
+            towers: this.towers,
+            watchmanPoints,
+            fairyMeepleId: this.fairyMeepleId,
+        });
+        const scoreEvent = createScoreEvent({
+            id: `thief-${this.scoreEvents.length}`,
+            kind: 'thief',
+            label: 'Watchtower scoring',
+            componentCells: watchmanResult.scoredTowerCells,
+            players: watchmanResult.players,
+            placedTiles: watchmanResult.placedTiles,
+            beforeScores,
+            beforeMeepleIds,
+            beforeMeeplePlacements,
+        });
+
+        this.players = watchmanResult.players;
+        this.placedTiles = watchmanResult.placedTiles;
+        this.towers = watchmanResult.towers;
+        this.fairyMeepleId = watchmanResult.fairyMeepleId;
+        if (scoreEvent) this.scoreEvents = [...this.scoreEvents, scoreEvent];
+        this.transitionTo({
+            type: 'confirm-tower-effect',
+            tileId: tile.id,
+            kind: 'thief',
+            floorsAdded,
+            replaceDraw: false,
+        });
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */

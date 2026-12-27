@@ -94,11 +94,14 @@
     /** Resolves a meeple placement into its anchor and player appearance. */
     function getMeepleDisplay(
         placement: MeeplePlacement,
-    ): { x: number; y: number; color: string; type: MeepleType } | null {
+    ): { x: number; y: number; color: string; type: MeepleType; towerHeight?: number } | null {
         const anchor = featuresById.get(placement.featureId)?.anchor;
         const meeple = meepleDisplayById.get(placement.meepleId);
         const rotatedAnchor = getRotatedAnchor(anchor, placedTile.rotation);
-        return rotatedAnchor && meeple ? { ...rotatedAnchor, ...meeple } : null;
+        const tower = towerDisplays.find(({ tower }) => tower.featureId === placement.featureId);
+        return rotatedAnchor && meeple
+            ? { ...rotatedAnchor, ...meeple, towerHeight: tower?.tower.height }
+            : null;
     }
 
     /** Limits each special-feature tile to the special meeple markers it contains. */
@@ -167,16 +170,18 @@
             <span
                 class="meeple-marker"
                 class:meeple-big={display.type === 'big'}
+                class:tower-meeple={display.towerHeight !== undefined}
                 class:scoring-highlight={scoringMeepleIds.has(placement.meepleId)}
                 aria-hidden="true"
-                style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'builder' || display.type === 'pig' ? display.type : 'meeple'}.svg');`}
+                style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --tower-height: ${display.towerHeight ?? 0}; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'builder' || display.type === 'pig' ? display.type : 'meeple'}.svg');`}
             ></span>
             {#if placement.meepleId === fairyMeepleId}
                 <img
                     class="fairy-marker"
+                    class:tower-meeple={display.towerHeight !== undefined}
                     src="/meeple/fairy.svg"
                     alt="Fairy"
-                    style={`left: ${display.x * 100}%; top: ${display.y * 100}%;`}
+                    style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --tower-height: ${display.towerHeight ?? 0};`}
                 />
             {/if}
         {/if}
@@ -204,6 +209,9 @@
 
 <style>
     .tile-overlay {
+        --tower-floor-height: 12px;
+        --meeple-size: 66px;
+
         position: relative;
         min-width: 0;
         min-height: 0;
@@ -215,8 +223,8 @@
     .meeple-marker {
         position: absolute;
         z-index: 4;
-        width: 66px;
-        height: 66px;
+        width: var(--meeple-size);
+        height: var(--meeple-size);
         transform: translate(-50%, -50%);
         background-color: var(--meeple-color);
         mask: var(--meeple-mask) center / contain no-repeat;
@@ -239,6 +247,18 @@
         transform: translate(0, -70%);
         object-fit: contain;
         filter: drop-shadow(0 2px 2px rgb(0 0 0 / 45%));
+    }
+    .tower-meeple {
+        /* The meeple SVG's feet sit about 35% of its height below its center. */
+        --watchman-lift: calc(
+            (var(--tower-height) - 0.5) * var(--tower-floor-height) + 0.35 * var(--meeple-size)
+        );
+    }
+    .meeple-marker.tower-meeple {
+        transform: translate(-50%, calc(-50% - var(--watchman-lift)));
+    }
+    .fairy-marker.tower-meeple {
+        transform: translate(0, calc(-70% - var(--watchman-lift)));
     }
     .dragon-marker {
         position: absolute;
@@ -273,15 +293,15 @@
         position: absolute;
         z-index: 3;
         width: 40px;
-        height: 12px;
+        height: var(--tower-floor-height);
         transform: translate(-50%, -50%);
     }
     .tower-floor {
         position: absolute;
         left: 0;
         width: 40px;
-        height: 12px;
-        bottom: calc(var(--floor-index) * 12px);
+        height: var(--tower-floor-height);
+        bottom: calc(var(--floor-index) * var(--tower-floor-height));
         border: 1px solid rgb(35 35 35 / 70%);
         border-radius: 3px;
         background: #888;

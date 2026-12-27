@@ -10,6 +10,7 @@ export interface TowerPlacementResult {
     floorTokensRemaining: number;
     towers: TowerState[];
     floorsAdded?: number;
+    requiresSelection?: boolean;
 }
 
 export interface ThiefWatchmanResult {
@@ -23,6 +24,11 @@ export interface ThiefWatchmanResult {
 export const TOWER_HEIGHT_LIMIT = 5;
 
 export const WATCHMAN_BASE_POINTS = 5;
+
+/** Returns the stable board identity for a tower feature. */
+export function getTowerKey(tower: TowerState): string {
+    return `${tower.tileX},${tower.tileY}:${tower.featureId}`;
+}
 
 /** Calculates the end-game points awarded for each remaining Watchman. */
 export function calculateEndGameWatchmanPoints(scorecardTile: PlacedTile['tile'] | null): number {
@@ -114,42 +120,78 @@ export function resolveTowerPlacement({
     };
 }
 
-/** Adds one floor to every unoccupied tower that can still grow. */
-export function resolveThiefTowerFloors({
-    floorTokensRemaining,
+/** Returns the towers eligible for a floor when a thief tile is drawn. */
+export function getThiefTowerFloorTargets({
     towers,
     placedTiles,
 }: {
-    floorTokensRemaining: number;
     towers: readonly TowerState[];
     placedTiles: readonly PlacedTile[];
-}): TowerPlacementResult {
-    validateFloorTokensRemaining(floorTokensRemaining);
-    let remaining = floorTokensRemaining;
+}): TowerState[] {
     const occupiedFeatureKeys = new Set(
         placedTiles.flatMap((tile) =>
             tile.meeplePlacements.map((placement) => `${tile.x},${tile.y}:${placement.featureId}`),
         ),
     );
-    const nextTowers = towers.map((tower) => {
-        const key = `${tower.tileX},${tower.tileY}:${tower.featureId}`;
-        if (
-            remaining === 0 ||
-            tower.height >= TOWER_HEIGHT_LIMIT ||
-            tower.meepleId !== undefined ||
-            occupiedFeatureKeys.has(key)
-        ) {
-            return tower;
-        }
+    return towers.filter(
+        (tower) =>
+            tower.height < TOWER_HEIGHT_LIMIT &&
+            tower.meepleId === undefined &&
+            !occupiedFeatureKeys.has(getTowerKey(tower)),
+    );
+}
 
-        remaining--;
-        return { ...tower, height: tower.height + 1 };
-    });
+/** Adds one floor to every eligible tower, or to an explicitly selected set. */
+export function resolveThiefTowerFloors({
+    floorTokensRemaining,
+    towers,
+    placedTiles,
+    selectedTowerKeys,
+}: {
+    floorTokensRemaining: number;
+    towers: readonly TowerState[];
+    placedTiles: readonly PlacedTile[];
+    selectedTowerKeys?: readonly string[];
+}): TowerPlacementResult {
+    validateFloorTokensRemaining(floorTokensRemaining);
+    const eligibleTowers = getThiefTowerFloorTargets({ towers, placedTiles });
+    const eligibleKeys = new Set(eligibleTowers.map(getTowerKey));
+    const requiredCount = Math.min(floorTokensRemaining, eligibleTowers.length);
+    let towerKeysToGrow: Set<string>;
+
+    if (selectedTowerKeys === undefined) {
+        if (floorTokensRemaining > 0 && floorTokensRemaining < eligibleTowers.length) {
+            return {
+                floorTokensRemaining,
+                towers: [...towers],
+                floorsAdded: 0,
+                requiresSelection: true,
+            };
+        }
+        towerKeysToGrow = new Set(
+            eligibleTowers.slice(0, requiredCount).map((tower) => getTowerKey(tower)),
+        );
+    } else {
+        const selectedKeys = new Set(selectedTowerKeys);
+        if (
+            selectedKeys.size !== selectedTowerKeys.length ||
+            selectedKeys.size !== requiredCount ||
+            selectedTowerKeys.some((key) => !eligibleKeys.has(key))
+        ) {
+            throw new Error(`Select exactly ${requiredCount} distinct eligible towers`);
+        }
+        towerKeysToGrow = selectedKeys;
+    }
+
+    const nextTowers = towers.map((tower) =>
+        towerKeysToGrow.has(getTowerKey(tower)) ? { ...tower, height: tower.height + 1 } : tower,
+    );
+    const floorsAdded = towerKeysToGrow.size;
 
     return {
-        floorTokensRemaining: remaining,
+        floorTokensRemaining: floorTokensRemaining - floorsAdded,
         towers: nextTowers,
-        floorsAdded: floorTokensRemaining - remaining,
+        floorsAdded,
     };
 }
 

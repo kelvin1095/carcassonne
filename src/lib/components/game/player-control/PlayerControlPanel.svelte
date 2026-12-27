@@ -18,6 +18,7 @@
         | 'dragon'
         | 'fairy'
         | 'builder-double-turn-confirm'
+        | 'tower-floor-selection'
         | 'tower-effect-confirm'
         | 'pig-decision'
         | 'placing-tile'
@@ -93,6 +94,8 @@
                 return 'builder-double-turn-confirm';
             case 'confirm-tower-effect':
                 return 'tower-effect-confirm';
+            case 'select-thief-tower-floors':
+                return 'tower-floor-selection';
             case 'place-meeple':
                 return game.pendingMeepleTile ? 'placing-meeple' : 'waiting';
             case 'redeploy-held-dragon':
@@ -106,31 +109,36 @@
         }
     }
 
-    const actionTitle = $derived(
-        game.gameOver
-            ? 'Game over'
-            : activeControlPanelMode === 'dragon-symbol-confirm'
-              ? 'Dragon symbol drawn'
-              : activeControlPanelMode === 'dragon'
-                ? 'Dragon placement'
-                : activeControlPanelMode === 'fairy'
-                  ? 'Fairy placement'
-                  : activeControlPanelMode === 'pig-decision'
-                    ? 'Pig scoring'
-                    : activeControlPanelMode === 'builder-double-turn-confirm'
-                      ? 'Builder double turn'
-                      : activeControlPanelMode === 'tower-effect-confirm'
-                        ? 'Tower effect'
-                        : activeControlPanelMode === 'placing-meeple'
-                          ? 'Meeple placement'
-                          : activeControlPanelMode === 'resolving-scores'
-                            ? 'Scoring'
-                            : game.nextTileChoice
-                              ? 'Choose river end'
-                              : activeControlPanelMode === 'waiting'
-                                ? 'Waiting'
-                                : 'Tile placement',
-    );
+    const actionTitle = $derived(resolveActionTitle());
+
+    function resolveActionTitle(): string {
+        if (game.gameOver) return 'Game over';
+
+        switch (activeControlPanelMode) {
+            case 'dragon-symbol-confirm':
+                return 'Dragon symbol drawn';
+            case 'dragon':
+                return 'Dragon placement';
+            case 'fairy':
+                return 'Fairy placement';
+            case 'pig-decision':
+                return 'Pig scoring';
+            case 'builder-double-turn-confirm':
+                return 'Builder double turn';
+            case 'tower-floor-selection':
+                return 'Choose tower floors';
+            case 'tower-effect-confirm':
+                return 'Tower effect';
+            case 'placing-meeple':
+                return 'Meeple placement';
+            case 'resolving-scores':
+                return 'Scoring';
+            case 'waiting':
+                return 'Waiting';
+        }
+
+        return game.nextTileChoice ? 'Choose river end' : 'Tile placement';
+    }
 
     function handleRotationShortcut(event: KeyboardEvent) {
         if (
@@ -217,6 +225,18 @@
                 kind={turnAction.kind}
                 floorsAdded={turnAction.floorsAdded}
                 onConfirm={() => game.confirmTowerEffect()}
+                onHide={() => (showControlPanel = false)}
+            />
+        {:else if activeControlPanelMode === 'tower-floor-selection' && turnAction.type === 'select-thief-tower-floors'}
+            <TowerEffectConfirmPanel
+                playerName={activeControlPlayer?.name ?? 'Player'}
+                tileDefinition={game.nextTile}
+                rotation={game.rotation}
+                kind="thief"
+                floorsAdded={0}
+                floorsToAdd={turnAction.floorsToAdd}
+                towerTargets={game.getThiefTowerFloorTargets()}
+                onConfirm={(towerKeys) => game.confirmThiefTowerFloorSelection(towerKeys)}
                 onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'placing-tile'}

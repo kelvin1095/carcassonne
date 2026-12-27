@@ -87,6 +87,12 @@ export type TurnAction =
           readonly floorsAdded: number;
           readonly replaceDraw?: boolean;
       }
+    | {
+          readonly type: 'select-thief-tower-floors';
+          readonly tileId: string;
+          readonly floorsToAdd: number;
+          readonly towerKeys: readonly string[];
+      }
     | { readonly type: 'orient-dragon'; readonly sweep: 'first' | 'second' }
     | { readonly type: 'place-dragon-hoard'; readonly tileId: string }
     | { readonly type: 'confirm-builder-double-turn'; readonly playerId: string }

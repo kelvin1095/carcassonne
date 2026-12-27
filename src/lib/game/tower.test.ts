@@ -227,6 +227,96 @@ describe('tower floor placement', () => {
         expect(result.towers.map(({ height }) => height)).toEqual([2, 1, 5]);
     });
 
+    it('requires a choice instead of assigning scarce floors by tower order', () => {
+        const first = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 1,
+        };
+        const second = { ...first, tileX: 1, cellX: 1 };
+        const result = resolveThiefTowerFloors({
+            floorTokensRemaining: 1,
+            towers: [first, second],
+            placedTiles: [],
+        });
+
+        expect(result.requiresSelection).toBe(true);
+        expect(result.floorTokensRemaining).toBe(1);
+        expect(result.floorsAdded).toBe(0);
+        expect(result.towers).toEqual([first, second]);
+    });
+
+    it('adds thief floors only to the explicitly selected towers', () => {
+        const first = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 1,
+        };
+        const second = { ...first, tileX: 1, cellX: 1 };
+        const result = resolveThiefTowerFloors({
+            floorTokensRemaining: 1,
+            towers: [first, second],
+            placedTiles: [],
+            selectedTowerKeys: ['1,0:tower_1'],
+        });
+
+        expect(result.floorTokensRemaining).toBe(0);
+        expect(result.floorsAdded).toBe(1);
+        expect(result.towers.map(({ height }) => height)).toEqual([1, 2]);
+    });
+
+    it.each([
+        { selection: [], label: 'too few towers' },
+        { selection: ['0,0:tower_1', '0,0:tower_1'], label: 'duplicate towers' },
+        { selection: ['2,0:tower_1'], label: 'an ineligible tower' },
+    ])('rejects $label during thief floor selection', ({ selection }) => {
+        const first = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 1,
+        };
+        const second = { ...first, tileX: 1, cellX: 1 };
+
+        expect(() =>
+            resolveThiefTowerFloors({
+                floorTokensRemaining: 1,
+                towers: [first, second],
+                placedTiles: [],
+                selectedTowerKeys: selection,
+            }),
+        ).toThrow(/exactly 1 distinct eligible towers/);
+    });
+
+    it('does not grow towers when the shared thief floor supply is empty', () => {
+        const tower = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 1,
+        };
+        const result = resolveThiefTowerFloors({
+            floorTokensRemaining: 0,
+            towers: [tower],
+            placedTiles: [],
+        });
+
+        expect(result.requiresSelection).toBeUndefined();
+        expect(result.floorTokensRemaining).toBe(0);
+        expect(result.floorsAdded).toBe(0);
+        expect(result.towers).toEqual([tower]);
+    });
+
     it('treats a meeple placement record as tower occupancy', () => {
         const result = resolveThiefTowerFloors({
             floorTokensRemaining: 20,
