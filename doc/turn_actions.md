@@ -23,6 +23,7 @@ Select active player
   -> orient the Dragon
   -> perform the second Dragon sweep
   -> orient the Dragon
+  -> resolve the Thief symbol on the next tile, if applicable
   -> draw or place a tile
 ```
 
@@ -33,6 +34,7 @@ redeploy-held-dragon
 confirm-dragon-symbol
 orient-dragon { sweep: 'first' }
 orient-dragon { sweep: 'second' }
+confirm-tower-effect { kind: 'thief' }
 draw-or-place-tile
 ```
 
@@ -42,11 +44,24 @@ Fairy's owner.
 
 Tile choice and rotation remain sub-actions of `draw-or-place-tile`.
 
+When a Thief tile is next, the Thief effect is calculated before tile
+placement. First, every unoccupied tower gains one floor where inventory and
+height limits allow. If all towers are then unoccupied, the Thief tile is moved
+beside the scorecard after confirmation and replaces any previous scorecard
+tile. A Tower tile replaces the draw when one remains; otherwise, the next
+regular tile is drawn. If neither supply has a replacement, the game proceeds
+to final scoring.
+
+When Watchmen exist, every Watchman scores the tile's `watchmanPoints` and
+returns after tower growth. Confirmation enters `resolve-score` before
+returning to `draw-or-place-tile`, after which the Thief tile is placed.
+
 ### 2. Place the tile and Meeple
 
 ```text
 draw-or-place-tile
   -> place the tile and remove it from the deck
+  -> confirm a tower-foundation floor, if applicable
   -> place-meeple
   -> place or skip a Meeple
   -> calculate completed-feature scoring
@@ -55,10 +70,28 @@ draw-or-place-tile
 `place-meeple` carries the placed tile's definition ID. Placing and skipping a
 Meeple use the same scoring and post-placement path.
 
+Tower foundation placement produces:
+
+```text
+confirm-tower-effect {
+  kind: 'foundation',
+  tileId,
+  floorsAdded
+}
+  -> place-meeple
+```
+
+Tower-range Watchman selection is not a separate interrupt. During
+`place-meeple`, the player may target an unoccupied tower when any cell of the
+newly placed tile is zero through `height` cells away on the same row or
+column. Zero distance covers placement on a newly placed tower foundation.
+Intermediate gaps are allowed, and Magic Portal access does not bypass tower
+range.
+
 ### 3. Present scoring
 
-Completed features, Pig scoring, and end-game scoring are calculated before
-their events are presented:
+Completed features, Pig scoring, Thief Watchmen, and end-game scoring are
+calculated before their events are presented:
 
 ```text
 resolve-score { eventId }
@@ -100,7 +133,9 @@ When no post-placement action remains:
 - A confirmed Builder bonus starts another tile placement for the same player.
 
 The final tile passes through normal completed-feature scoring before final
-unfinished-feature, field, goods-majority, and Fairy scoring.
+unfinished-feature, field, goods-majority, Fairy, and Watchman scoring.
+Each remaining Watchman scores 5 points plus the `watchmanPoints` value of the
+tile beside the scorecard, or 5 points when there is no scorecard tile.
 
 ## Action payloads
 
@@ -109,6 +144,10 @@ Payloads identify the decision currently being resolved:
 - `eventId` selects the active score event.
 - `decisionId` identifies the active Pig by its Meeple ID.
 - `tileId` identifies a pending Meeple-placement, Dragon-symbol, or hoard tile.
+- `kind` distinguishes a tower `foundation` effect from a `thief` effect.
+- `floorsAdded` reports the automatic floor changes shown by the tower effect.
+- `replaceDraw` indicates that confirming an unoccupied Thief effect moves the
+  Thief beside the scorecard and draws its replacement.
 - `playerId` identifies a held Dragon or Builder decision owner.
 - `meepleIds` lists the currently legal Fairy targets.
 - `sweep` distinguishes first and second Dragon orientations.

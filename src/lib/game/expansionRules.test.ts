@@ -44,6 +44,7 @@ describe('expansion tile setup', () => {
         expect(setup.openingEndChoice).toBeUndefined();
         expect(setup.regularTiles.every(({ category }) => category === 'regular')).toBe(true);
         expect(setup.regularTiles).not.toContain(setup.startingTile);
+        expect(setup.towerTiles).toEqual([]);
     });
 
     it('creates a river opening and two Dragon & Fairy end choices', () => {
@@ -53,5 +54,13 @@ describe('expansion tile setup', () => {
         expect(setup.openingTiles.every(({ role }) => role !== 'riverStart')).toBe(true);
         expect(setup.openingEndChoice?.choices).toHaveLength(2);
         expect(setup.openingEndChoice?.choices.every(({ role }) => role === 'riverEnd')).toBe(true);
+    });
+
+    it('includes the Towers & Thieves river foundation in river opening tiles', () => {
+        const setup = getExpansionTileSetup(['river', 'towers-and-thieves']);
+
+        expect(setup.openingTiles.some(({ id }) => id === 'towersAndThieves_018')).toBe(true);
+        expect(setup.towerTiles).toHaveLength(5);
+        expect(setup.towerTiles.every(({ category }) => category === 'tower')).toBe(true);
     });
 });

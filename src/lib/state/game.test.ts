@@ -8,10 +8,16 @@ import type {
     TileDefinition,
 } from '#lib/types/tiles.ts';
 import type { TurnAction } from '#lib/types/game.ts';
+import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
+import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
 
 class ActionTestGameState extends GameState {
     setTurnAction(action: TurnAction): void {
         this.transitionTo(action);
+    }
+
+    resolveDrawEffects(): void {
+        this.triggerThiefEffectIfNeeded();
     }
 }
 
@@ -567,6 +573,47 @@ describe('game turns', () => {
         expect(game.dragon).toEqual({ cellX: 1, cellY: 0, direction: 'east' });
     });
 
+    it('clears a tower watchman when a Dragon sweep removes it', () => {
+        const startingTile = roadTile('dragon-start', ['east']);
+        const towerTile = roadTile('tower-tile', ['west']);
+        towerTile.features = [
+            {
+                id: 'tower_1',
+                type: 'tower',
+                edges: [],
+                anchor: { x: 0.5, y: 0.5 },
+            },
+        ];
+        const game = new ActionTestGameState([], startingTile, [
+            'dragon-and-fairy',
+            'towers-and-thieves',
+        ]);
+        game.initializePlayers(1);
+        const watchmanId = game.players[0]!.meeples[0]!.id;
+        game.placedTiles.push({
+            tile: towerTile,
+            x: 1,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [{ meepleId: watchmanId, featureId: 'tower_1', cellX: 1, cellY: 0 }],
+        });
+        game.towers.push({
+            tileX: 1,
+            tileY: 0,
+            cellX: 1,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 2,
+            meepleId: watchmanId,
+        });
+        game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
+        game.setTurnAction({ type: 'orient-dragon', sweep: 'first' });
+
+        expect(game.placeDragon('east')).toBe(true);
+        expect(game.placedTiles[1]?.meeplePlacements).toEqual([]);
+        expect(game.towers[0]?.meepleId).toBeUndefined();
+    });
+
     it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {
         const startingTile = baseGameTiles[0]!;
         const nextTile = baseGameTiles[1]!;
@@ -633,6 +680,463 @@ describe('game turns', () => {
         expect(game.tileDeck).toEqual([spareTile]);
         expect(game.turnAction.type).toBe('place-meeple');
         expect(game.pendingMeepleTile).toEqual(result.placedTile);
+    });
+
+    it('places and tracks one tower floor on a tower foundation', () => {
+        const startingTile = createTile('tower-start', { edges: { east: 'field' } });
+        const foundationTile = createTile('tower-foundation', {
+            edges: { west: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.tileDeck = [foundationTile];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.towerFloorTokensRemaining).toBe(19);
+        expect(game.towers).toEqual([
+            {
+                tileX: 1,
+                tileY: 0,
+                cellX: 1,
+                cellY: 0,
+                featureId: 'tower_1',
+                height: 1,
+            },
+        ]);
+        expect(game.turnAction).toEqual({
+            type: 'confirm-tower-effect',
+            tileId: 'tower-foundation',
+            kind: 'foundation',
+            floorsAdded: 1,
+        });
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.turnAction).toEqual({
+            type: 'place-meeple',
+            tileId: 'tower-foundation',
+        });
+    });
+
+    it('places a tower floor on the Towers & Thieves river foundation', () => {
+        const startingTile = createTile('river-start', { edges: { west: 'river' } });
+        const riverFoundation = towersAndThievesTiles.find(
+            ({ id }) => id === 'towersAndThieves_018',
+        );
+        if (!riverFoundation) throw new Error('Missing Towers & Thieves river foundation');
+
+        const game = new GameState([], startingTile, ['river', 'towers-and-thieves']);
+        game.tileDeck = [riverFoundation];
+
+        expect(game.placeNextTile(-1, 0).placed).toBe(true);
+        expect(game.towerFloorTokensRemaining).toBe(19);
+        expect(game.towers).toEqual([
+            {
+                tileX: -1,
+                tileY: 0,
+                cellX: -1,
+                cellY: 0,
+                featureId: 'tower_1',
+                height: 1,
+            },
+        ]);
+        expect(game.turnAction).toMatchObject({
+            type: 'confirm-tower-effect',
+            kind: 'foundation',
+            floorsAdded: 1,
+        });
+    });
+
+    it('does not consume tower inventory for an invalid tile placement', () => {
+        const startingTile = createTile('tower-start');
+        const foundationTile = createTile('tower-foundation', {
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.tileDeck = [foundationTile];
+
+        expect(game.placeNextTile(0, 0).placed).toBe(false);
+        expect(game.towerFloorTokensRemaining).toBe(20);
+        expect(game.towers).toEqual([]);
+    });
+
+    it('supports a height-five tower occupied by a normal meeple', () => {
+        const startingTile = createTile('tower-start', { edges: { east: 'field' } });
+        const foundationTile = createTile('tower-foundation', {
+            edges: { west: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.tileDeck = [foundationTile, createTile('spare')];
+        game.initializePlayers(1);
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
+        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
+        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
+        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
+        expect(game.towers[0]?.height).toBe(5);
+        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(false);
+
+        const target = game
+            .getMeeplePlacementTargets()
+            .find(({ featureId }) => featureId === 'tower_1');
+        expect(target).toBeDefined();
+        expect(game.getMeeplePlacementOptions(target!).primary).toEqual([
+            { type: 'normal', count: 7 },
+        ]);
+        expect(game.placeMeeple(target!, ['normal'])).toBe(true);
+        expect(game.towers[0]?.meepleId).toBe('player_1_meeple_1');
+    });
+
+    it('places a watchman on an existing tower within range of the new tile', () => {
+        const startingTile = createTile('tower-start', {
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const bridgeTile = createPlacedTile(
+            createTile('bridge', { edges: { east: 'field', west: 'field' } }),
+            1,
+            0,
+        );
+        const pendingTile = createTile('pending', { edges: { west: 'field' } });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.placedTiles.push(bridgeTile);
+        game.tileDeck = [pendingTile, createTile('spare')];
+        game.initializePlayers(1);
+        expect(game.addTowerFloor(0, 0, 'tower_1')).toBe(true);
+
+        expect(game.placeNextTile(2, 0).placed).toBe(true);
+        const target = game
+            .getMeeplePlacementTargets()
+            .find(({ tileX, featureId }) => tileX === 0 && featureId === 'tower_1');
+        expect(target).toEqual({
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+        });
+
+        expect(game.placeMeeple(target!, ['normal'])).toBe(true);
+        expect(game.towers[0]?.meepleId).toBe('player_1_meeple_1');
+        expect(game.placedTiles[0]?.meeplePlacements).toContainEqual({
+            meepleId: 'player_1_meeple_1',
+            featureId: 'tower_1',
+            cellX: 0,
+            cellY: 0,
+        });
+        expect(game.placedTiles[2]?.meeplePlacements).toEqual([]);
+    });
+
+    it('grows towers and scores watchmen before placing a drawn thief tile', () => {
+        const startingTile = createTile('start', {
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const thiefTile: TileDefinition = {
+            ...createTile('thief-tile', { edges: { west: 'field' } }),
+            effect: { type: 'thief', watchmanPoints: 2 },
+        };
+        const game = new GameState([thiefTile], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(2);
+        const watchmanId = game.players[1]!.meeples[0]!.id;
+        game.placedTiles[0]!.meeplePlacements.push({
+            meepleId: watchmanId,
+            featureId: 'tower_1',
+            cellX: 0,
+            cellY: 0,
+        });
+        game.towers[0]!.meepleId = watchmanId;
+        game.fairyMeepleId = watchmanId;
+        game.towers.push({
+            tileX: 2,
+            tileY: 0,
+            cellX: 2,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 2,
+        });
+        game.initializeDeck();
+
+        expect(game.towers.map(({ height }) => height)).toEqual([1, 3]);
+        expect(game.towerFloorTokensRemaining).toBe(18);
+        expect(game.towers[0]?.meepleId).toBeUndefined();
+        expect(game.placedTiles[0]?.meeplePlacements).toEqual([]);
+        expect(game.players[1]?.score).toBe(2);
+        expect(game.fairyMeepleId).toBeNull();
+        expect(game.turnAction).toEqual({
+            type: 'confirm-tower-effect',
+            tileId: 'thief-tile',
+            kind: 'thief',
+            floorsAdded: 1,
+            replaceDraw: false,
+        });
+        expect(game.placedTiles).toHaveLength(1);
+        expect(game.placeNextTile(1, 0).placed).toBe(false);
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.turnAction).toEqual({
+            type: 'resolve-score',
+            eventId: game.activeScoreEvent?.id,
+        });
+        expect(game.activeScoreEvent).toMatchObject({
+            kind: 'thief',
+            points: [{ playerId: 'player_2', points: 2 }],
+            returnedMeepleIds: [watchmanId],
+        });
+        expect(game.getDisplayPlacedTiles()[0]?.meeplePlacements).toHaveLength(1);
+        expect(game.continueScoring()).toBe(true);
+        expect(game.turnAction.type).toBe('draw-or-place-tile');
+        expect(
+            game.getAvailableMeepleCounts(game.players[1]!).find(({ type }) => type === 'normal'),
+        ).toEqual({ type: 'normal', count: 7 });
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.turnAction.type).toBe('place-meeple');
+    });
+
+    it('sets aside a thief and replaces it with a tower tile when no watchman exists', () => {
+        const startingTile = createTile('start', {
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const thiefTile: TileDefinition = {
+            ...createTile('thief', { edges: { west: 'field' } }),
+            effect: { type: 'thief', watchmanPoints: 4 },
+        };
+        const towerTile = createTile('replacement-tower', {
+            edges: { west: 'field' },
+            category: 'tower',
+        });
+        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        game.tileDeck = [thiefTile];
+        game.towerTileDeck = [towerTile];
+
+        game.resolveDrawEffects();
+
+        expect(game.towers[0]?.height).toBe(2);
+        expect(game.towerFloorTokensRemaining).toBe(18);
+        expect(game.turnAction).toMatchObject({
+            type: 'confirm-tower-effect',
+            kind: 'thief',
+            floorsAdded: 1,
+            replaceDraw: true,
+        });
+        expect(game.nextTile).toBe(thiefTile);
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.scorecardTile).toBe(thiefTile);
+        expect(game.towerTileDeck).toEqual([]);
+        expect(game.tileDeck).toEqual([towerTile]);
+        expect(game.nextTile).toBe(towerTile);
+    });
+
+    it('uses another regular tile when the tower supply is exhausted', () => {
+        const startingTile = createTile('start', { edges: { east: 'field' } });
+        const thiefTile: TileDefinition = {
+            ...createTile('thief', { edges: { west: 'field' } }),
+            effect: { type: 'thief', watchmanPoints: 2 },
+        };
+        const regularTile = createTile('regular', { edges: { west: 'field' } });
+        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        game.tileDeck = [thiefTile, regularTile];
+
+        game.resolveDrawEffects();
+
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.scorecardTile).toBe(thiefTile);
+        expect(game.nextTile).toBe(regularTile);
+    });
+
+    it('replaces the scorecard tile when another thief is drawn without watchmen', () => {
+        const startingTile = createTile('start');
+        const firstThief: TileDefinition = {
+            ...createTile('first-thief'),
+            effect: { type: 'thief', watchmanPoints: 2 },
+        };
+        const secondThief: TileDefinition = {
+            ...createTile('second-thief'),
+            effect: { type: 'thief', watchmanPoints: 7 },
+        };
+        const regularTile = createTile('regular');
+        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        game.tileDeck = [firstThief, secondThief, regularTile];
+
+        game.resolveDrawEffects();
+
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'confirm-tower-effect',
+            tileId: secondThief.id,
+            replaceDraw: true,
+        });
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.scorecardTile).toBe(secondThief);
+        expect(game.nextTile).toBe(regularTile);
+    });
+
+    it('starts final scoring when a sidecard thief has no replacement tile', () => {
+        const startingTile = createTile('start');
+        const thiefTile: TileDefinition = {
+            ...createTile('last-thief'),
+            effect: { type: 'thief', watchmanPoints: 6 },
+        };
+        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        game.tileDeck = [thiefTile];
+
+        game.resolveDrawEffects();
+
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.scorecardTile).toBe(thiefTile);
+        expect(game.tileDeck).toEqual([]);
+        expect(game.gameOver).toBe(true);
+    });
+
+    it('scores 5 plus the scorecard value for each remaining watchman at game end', () => {
+        const startingTile = createTile('tower-start', {
+            category: 'tower',
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const finalTile = createTile('final', { edges: { west: 'field' } });
+        const scorecardTile: TileDefinition = {
+            ...createTile('scorecard'),
+            effect: { type: 'thief', watchmanPoints: 4 },
+        };
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        const watchmanId = game.players[0]!.meeples[0]!.id;
+        game.placedTiles[0]!.meeplePlacements.push({
+            meepleId: watchmanId,
+            featureId: 'tower_1',
+            cellX: 0,
+            cellY: 0,
+        });
+        game.towers[0]!.meepleId = watchmanId;
+        game.scorecardTile = scorecardTile;
+        game.tileDeck = [finalTile];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        game.skipMeeple();
+        if (game.turnAction.type === 'resolve-score') game.finishScoring();
+
+        expect(game.players[0]?.score).toBe(9);
+        expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([]);
+        expect(game.towers[0]?.meepleId).toBeUndefined();
+        expect(game.gameOver).toBe(true);
+    });
+
+    it('scores the base 5 points for a remaining watchman without a scorecard tile', () => {
+        const startingTile = createTile('tower-start', {
+            category: 'tower',
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        const watchmanId = game.players[0]!.meeples[0]!.id;
+        game.placedTiles[0]!.meeplePlacements.push({
+            meepleId: watchmanId,
+            featureId: 'tower_1',
+            cellX: 0,
+            cellY: 0,
+        });
+        game.towers[0]!.meepleId = watchmanId;
+        game.tileDeck = [createTile('final', { edges: { west: 'field' } })];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        game.skipMeeple();
+        if (game.turnAction.type === 'resolve-score') game.finishScoring();
+
+        expect(game.players[0]?.score).toBe(5);
+        expect(game.gameOver).toBe(true);
+    });
+
+    it('does not offer tower meeple placement when its foundation cannot build', () => {
+        const startingTile = createTile('tower-start', { edges: { east: 'field' } });
+        const foundationTile = createTile('empty-foundation', {
+            edges: { west: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.towerFloorTokensRemaining = 0;
+        game.tileDeck = [foundationTile];
+        game.initializePlayers(1);
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'confirm-tower-effect',
+            kind: 'foundation',
+            floorsAdded: 0,
+        });
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(
+            game.getMeeplePlacementTargets().some(({ featureId }) => featureId === 'tower_1'),
+        ).toBe(false);
     });
 
     it('places an available meeple on an unoccupied connected feature', () => {

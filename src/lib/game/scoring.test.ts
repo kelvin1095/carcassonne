@@ -172,10 +172,7 @@ describe('feature scoring', () => {
                     type: 'city',
                     edges: [],
                     anchor: { x: 0.5, y: 0.5 },
-                    attributes: [
-                        { type: 'cathedral' },
-                        { type: 'coatOfArms', quantity: 2 },
-                    ],
+                    attributes: [{ type: 'cathedral' }, { type: 'coatOfArms', quantity: 2 }],
                 },
             },
             {

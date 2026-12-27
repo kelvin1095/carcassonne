@@ -62,10 +62,7 @@ describe('end-game scoring', () => {
             type: 'city',
             edges: ['east', 'west'],
             anchor: { x: 0.5, y: 0.5 },
-            attributes: [
-                { type: 'cathedral' },
-                { type: 'coatOfArms', quantity: 2 },
-            ],
+            attributes: [{ type: 'cathedral' }, { type: 'coatOfArms', quantity: 2 }],
         };
         const cityTile = placedTile(
             'cathedral-city-tile',

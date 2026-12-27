@@ -8,8 +8,11 @@ import type {
 import type { FeatureType } from '#lib/types/tiles.ts';
 import type { MeeplePlacementTarget, PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
+import type { TowerState } from '#lib/types/game.ts';
 import { getAllFeatureComponents, getPlacedFeatures } from '#lib/game/feature.ts';
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
+import { getOccupiedTileCells } from '#lib/game/placement.ts';
+import { isCellInTowerRange } from '#lib/game/tower.ts';
 
 export interface MeeplePlacementChoice {
     target: MeeplePlacementTarget;
@@ -107,12 +110,14 @@ export function calculateMeeplePlacementChoices({
     currentPlayer,
     selectedExpansionIds,
     reservedMeepleIds = [],
+    towers = [],
 }: {
     placedTiles: PlacedTile[];
     pendingTile: PlacedTile;
     currentPlayer: Player;
     selectedExpansionIds: readonly ExpansionId[];
     reservedMeepleIds?: readonly string[];
+    towers?: readonly TowerState[];
 }): MeeplePlacementChoice[] {
     const availableMeeples = getAvailableMeeplesForPlacement(
         currentPlayer,
@@ -126,6 +131,45 @@ export function calculateMeeplePlacementChoices({
     );
     const isPortal = pendingTile.tile.effect === 'magicPortal';
     const choices: MeeplePlacementChoice[] = [];
+
+    if (selectedExpansionIds.includes('towers-and-thieves')) {
+        const pendingCells = getOccupiedTileCells(pendingTile);
+        const occupiedTowerKeys = new Set(
+            placedTiles.flatMap((tile) =>
+                tile.meeplePlacements.map(
+                    (placement) => `${tile.x},${tile.y}:${placement.featureId}`,
+                ),
+            ),
+        );
+        const count = availableMeeples.filter(({ type }) => type === 'normal').length;
+
+        for (const tower of towers) {
+            const towerKey = `${tower.tileX},${tower.tileY}:${tower.featureId}`;
+            if (
+                count === 0 ||
+                tower.height <= 0 ||
+                tower.height > 5 ||
+                tower.meepleId ||
+                occupiedTowerKeys.has(towerKey) ||
+                !pendingCells.some((cell) => isCellInTowerRange(tower, cell))
+            ) {
+                continue;
+            }
+            choices.push({
+                target: {
+                    tileX: tower.tileX,
+                    tileY: tower.tileY,
+                    cellX: tower.cellX,
+                    cellY: tower.cellY,
+                    featureId: tower.featureId,
+                },
+                options: {
+                    primary: [{ type: 'normal', count }],
+                    additional: [],
+                },
+            });
+        }
+    }
 
     for (const component of getAllFeatureComponents(placedTiles)) {
         if (!['city', 'road', 'field', 'monastery'].includes(component.type)) continue;

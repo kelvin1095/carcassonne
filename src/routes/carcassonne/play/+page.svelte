@@ -16,6 +16,7 @@
             options.selectedExpansionIds,
             tileSetup.openingTiles,
             tileSetup.openingEndChoice,
+            tileSetup.towerTiles,
         );
         newGame.initializePlayers(options.playerCount);
         newGame.initializeDeck();

@@ -45,7 +45,6 @@
     const activeControlPlayer = $derived(
         turnAction.type === 'resolve-pig' ? pendingPigPlayer : game.currentPlayer,
     );
-
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {
         event.preventDefault();
@@ -114,6 +113,7 @@
                 previewRotation={game.rotation}
                 dragon={game.dragon}
                 fairyMeepleId={game.fairyMeepleId}
+                towers={game.towers}
                 onPlace={placeNextTile}
                 onSelectMeepleTarget={selectMeepleTarget}
             />
@@ -133,6 +133,18 @@
         </section>
 
         <aside class="game-sidebar">
+            {#if game.scorecardTile}
+                <section class="scorecard-section" aria-labelledby="scorecard-heading">
+                    <header>
+                        <h2 id="scorecard-heading">Scorecard tile</h2>
+                        <span>{game.endGameWatchmanPoints} points</span>
+                    </header>
+                    <div class="scorecard-tile">
+                        <TileDisplay tile={game.scorecardTile} />
+                    </div>
+                    <p>Each remaining Watchman scores {game.endGameWatchmanPoints} points.</p>
+                </section>
+            {/if}
             <section class="players-section" aria-labelledby="players-heading">
                 <header class="players-header">
                     <h2 id="players-heading">Players</h2>
@@ -222,6 +234,7 @@
     }
 
     .board-section,
+    .scorecard-section,
     .players-section {
         border: 1px solid #405548;
         border-radius: 14px;
@@ -260,6 +273,37 @@
         display: grid;
         align-content: start;
         gap: 18px;
+    }
+
+    .scorecard-section header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .scorecard-section h2 {
+        margin: 0;
+    }
+
+    .scorecard-section header span {
+        color: #e3bd70;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .scorecard-tile {
+        width: 120px;
+        height: 120px;
+        margin: 14px auto;
+    }
+
+    .scorecard-section p {
+        margin: 0;
+        color: #b6c8ba;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        text-align: center;
     }
 
     .players-header {

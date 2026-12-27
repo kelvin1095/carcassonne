@@ -1,13 +1,15 @@
 import { scoreEndGame } from '#lib/game/endGameScoring.ts';
 import { createScoreEvent, getMeeplePlacementSnapshots } from '#lib/game/scorePresentation.ts';
-import type { ExpansionId, ScoreEvent } from '#lib/types/game.ts';
+import { calculateEndGameWatchmanPoints, resolveThiefWatchmen } from '#lib/game/tower.ts';
+import type { ExpansionId, ScoreEvent, TowerState } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
-import type { PlacedTile } from '#lib/types/tiles.ts';
+import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
 export interface FinalScoringResult {
     players: Player[];
     placedTiles: PlacedTile[];
     fairyMeepleId: null;
+    towers: TowerState[];
     scoreEvent: ScoreEvent | null;
 }
 
@@ -17,12 +19,16 @@ export function resolveFinalScoring({
     placedTiles,
     selectedExpansionIds,
     fairyMeepleId,
+    towers,
+    scorecardTile,
     scoreEventCount,
 }: {
     players: Player[];
     placedTiles: PlacedTile[];
     selectedExpansionIds: readonly ExpansionId[];
     fairyMeepleId: string | null;
+    towers: readonly TowerState[];
+    scorecardTile: TileDefinition | null;
     scoreEventCount: number;
 }): FinalScoringResult {
     const beforeScores = new Map(players.map(({ id, score: playerScore }) => [id, playerScore]));
@@ -39,17 +45,26 @@ export function resolveFinalScoring({
         selectedExpansionIds.includes('traders-and-builders'),
         fairyMeepleId,
     );
+    const watchmanResult = resolveThiefWatchmen({
+        players: result.players,
+        placedTiles: result.placedTiles,
+        towers,
+        watchmanPoints: calculateEndGameWatchmanPoints(scorecardTile),
+        fairyMeepleId,
+    });
 
     return {
-        ...result,
+        players: watchmanResult.players,
+        placedTiles: watchmanResult.placedTiles,
+        towers: watchmanResult.towers,
         fairyMeepleId: null,
         scoreEvent: createScoreEvent({
             id: `end-game-${scoreEventCount}`,
             kind: 'end-game',
             label: 'Final scoring',
-            componentCells: [],
-            players: result.players,
-            placedTiles: result.placedTiles,
+            componentCells: watchmanResult.scoredTowerCells,
+            players: watchmanResult.players,
+            placedTiles: watchmanResult.placedTiles,
             beforeScores,
             beforeMeepleIds,
             beforeMeeplePlacements,

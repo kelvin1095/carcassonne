@@ -13,6 +13,7 @@ export interface ExpansionTileSetup {
     startingTile: TileDefinition;
     openingTiles: TileDefinition[];
     regularTiles: TileDefinition[];
+    towerTiles: TileDefinition[];
     openingEndChoice?: TileChoiceDefinition;
 }
 
@@ -98,6 +99,9 @@ export function getExpansionTileSetup(
         ...(selected.has('towers-and-thieves') ? towersAndThievesTiles : []),
         ...(selected.has('messengers-and-mayors') ? messengersAndMayorsTiles : []),
     ].filter(({ category }) => category === 'regular');
+    const towerTiles = selected.has('towers-and-thieves')
+        ? towersAndThievesTiles.filter(({ category }) => category === 'tower')
+        : [];
 
     if (selected.has('river')) {
         const selectedRiverTiles = [
@@ -120,6 +124,7 @@ export function getExpansionTileSetup(
         startingTile,
         openingTiles,
         regularTiles,
+        towerTiles,
         ...(openingEndChoice ? { openingEndChoice } : {}),
     };
 }

@@ -38,9 +38,19 @@ export interface DragonState {
     direction: Direction;
 }
 
+export interface TowerState {
+    tileX: number;
+    tileY: number;
+    cellX: number;
+    cellY: number;
+    featureId: string;
+    height: number;
+    meepleId?: string;
+}
+
 export interface ScoreEvent {
     id: string;
-    kind: 'completed-feature' | 'pig' | 'end-game';
+    kind: 'completed-feature' | 'pig' | 'thief' | 'end-game';
     label: string;
     points: { playerId: string; points: number }[];
     returnedMeepleIds: string[];
@@ -70,6 +80,13 @@ export type TurnAction =
     | { readonly type: 'place-fairy'; readonly meepleIds: readonly string[] }
     | { readonly type: 'redeploy-held-dragon'; readonly playerId: string }
     | { readonly type: 'confirm-dragon-symbol'; readonly tileId: string }
+    | {
+          readonly type: 'confirm-tower-effect';
+          readonly tileId: string;
+          readonly kind: 'foundation' | 'thief';
+          readonly floorsAdded: number;
+          readonly replaceDraw?: boolean;
+      }
     | { readonly type: 'orient-dragon'; readonly sweep: 'first' | 'second' }
     | { readonly type: 'place-dragon-hoard'; readonly tileId: string }
     | { readonly type: 'confirm-builder-double-turn'; readonly playerId: string }

@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
+    calculateMeeplePlacementChoices,
     canPlaceMeepleType,
     getMeeplePlacementOptions,
     resolveMeeplePlacement,
 } from './meeplePlacement.ts';
 import { getAvailableMeepleCounts, initializePlayers } from './players.ts';
 import type { Meeple } from '#lib/types/meeple.ts';
+import { createPlacedTile, createTile, fieldEdges } from './__tests__/factories.ts';
+import type { TileDefinition } from '#lib/types/tiles.ts';
+import type { Player } from '#lib/types/player.ts';
+
+const towerFeature = {
+    id: 'tower_1',
+    type: 'tower' as const,
+    edges: [],
+    anchor: { x: 0.5, y: 0.5 },
+};
+
+function towerPlayer(): Player {
+    return initializePlayers(1, ['towers-and-thieves'])[0]!;
+}
+
+function towerChoices(
+    pendingTile: ReturnType<typeof createPlacedTile>,
+    towers: Parameters<typeof calculateMeeplePlacementChoices>[0]['towers'] = [],
+    placedTiles = [pendingTile],
+) {
+    return calculateMeeplePlacementChoices({
+        placedTiles,
+        pendingTile,
+        currentPlayer: towerPlayer(),
+        selectedExpansionIds: ['towers-and-thieves'],
+        towers,
+    }).filter(({ target }) => target.featureId === 'tower_1');
+}
 
 describe('meeple placement', () => {
     it('gates expansion meeples by expansion and feature type', () => {
@@ -54,6 +83,132 @@ describe('meeple placement', () => {
         expect(resolveMeeplePlacement(['normal', 'normal'], options, [normal])).toBeNull();
         expect(resolveMeeplePlacement(['builder'], options, [builder])).toBeNull();
         expect(resolveMeeplePlacement(['normal'], options, [])).toBeNull();
+    });
+
+    it('offers an unoccupied tower when a newly placed cell is within range', () => {
+        const pendingTile = createPlacedTile(createTile('pending'), 3, 0);
+        const tower = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 3,
+        };
+
+        expect(towerChoices(pendingTile, [tower])).toEqual([
+            {
+                target: {
+                    tileX: 0,
+                    tileY: 0,
+                    cellX: 0,
+                    cellY: 0,
+                    featureId: 'tower_1',
+                },
+                options: { primary: [{ type: 'normal', count: 7 }], additional: [] },
+            },
+        ]);
+    });
+
+    it('rejects diagonal, out-of-range, and occupied towers', () => {
+        const pendingTile = createPlacedTile(createTile('pending'), 2, 2);
+        const tower = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 5,
+        };
+
+        expect(towerChoices(pendingTile, [tower])).toEqual([]);
+        expect(
+            towerChoices(createPlacedTile(createTile('pending'), 3, 0), [{ ...tower, height: 2 }]),
+        ).toEqual([]);
+        expect(
+            towerChoices(createPlacedTile(createTile('pending'), 2, 0), [
+                { ...tower, meepleId: 'watchman' },
+            ]),
+        ).toEqual([]);
+
+        const pending = createPlacedTile(createTile('pending'), 2, 0);
+        expect(
+            towerChoices(
+                pending,
+                [tower],
+                [
+                    createPlacedTile(
+                        createTile('tower-tile', { features: [towerFeature] }),
+                        0,
+                        0,
+                        0,
+                        [{ meepleId: 'watchman', featureId: 'tower_1', cellX: 0, cellY: 0 }],
+                    ),
+                    pending,
+                ],
+            ),
+        ).toEqual([]);
+    });
+
+    it('uses every rotated cell of a pending composite tile and offers the tower once', () => {
+        const composite: TileDefinition = {
+            id: 'composite',
+            image: '',
+            category: 'regular',
+            width: 2,
+            height: 1,
+            segments: [
+                { x: 0, y: 0, edges: fieldEdges, features: [] },
+                { x: 1, y: 0, edges: fieldEdges, features: [] },
+            ],
+        };
+        const pendingTile = createPlacedTile(composite, 2, 2, 90);
+        const tower = {
+            tileX: 0,
+            tileY: 2,
+            cellX: 0,
+            cellY: 2,
+            featureId: 'tower_1',
+            height: 2,
+        };
+
+        expect(towerChoices(pendingTile, [tower])).toHaveLength(1);
+    });
+
+    it('permits range placement on a magic portal tile but not out-of-range tower access', () => {
+        const portal: ReturnType<typeof createTile> = {
+            ...createTile('portal'),
+            effect: 'magicPortal',
+        };
+        const tower = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 2,
+        };
+
+        expect(towerChoices(createPlacedTile(portal, 2, 0), [tower])).toHaveLength(1);
+        expect(towerChoices(createPlacedTile(portal, 3, 0), [tower])).toHaveLength(0);
+    });
+
+    it('retains direct watchman placement on a newly placed tower foundation', () => {
+        const pendingTile = createPlacedTile(
+            createTile('tower', { features: [towerFeature] }),
+            1,
+            0,
+        );
+        const tower = {
+            tileX: 1,
+            tileY: 0,
+            cellX: 1,
+            cellY: 0,
+            featureId: 'tower_1',
+            height: 1,
+        };
+
+        expect(towerChoices(pendingTile, [tower])).toHaveLength(1);
     });
 });
 

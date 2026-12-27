@@ -7,6 +7,7 @@
     import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
     import PigDecisionPanel from './PigDecisionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
+    import TowerEffectConfirmPanel from './TowerEffectConfirmPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type { Snippet } from 'svelte';
     import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
@@ -17,6 +18,7 @@
         | 'dragon'
         | 'fairy'
         | 'builder-double-turn-confirm'
+        | 'tower-effect-confirm'
         | 'pig-decision'
         | 'placing-tile'
         | 'placing-meeple'
@@ -89,6 +91,8 @@
                 return pendingPigDecision ? 'pig-decision' : 'waiting';
             case 'confirm-builder-double-turn':
                 return 'builder-double-turn-confirm';
+            case 'confirm-tower-effect':
+                return 'tower-effect-confirm';
             case 'place-meeple':
                 return game.pendingMeepleTile ? 'placing-meeple' : 'waiting';
             case 'redeploy-held-dragon':
@@ -115,15 +119,17 @@
                     ? 'Pig scoring'
                     : activeControlPanelMode === 'builder-double-turn-confirm'
                       ? 'Builder double turn'
-                      : activeControlPanelMode === 'placing-meeple'
-                        ? 'Meeple placement'
-                        : activeControlPanelMode === 'resolving-scores'
-                          ? 'Scoring'
-                          : game.nextTileChoice
-                            ? 'Choose river end'
-                            : activeControlPanelMode === 'waiting'
-                              ? 'Waiting'
-                              : 'Tile placement',
+                      : activeControlPanelMode === 'tower-effect-confirm'
+                        ? 'Tower effect'
+                        : activeControlPanelMode === 'placing-meeple'
+                          ? 'Meeple placement'
+                          : activeControlPanelMode === 'resolving-scores'
+                            ? 'Scoring'
+                            : game.nextTileChoice
+                              ? 'Choose river end'
+                              : activeControlPanelMode === 'waiting'
+                                ? 'Waiting'
+                                : 'Tile placement',
     );
 
     function handleRotationShortcut(event: KeyboardEvent) {
@@ -197,6 +203,20 @@
             <BuilderDoubleTurnConfirmPanel
                 playerName={activeControlPlayer?.name ?? 'Player'}
                 onConfirm={() => game.confirmBuilderDoubleTurn()}
+                onHide={() => (showControlPanel = false)}
+            />
+        {:else if activeControlPanelMode === 'tower-effect-confirm' && turnAction.type === 'confirm-tower-effect'}
+            <TowerEffectConfirmPanel
+                playerName={activeControlPlayer?.name ?? 'Player'}
+                tileDefinition={turnAction.kind === 'thief'
+                    ? game.nextTile
+                    : (game.pendingMeepleTile?.tile ?? null)}
+                rotation={turnAction.kind === 'thief'
+                    ? game.rotation
+                    : (game.pendingMeepleTile?.rotation ?? 0)}
+                kind={turnAction.kind}
+                floorsAdded={turnAction.floorsAdded}
+                onConfirm={() => game.confirmTowerEffect()}
                 onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'placing-tile'}

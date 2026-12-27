@@ -9,7 +9,7 @@
     import { TILE_SIZE, GRID_GAP, type BoardBounds } from '#lib/game/board.ts';
     import type { Player } from '#lib/types/player.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
-    import type { DragonState } from '#lib/types/game.ts';
+    import type { DragonState, TowerState } from '#lib/types/game.ts';
     import {
         getMeeplePlacementTargetKey,
         type MeeplePlacement,
@@ -27,6 +27,7 @@
         selectedTargetKey = null,
         dragon = null,
         fairyMeepleId = null,
+        towers = [],
         onSelectTarget,
     }: {
         placedTile: PlacedTile;
@@ -38,6 +39,7 @@
         selectedTargetKey?: string | null;
         dragon?: DragonState | null;
         fairyMeepleId?: string | null;
+        towers?: TowerState[];
         onSelectTarget: (target: MeeplePlacementTarget) => void;
     } = $props();
 
@@ -61,6 +63,14 @@
               : dragon?.direction === 'south'
                 ? 90
                 : 180,
+    );
+    const towerDisplays = $derived(
+        towers.flatMap((tower) => {
+            if (tower.tileX !== placedTile.x || tower.tileY !== placedTile.y) return [];
+            const anchor = featuresById.get(tower.featureId)?.anchor;
+            const rotatedAnchor = getRotatedAnchor(anchor, placedTile.rotation);
+            return rotatedAnchor ? [{ tower, ...rotatedAnchor }] : [];
+        }),
     );
     const dragonAnchor = $derived.by(() => {
         if (!dragon) return null;
@@ -139,6 +149,18 @@
             <span class="dragon-direction" aria-hidden="true"></span>
         </span>
     {/if}
+    {#each towerDisplays as towerDisplay (towerDisplay.tower.featureId)}
+        <span
+            class="tower-marker"
+            role="img"
+            aria-label={`Tower height ${towerDisplay.tower.height}`}
+            style={`left: ${towerDisplay.x * 100}%; top: ${towerDisplay.y * 100}%;`}
+        >
+            {#each Array(towerDisplay.tower.height) as _, floorIndex}
+                <span class="tower-floor" style={`--floor-index: ${floorIndex}`}></span>
+            {/each}
+        </span>
+    {/each}
     {#each getVisibleMeeplePlacements() as placement (placement.meepleId)}
         {@const display = getMeepleDisplay(placement)}
         {#if display}
@@ -246,6 +268,24 @@
         border-bottom: 6px solid transparent;
         border-left: 10px solid #f5eedb;
         transform-origin: -36px 50%;
+    }
+    .tower-marker {
+        position: absolute;
+        z-index: 3;
+        width: 40px;
+        height: 12px;
+        transform: translate(-50%, -50%);
+    }
+    .tower-floor {
+        position: absolute;
+        left: 0;
+        width: 40px;
+        height: 12px;
+        bottom: calc(var(--floor-index) * 12px);
+        border: 1px solid rgb(35 35 35 / 70%);
+        border-radius: 3px;
+        background: #888;
+        box-shadow: 0 2px 3px rgb(0 0 0 / 35%);
     }
     .meeple-placement-point {
         position: absolute;
