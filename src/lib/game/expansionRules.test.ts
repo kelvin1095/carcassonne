@@ -14,10 +14,10 @@ describe('expansion meeple rules', () => {
             'messengers-and-mayors',
         ]);
 
-        expect(types.filter((type) => type === 'normal')).toHaveLength(7);
-        expect(types.filter((type) => type === 'big')).toHaveLength(1);
+        expect(types.filter((type) => type === 'regular')).toHaveLength(7);
+        expect(types.filter((type) => type === 'large')).toHaveLength(1);
         expect(types.slice(-6)).toEqual([
-            'big',
+            'large',
             'builder',
             'pig',
             'mayor',

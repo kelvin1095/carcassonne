@@ -1,7 +1,7 @@
 export type MeepleType =
-    | 'normal'
+    | 'regular'
     | 'abbot'
-    | 'big'
+    | 'large'
     | 'pig'
     | 'builder'
     | 'mayor'

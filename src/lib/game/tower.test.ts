@@ -351,7 +351,7 @@ describe('tower floor placement', () => {
                 name: 'Player 1',
                 color: '',
                 score: 1,
-                meeples: [{ id: firstWatchmanId, playerId: 'player-1', type: 'normal' as const }],
+                meeples: [{ id: firstWatchmanId, playerId: 'player-1', type: 'regular' as const }],
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
             },
             {
@@ -360,8 +360,8 @@ describe('tower floor placement', () => {
                 color: '',
                 score: 2,
                 meeples: [
-                    { id: secondWatchmanId, playerId: 'player-2', type: 'normal' as const },
-                    { id: otherMeepleId, playerId: 'player-2', type: 'normal' as const },
+                    { id: secondWatchmanId, playerId: 'player-2', type: 'regular' as const },
+                    { id: otherMeepleId, playerId: 'player-2', type: 'regular' as const },
                 ],
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
             },

@@ -169,7 +169,7 @@
         {#if display}
             <span
                 class="meeple-marker"
-                class:meeple-big={display.type === 'big'}
+                class:meeple-large={display.type === 'large'}
                 class:tower-meeple={display.towerHeight !== undefined}
                 class:scoring-highlight={scoringMeepleIds.has(placement.meepleId)}
                 aria-hidden="true"
@@ -230,7 +230,7 @@
         mask: var(--meeple-mask) center / contain no-repeat;
         -webkit-mask: var(--meeple-mask) center / contain no-repeat;
     }
-    .meeple-marker.meeple-big {
+    .meeple-marker.meeple-large {
         width: 88px;
         height: 88px;
     }

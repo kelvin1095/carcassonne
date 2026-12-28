@@ -6,7 +6,11 @@
     import { GameState } from '#lib/state/game.svelte.ts';
     import type { Snippet } from 'svelte';
     import type { MeepleType } from '#lib/types/meeple.ts';
-    import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
+    import {
+        getMeeplePlacementTargetKey,
+        isTileChoiceDefinition,
+        type MeeplePlacementTarget,
+    } from '#lib/types/tiles.ts';
 
     type Props = {
         game: GameState;
@@ -14,7 +18,7 @@
         tileActions?: Snippet;
     };
 
-    let { game, title = 'Build your kingdom', tileActions }: Props = $props();
+    let { game, tileActions }: Props = $props();
     let meeplePlacementError = $state('');
     let showControlPanel = $state(true);
     let selectedMeepleTargetKey = $state<string | null>(null);
@@ -28,6 +32,29 @@
                 options,
             ]),
         ),
+    );
+    const riverTilesRemaining = $derived(
+        game.tileDeck.filter((entry) =>
+            isTileChoiceDefinition(entry)
+                ? entry.choices.some(({ category }) => category === 'river')
+                : entry.category === 'river',
+        ).length,
+    );
+    const towerTilesRemaining = $derived(
+        game.towerTileDeck.length +
+            game.tileDeck.filter((entry) =>
+                isTileChoiceDefinition(entry) ? false : entry.category === 'tower',
+            ).length,
+    );
+    const normalTilesRemaining = $derived(
+        game.tileDeck.length -
+            riverTilesRemaining -
+            game.tileDeck.filter((entry) =>
+                isTileChoiceDefinition(entry) ? false : entry.category === 'tower',
+            ).length,
+    );
+    const totalTilesRemaining = $derived(
+        riverTilesRemaining + towerTilesRemaining + normalTilesRemaining,
     );
     const turnAction = $derived(game.turnAction);
     const pendingPigDecision = $derived(
@@ -89,16 +116,26 @@
     }
 </script>
 
-<div class="game-play">
-    <div class="game-header">
-        <div>
-            <p class="eyebrow">Carcassonne</p>
-            <h1>{title}</h1>
-        </div>
-    </div>
+{#snippet boardOverlay()}
+    <PlayerControlPanel
+        {game}
+        {tileActions}
+        {meeplePlacementTargets}
+        {meeplePlacementOptions}
+        {selectedMeepleTargetKey}
+        {dragPosition}
+        {meeplePlacementError}
+        bind:showControlPanel
+        onStartDragging={startDragging}
+        onPlaceMeeple={placeMeeple}
+        onSkipMeeple={skipMeeple}
+    />
+{/snippet}
 
+<div class="game-play">
     <div class="game-layout">
         <section class="board-section">
+            <p class="eyebrow">Carcassonne</p>
             <GameBoard
                 placedTiles={game.getDisplayPlacedTiles()}
                 players={game.players}
@@ -116,48 +153,52 @@
                 towers={game.towers}
                 onPlace={placeNextTile}
                 onSelectMeepleTarget={selectMeepleTarget}
-            />
-            <PlayerControlPanel
-                {game}
-                {tileActions}
-                {meeplePlacementTargets}
-                {meeplePlacementOptions}
-                {selectedMeepleTargetKey}
-                {dragPosition}
-                {meeplePlacementError}
-                bind:showControlPanel
-                onStartDragging={startDragging}
-                onPlaceMeeple={placeMeeple}
-                onSkipMeeple={skipMeeple}
+                overlay={boardOverlay}
             />
         </section>
 
         <aside class="game-sidebar">
-            {#if game.scorecardTile}
-                <section class="scorecard-section" aria-labelledby="scorecard-heading">
-                    <header>
-                        <h2 id="scorecard-heading">Scorecard tile</h2>
-                        <span>{game.endGameWatchmanPoints} points</span>
+            {#if game.deckReady}
+                <section
+                    class="game-info-section players-section"
+                    aria-labelledby="game-info-heading"
+                >
+                    <header class="game-info-header">
+                        <h2 id="game-info-heading">Game info</h2>
+                        <span class="tiles-remaining">
+                            <strong>{totalTilesRemaining}</strong> total remaining
+                        </span>
                     </header>
-                    <div class="scorecard-tile">
-                        <TileDisplay tile={game.scorecardTile} />
+                    <div class="tile-counts" aria-label="Tiles remaining by category">
+                        <span>
+                            <strong>{riverTilesRemaining}</strong>
+                            {riverTilesRemaining === 1 ? 'river tile' : 'river tiles'}
+                        </span>
+                        <span>
+                            <strong>{towerTilesRemaining}</strong>
+                            {towerTilesRemaining === 1 ? 'tower tile' : 'tower tiles'}
+                        </span>
+                        <span>
+                            <strong>{normalTilesRemaining}</strong>
+                            {normalTilesRemaining === 1 ? 'normal tile' : 'normal tiles'}
+                        </span>
                     </div>
-                    <p>Each remaining Watchman scores {game.endGameWatchmanPoints} points.</p>
+                    {#if game.scorecardTile}
+                        <div class="stolen-tile" aria-label="Thieves have stolen a tile">
+                            <div class="stolen-tile-description">
+                                <strong>The thieves have stolen a tile</strong>
+                                <span>
+                                    Each remaining Watchman scores {game.endGameWatchmanPoints} points.
+                                </span>
+                            </div>
+                            <div class="stolen-tile-image">
+                                <TileDisplay tile={game.scorecardTile} />
+                            </div>
+                        </div>
+                    {/if}
                 </section>
             {/if}
-            <section class="players-section" aria-labelledby="players-heading">
-                <header class="players-header">
-                    <h2 id="players-heading">Players</h2>
-                    <div class="players-meta">
-                        {#if game.deckReady}
-                            <span class="tiles-remaining">
-                                {game.tileDeck.length}
-                                {game.tileDeck.length === 1 ? 'tile' : 'tiles'} left
-                            </span>
-                        {/if}
-                        <span class="player-total">{game.players.length}</span>
-                    </div>
-                </header>
+            <section class="players-section">
                 <ul>
                     {#each game.players as player, index}
                         <PlayerCard
@@ -200,28 +241,14 @@
         flex-direction: column;
     }
 
-    .game-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-    }
-
     .eyebrow {
-        margin: 0 0 10px;
+        margin: 0 0 8px;
+        padding-bottom: 8px;
         color: #e3bd70;
         font-size: 0.8rem;
         font-weight: 700;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-    }
-
-    h1 {
-        margin: 0;
-        color: #f5eedb;
-        font-family: Georgia, serif;
-        font-size: clamp(1.8rem, 4vw, 2.7rem);
-        font-weight: 500;
     }
 
     .game-layout {
@@ -230,14 +257,13 @@
         flex: 1;
         grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 360px);
         gap: 24px;
-        margin-top: 24px;
     }
 
     .board-section,
-    .scorecard-section,
+    .game-info-section,
     .players-section {
         border: 1px solid #405548;
-        border-radius: 14px;
+        border-radius: 12px;
         background: #19261f;
         padding: 20px;
     }
@@ -263,7 +289,7 @@
         flex-direction: column;
     }
 
-    .board-section :global(.board-container) {
+    .board-section :global(.board-canvas) {
         height: auto;
         min-height: 0;
         flex: 1;
@@ -275,71 +301,78 @@
         gap: 18px;
     }
 
-    .scorecard-section header {
+    .game-info-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
     }
 
-    .scorecard-section h2 {
+    .game-info-header h2 {
         margin: 0;
-    }
-
-    .scorecard-section header span {
-        color: #e3bd70;
-        font-size: 0.85rem;
-        font-weight: 700;
-    }
-
-    .scorecard-tile {
-        width: 120px;
-        height: 120px;
-        margin: 14px auto;
-    }
-
-    .scorecard-section p {
-        margin: 0;
-        color: #b6c8ba;
-        font-size: 0.78rem;
-        line-height: 1.45;
-        text-align: center;
-    }
-
-    .players-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 14px;
-    }
-
-    .players-header h2 {
-        margin: 0;
-    }
-
-    .players-meta {
-        display: flex;
-        align-items: center;
-        gap: 8px;
     }
 
     .tiles-remaining {
         color: #9eafa2;
-        font-size: 0.72rem;
+        font-size: 0.78rem;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
-    .player-total {
+    .tiles-remaining strong {
+        color: #f1e8d1;
+        font-size: 1rem;
+    }
+
+    .tile-counts {
         display: grid;
-        width: 26px;
-        height: 26px;
-        place-items: center;
-        border: 1px solid #405548;
-        border-radius: 50%;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 14px;
+        border-top: 1px solid #34483b;
+        padding-top: 12px;
+        color: #9eafa2;
+        font-size: 0.72rem;
+    }
+
+    .tile-counts span {
+        display: grid;
+        gap: 2px;
+        text-align: center;
+    }
+
+    .tile-counts strong {
+        color: #f1e8d1;
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stolen-tile {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 64px;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+        border-top: 1px solid #34483b;
+        padding-top: 12px;
+    }
+
+    .stolen-tile-description {
+        display: grid;
+        gap: 4px;
         color: #b6c8ba;
         font-size: 0.78rem;
-        font-weight: 500;
+        line-height: 1.45;
+    }
+
+    .stolen-tile-description strong {
+        color: #f1e8d1;
+        font-size: 0.82rem;
+    }
+
+    .stolen-tile-image {
+        width: 64px;
+        height: 64px;
     }
 
     .players-section ul {
@@ -376,14 +409,10 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .board-section :global(.board-container) {
+        .board-section :global(.board-canvas) {
             height: min(600px, 65svh);
             min-height: 360px;
             flex: initial;
-        }
-
-        .game-header {
-            align-items: flex-start;
         }
 
         .game-sidebar {

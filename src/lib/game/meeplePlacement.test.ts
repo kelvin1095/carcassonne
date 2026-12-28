@@ -38,8 +38,8 @@ function towerChoices(
 
 describe('meeple placement', () => {
     it('gates expansion meeples by expansion and feature type', () => {
-        expect(canPlaceMeepleType('normal', 'river', [])).toBe(true);
-        expect(canPlaceMeepleType('big', 'city', [])).toBe(false);
+        expect(canPlaceMeepleType('regular', 'river', [])).toBe(true);
+        expect(canPlaceMeepleType('large', 'city', [])).toBe(false);
         expect(canPlaceMeepleType('builder', 'road', ['traders-and-builders'])).toBe(true);
         expect(canPlaceMeepleType('builder', 'field', ['traders-and-builders'])).toBe(false);
         expect(canPlaceMeepleType('pig', 'field', ['traders-and-builders'])).toBe(true);
@@ -56,33 +56,32 @@ describe('meeple placement', () => {
             additional: [],
         });
 
-        const normal = { id: 'normal', playerId: 'player', type: 'normal' } as const;
+        const regular = { id: 'regular', playerId: 'player', type: 'regular' } as const;
         expect(
-            getMeeplePlacementOptions([normal, available[0]!, available[1]!], 'road', [
+            getMeeplePlacementOptions([regular, available[0]!, available[1]!], 'road', [
                 'traders-and-builders',
             ]),
         ).toEqual({
-            primary: [{ type: 'normal', count: 1 }],
+            primary: [{ type: 'regular', count: 1 }],
             additional: [{ type: 'builder', count: 1 }],
         });
     });
 
     it('requires one primary meeple and rejects duplicates or unavailable types', () => {
-        const normal = { id: 'normal', playerId: 'player', type: 'normal' } as const;
+        const regular = { id: 'regular', playerId: 'player', type: 'regular' } as const;
         const builder = { id: 'builder', playerId: 'player', type: 'builder' } as const;
         const options = {
-            primary: [{ type: 'normal' as const, count: 1 }],
+            primary: [{ type: 'regular' as const, count: 1 }],
             additional: [{ type: 'builder' as const, count: 1 }],
         };
 
-        expect(resolveMeeplePlacement(['normal', 'builder'], options, [normal, builder])).toEqual([
-            normal,
-            builder,
-        ]);
-        expect(resolveMeeplePlacement([], options, [normal])).toBeNull();
-        expect(resolveMeeplePlacement(['normal', 'normal'], options, [normal])).toBeNull();
+        expect(resolveMeeplePlacement(['regular', 'builder'], options, [regular, builder])).toEqual(
+            [regular, builder],
+        );
+        expect(resolveMeeplePlacement([], options, [regular])).toBeNull();
+        expect(resolveMeeplePlacement(['regular', 'regular'], options, [regular])).toBeNull();
         expect(resolveMeeplePlacement(['builder'], options, [builder])).toBeNull();
-        expect(resolveMeeplePlacement(['normal'], options, [])).toBeNull();
+        expect(resolveMeeplePlacement(['regular'], options, [])).toBeNull();
     });
 
     it('offers an unoccupied tower when a newly placed cell is within range', () => {
@@ -105,7 +104,7 @@ describe('meeple placement', () => {
                     cellY: 0,
                     featureId: 'tower_1',
                 },
-                options: { primary: [{ type: 'normal', count: 7 }], additional: [] },
+                options: { primary: [{ type: 'regular', count: 7 }], additional: [] },
             },
         ]);
     });
@@ -218,14 +217,14 @@ describe('players', () => {
 
         expect(players.map(({ id }) => id)).toEqual(['player_1', 'player_2']);
         expect(players[0]?.meeples.map(({ type }) => type)).toEqual([
-            'normal',
-            'normal',
-            'normal',
-            'normal',
-            'normal',
-            'normal',
-            'normal',
-            'big',
+            'regular',
+            'regular',
+            'regular',
+            'regular',
+            'regular',
+            'regular',
+            'regular',
+            'large',
             'builder',
             'pig',
         ]);
@@ -260,7 +259,7 @@ describe('players', () => {
 
         const counts = getAvailableMeepleCounts(player, [placedTile]);
 
-        expect(counts).toContainEqual({ type: 'normal', count: 7 });
+        expect(counts).toContainEqual({ type: 'regular', count: 7 });
         expect(counts).toContainEqual({ type: 'builder', count: 0 });
         expect(counts).toContainEqual({ type: 'pig', count: 1 });
     });

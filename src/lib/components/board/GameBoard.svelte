@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
+    import type { Snippet } from 'svelte';
     import BoardCell from './BoardCell.svelte';
     import BoardTile from './BoardTile.svelte';
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
@@ -26,6 +27,7 @@
         towers = [],
         onPlace,
         onSelectMeepleTarget,
+        overlay,
     }: {
         placedTiles: PlacedTile[];
         players: Player[];
@@ -41,6 +43,7 @@
         towers?: TowerState[];
         onPlace: (x: number, y: number) => void;
         onSelectMeepleTarget: (target: MeeplePlacementTarget) => void;
+        overlay?: Snippet;
     } = $props();
 
     // Board viewport
@@ -253,106 +256,125 @@
 </script>
 
 <div class="board-panel">
-    <!-- Zoom controls -->
-    <div class="board-toolbar">
-        <span>{Math.round(zoom * 100)}%</span>
-        <button onclick={zoomOut} aria-label="Zoom out"> - </button>
-        <button onclick={zoomIn} aria-label="Zoom in"> + </button>
-        <button onclick={resetZoom}> Reset </button>
-    </div>
-
-    <div
-        class="board-container"
-        role="region"
-        aria-label="Game board"
-        bind:this={boardViewport}
-        onwheel={handleWheel}
-        onpointerdown={handlePointerDown}
-        onpointermove={handlePointerMove}
-        onpointerup={handleBoardPointerUp}
-        onpointercancel={handlePointerUp}
-        ondragstart={preventNativeDrag}
-    >
+    <div class="board-canvas">
         <div
-            class="board-sizer"
-            style={`width: calc(max(100%, ${boardWidth * zoom}px) + 100%);
-                height: calc(max(100%, ${boardHeight * zoom}px) + 100%);
-            `}
+            class="board-container"
+            role="region"
+            aria-label="Game board"
+            bind:this={boardViewport}
+            onwheel={handleWheel}
+            onpointerdown={handlePointerDown}
+            onpointermove={handlePointerMove}
+            onpointerup={handleBoardPointerUp}
+            onpointercancel={handlePointerUp}
+            ondragstart={preventNativeDrag}
         >
             <div
-                class="board"
-                bind:this={boardElement}
-                class:dragging={isDragging}
-                style={`
-                    grid-template-columns: repeat(${columns}, ${TILE_SIZE}px);
-                    grid-template-rows: repeat(${rows}, ${TILE_SIZE}px);
-                    gap: ${GRID_GAP}px;
-                    transform: scale(${zoom});
+                class="board-sizer"
+                style={`width: calc(max(100%, ${boardWidth * zoom}px) + 100%);
+                    height: calc(max(100%, ${boardHeight * zoom}px) + 100%);
                 `}
             >
-                {#each candidateCells as cell (`${cell.x}-${cell.y}`)}
-                    <div
-                        style={`grid-column: ${cell.x - bounds.minX + 1};
-                            grid-row: ${cell.y - bounds.minY + 1};`}
-                    >
-                        <BoardCell />
-                    </div>
-                {/each}
-                {#each placedTiles as placedTile (`${placedTile.x}-${placedTile.y}`)}
-                    {@const tileTargets = meeplePlacementTargets.filter(
-                        ({ tileX, tileY }) => tileX === placedTile.x && tileY === placedTile.y,
-                    )}
-                    <BoardTile
-                        {placedTile}
-                        {bounds}
-                        {players}
-                        {scoringMeepleIds}
-                        placementActive={Boolean(meeplePlacementTile && tileTargets.length > 0)}
-                        placementTargets={tileTargets}
-                        selectedTargetKey={selectedMeepleTargetKey}
-                        {dragon}
-                        {fairyMeepleId}
-                        {towers}
-                        onSelectTarget={onSelectMeepleTarget}
-                    />
-                {/each}
-                {#if previewPlacement}
-                    <div
-                        class="tile-overlay preview-overlay"
-                        class:valid={isValidPlacement}
-                        class:invalid={!isValidPlacement}
-                        style={previewPlacementPosition(previewPlacement)}
-                    >
-                        <TileDisplay
-                            tile={previewPlacement.tile}
-                            rotation={previewPlacement.rotation}
-                            boardCellSize={TILE_SIZE}
-                            gridGap={GRID_GAP}
+                <div
+                    class="board"
+                    bind:this={boardElement}
+                    class:dragging={isDragging}
+                    style={`
+                        grid-template-columns: repeat(${columns}, ${TILE_SIZE}px);
+                        grid-template-rows: repeat(${rows}, ${TILE_SIZE}px);
+                        gap: ${GRID_GAP}px;
+                        transform: scale(${zoom});
+                    `}
+                >
+                    {#each candidateCells as cell (`${cell.x}-${cell.y}`)}
+                        <div
+                            style={`grid-column: ${cell.x - bounds.minX + 1};
+                                grid-row: ${cell.y - bounds.minY + 1};`}
+                        >
+                            <BoardCell />
+                        </div>
+                    {/each}
+                    {#each placedTiles as placedTile (`${placedTile.x}-${placedTile.y}`)}
+                        {@const tileTargets = meeplePlacementTargets.filter(
+                            ({ tileX, tileY }) => tileX === placedTile.x && tileY === placedTile.y,
+                        )}
+                        <BoardTile
+                            {placedTile}
+                            {bounds}
+                            {players}
+                            {scoringMeepleIds}
+                            placementActive={Boolean(meeplePlacementTile && tileTargets.length > 0)}
+                            placementTargets={tileTargets}
+                            selectedTargetKey={selectedMeepleTargetKey}
+                            {dragon}
+                            {fairyMeepleId}
+                            {towers}
+                            onSelectTarget={onSelectMeepleTarget}
                         />
-                    </div>
-                {/if}
+                    {/each}
+                    {#if previewPlacement}
+                        <div
+                            class="tile-overlay preview-overlay"
+                            class:valid={isValidPlacement}
+                            class:invalid={!isValidPlacement}
+                            style={previewPlacementPosition(previewPlacement)}
+                        >
+                            <TileDisplay
+                                tile={previewPlacement.tile}
+                                rotation={previewPlacement.rotation}
+                                boardCellSize={TILE_SIZE}
+                                gridGap={GRID_GAP}
+                            />
+                        </div>
+                    {/if}
+                </div>
             </div>
+        </div>
+        {@render overlay?.()}
+        <div class="board-toolbar">
+            <button onclick={zoomOut} aria-label="Zoom out"> - </button>
+            <span>{Math.round(zoom * 100)}%</span>
+            <button onclick={zoomIn} aria-label="Zoom in"> + </button>
+            <button onclick={resetZoom}> Reset </button>
         </div>
     </div>
 </div>
 
 <style>
     .board-panel {
+        position: relative;
         width: 100%;
+        min-height: 0;
+        flex: 1;
+    }
+
+    .board-canvas {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
     }
 
     .board-toolbar {
+        position: absolute;
+        z-index: 10;
+        right: 16px;
+        bottom: 16px;
         display: flex;
         align-items: center;
         justify-content: flex-end;
         gap: 8px;
-        margin-bottom: 8px;
+        border: 1px solid #405548;
+        border-radius: 8px;
+        background: rgb(25 38 31 / 65%);
+        padding: 6px;
+        backdrop-filter: blur(4px);
     }
 
     .board-toolbar button {
         padding: 6px 12px;
         border: 1px solid #657b69;
-        border-radius: 6px;
+        border-radius: 8px;
         background: #25372a;
         color: #e4ecdf;
         cursor: pointer;
@@ -365,12 +387,12 @@
 
     .board-container {
         width: 100%;
-        height: 600px;
+        height: 100%;
         overflow: auto;
         scrollbar-width: none;
         background: #2e2a24;
-        border-radius: 8px;
-        padding: 12px;
+        border-radius: 12px;
+        padding: 16px;
         box-sizing: border-box;
     }
 

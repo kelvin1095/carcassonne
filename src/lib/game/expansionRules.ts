@@ -21,10 +21,10 @@ export interface ExpansionTileSetup {
 export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionId[]): MeepleType[] {
     const selected = new Set(selectedExpansionIds);
 
-    const meepleTypes: MeepleType[] = Array.from({ length: 7 }, () => 'normal');
+    const meepleTypes: MeepleType[] = Array.from({ length: 7 }, () => 'regular');
 
     if (selected.has('inns-and-cathedrals')) {
-        meepleTypes.push('big');
+        meepleTypes.push('large');
     }
     if (selected.has('traders-and-builders')) {
         meepleTypes.push('builder', 'pig');
@@ -33,13 +33,13 @@ export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionI
         meepleTypes.push('mayor', 'messenger', 'scarecrow');
     }
     // if (selected.has('siege-and-defense')) {
-    //     meepleTypes.push('normal', 'normal');
+    //     meepleTypes.push('regular', 'regular');
     // }
     // if (selected.has('sheep-and-shepherds')) {
     //     meepleTypes.push('shepherd');
     // }
     // if (selected.has('circus-and-artists')) {
-    //     meepleTypes.push('ringmistress', 'normal', 'normal');
+    //     meepleTypes.push('ringmistress', 'regular', 'regular');
     // }
 
     return meepleTypes;

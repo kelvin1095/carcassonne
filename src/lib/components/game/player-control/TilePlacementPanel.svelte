@@ -184,7 +184,7 @@
     }
     .builder-turn-status {
         border-left: 3px solid #e3bd70;
-        border-radius: 4px;
+        border-radius: 8px;
         background: rgb(227 189 112 / 8%);
         padding: 8px 10px;
     }

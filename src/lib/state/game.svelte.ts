@@ -477,7 +477,7 @@ export class GameState {
         const context = this.getMeeplePlacement(target, meepleTypes);
         if (!pendingTile || !context) return false;
         const { selectedMeeples, target: validatedTarget } = context;
-        const farmer = selectedMeeples.find(({ type }) => type === 'normal' || type === 'big');
+        const farmer = selectedMeeples.find(({ type }) => type === 'regular' || type === 'large');
         if (selectedMeeples.some(({ type }) => type === 'pig') && !farmer) return false;
 
         this.placedTiles = this.placedTiles.map((tile) =>

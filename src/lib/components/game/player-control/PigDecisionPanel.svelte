@@ -91,7 +91,7 @@
     }
     .control-toggle {
         border: 1px solid color-mix(in srgb, var(--player-color) 55%, #657b69);
-        border-radius: 6px;
+        border-radius: 8px;
         background: color-mix(in srgb, var(--player-color) 12%, #25372a);
         padding: 6px 10px;
         color: #f1e8d1;
@@ -151,7 +151,7 @@
         min-width: 118px;
         min-height: 38px;
         border: 1px solid #657b69;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #25372a;
         padding: 8px 12px;
         color: #e4ecdf;

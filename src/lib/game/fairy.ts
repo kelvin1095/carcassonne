@@ -3,7 +3,7 @@ import type { Player } from '#lib/types/player.ts';
 import type { FairyPlacementTarget } from '#lib/types/game.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 
-const fairyMeepleTypes = new Set<MeepleType>(['normal', 'big', 'mayor', 'abbot', 'messenger']);
+const fairyMeepleTypes = new Set<MeepleType>(['regular', 'large', 'mayor', 'abbot', 'messenger']);
 
 /** Checks whether a placed meeple is eligible to carry the fairy. */
 export function canCarryFairy(meeple: Meeple): boolean {

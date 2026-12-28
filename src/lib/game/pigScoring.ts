@@ -57,7 +57,7 @@ export function scoreTriggeredPigs(
                 if (
                     !farmer ||
                     farmer.playerId !== pig.playerId ||
-                    (farmer.type !== 'normal' && farmer.type !== 'big')
+                    (farmer.type !== 'regular' && farmer.type !== 'large')
                 ) {
                     throw new Error(`Pig ${pig.id} has an invalid attached farmer ${farmerId}`);
                 }

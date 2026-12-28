@@ -336,17 +336,17 @@
 <style>
     .player-control-panel {
         position: absolute;
-        z-index: 4;
-        bottom: 32px;
-        left: 32px;
+        z-index: 10;
+        bottom: 16px;
+        left: 16px;
         display: grid;
-        width: min(640px, calc(100% - 64px));
+        width: min(640px, calc(100% - 32px));
         height: 400px;
-        max-height: calc(100% - 72px);
+        max-height: calc(100% - 32px);
         grid-template-rows: auto minmax(0, 1fr) auto;
         overflow: hidden;
         border: 1px solid #9c8953;
-        border-radius: 14px;
+        border-radius: 12px;
         background: #19261f;
         box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
     }
@@ -443,7 +443,7 @@
         min-width: 118px;
         min-height: 38px;
         border: 1px solid #657b69;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #25372a;
         padding: 8px 12px;
         color: #e4ecdf;
@@ -470,14 +470,14 @@
     }
     .collapsed-control {
         position: absolute;
-        z-index: 4;
-        bottom: 32px;
-        left: 32px;
+        z-index: 10;
+        bottom: 16px;
+        left: 16px;
         display: flex;
-        max-width: calc(100% - 64px);
+        max-width: calc(100% - 32px);
         align-items: center;
         gap: 9px;
-        border-radius: 999px;
+        border-radius: 8px;
         padding: 9px 12px;
         box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
         font-size: 0.78rem;
@@ -492,16 +492,16 @@
     }
     @media (max-width: 700px) {
         .player-control-panel {
-            bottom: 28px;
-            left: 28px;
-            width: calc(100% - 56px);
+            bottom: 16px;
+            left: 16px;
+            width: calc(100% - 32px);
             height: 420px;
-            max-height: calc(100% - 56px);
+            max-height: calc(100% - 32px);
         }
         .collapsed-control {
-            bottom: 28px;
-            left: 28px;
-            max-width: calc(100% - 56px);
+            bottom: 16px;
+            left: 16px;
+            max-width: calc(100% - 32px);
         }
     }
     @media (max-width: 520px) {

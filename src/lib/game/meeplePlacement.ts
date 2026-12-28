@@ -26,9 +26,9 @@ export function canPlaceMeepleType(
     selectedExpansionIds: readonly ExpansionId[],
 ): boolean {
     switch (type) {
-        case 'normal':
+        case 'regular':
             return true;
-        case 'big':
+        case 'large':
             return selectedExpansionIds.includes('inns-and-cathedrals');
         case 'builder':
             return (
@@ -55,7 +55,7 @@ export function getMeeplePlacementOptions(
             return count > 0 ? [{ type, count }] : [];
         });
 
-    const primary = getAvailableTypes(['normal', 'big']);
+    const primary = getAvailableTypes(['regular', 'large']);
     return {
         primary,
         additional: primary.length > 0 ? getAvailableTypes(['builder', 'pig']) : [],
@@ -141,7 +141,7 @@ export function calculateMeeplePlacementChoices({
                 ),
             ),
         );
-        const count = availableMeeples.filter(({ type }) => type === 'normal').length;
+        const count = availableMeeples.filter(({ type }) => type === 'regular').length;
 
         for (const tower of towers) {
             const towerKey = `${tower.tileX},${tower.tileY}:${tower.featureId}`;
@@ -164,7 +164,7 @@ export function calculateMeeplePlacementChoices({
                     featureId: tower.featureId,
                 },
                 options: {
-                    primary: [{ type: 'normal', count }],
+                    primary: [{ type: 'regular', count }],
                     additional: [],
                 },
             });

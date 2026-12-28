@@ -28,7 +28,7 @@ export function getFeatureScoringPlayerIds(
             meepleCountsByPlayer.set(
                 meepleOwner.playerId,
                 (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) +
-                    (meepleOwner.type === 'big' ? 2 : 1),
+                    (meepleOwner.type === 'large' ? 2 : 1),
             );
         }
     }

@@ -18,19 +18,48 @@
 </script>
 
 <li
-    class:active
+    class:is-active={active}
     aria-current={active ? 'true' : undefined}
     style={`--player-color: ${player.color}`}
 >
     <div class="player-heading">
         <div class="player-identity">
-            <span class="player-swatch" aria-hidden="true"></span>
+            <span class="player-avatar" aria-hidden="true">
+                <span class="player-avatar-icon"></span>
+            </span>
             <span class="player-name">{player.name}</span>
-            {#if active}
-                <span class="active-label"><span class="turn-dot"></span>Active</span>
+        </div>
+        <div class="player-stats">
+            <span class="player-score"><strong>{player.score}</strong> pts</span>
+            {#if showGoods}
+                <div class="goods-counts" aria-label="Goods tokens">
+                    <span
+                        class="goods-count"
+                        role="img"
+                        aria-label={`${player.goods.chicken} chicken goods tokens`}
+                    >
+                        <img src="/other/chicken.png" alt="" aria-hidden="true" />
+                        <strong aria-hidden="true">{player.goods.chicken}</strong>
+                    </span>
+                    <span
+                        class="goods-count"
+                        role="img"
+                        aria-label={`${player.goods.wheat} wheat goods tokens`}
+                    >
+                        <img src="/other/wheat.png" alt="" aria-hidden="true" />
+                        <strong aria-hidden="true">{player.goods.wheat}</strong>
+                    </span>
+                    <span
+                        class="goods-count"
+                        role="img"
+                        aria-label={`${player.goods.cloth} cloth goods tokens`}
+                    >
+                        <img src="/other/cloth.png" alt="" aria-hidden="true" />
+                        <strong aria-hidden="true">{player.goods.cloth}</strong>
+                    </span>
+                </div>
             {/if}
         </div>
-        <span class="player-score"><strong>{player.score}</strong> pts</span>
     </div>
     {#if holdsDragon}
         <span class="held-dragon">
@@ -45,44 +74,16 @@
                 role="img"
                 aria-label={`${meepleCount.count} ${meepleCount.type} meeples available`}
             >
-                <strong aria-hidden="true">{meepleCount.count}</strong>
                 <span
                     class="meeple-icon"
-                    class:meeple-big={meepleCount.type === 'big'}
+                    class:meeple-large={meepleCount.type === 'large'}
                     aria-hidden="true"
-                    style={`--meeple-mask: url('/meeple/${meepleCount.type === 'normal' || meepleCount.type === 'big' ? 'meeple' : meepleCount.type}.svg')`}
+                    style={`--meeple-mask: url('/meeple/${meepleCount.type === 'regular' || meepleCount.type === 'large' ? 'meeple' : meepleCount.type}.svg')`}
                 ></span>
+                <strong aria-hidden="true">{meepleCount.count}</strong>
             </span>
         {/each}
     </div>
-    {#if showGoods}
-        <div class="goods-counts" aria-label="Goods tokens">
-            <span
-                class="goods-count"
-                role="img"
-                aria-label={`${player.goods.chicken} chicken goods tokens`}
-            >
-                <strong aria-hidden="true">{player.goods.chicken}</strong>
-                <img src="/other/chicken.png" alt="" aria-hidden="true" />
-            </span>
-            <span
-                class="goods-count"
-                role="img"
-                aria-label={`${player.goods.wheat} wheat goods tokens`}
-            >
-                <strong aria-hidden="true">{player.goods.wheat}</strong>
-                <img src="/other/wheat.png" alt="" aria-hidden="true" />
-            </span>
-            <span
-                class="goods-count"
-                role="img"
-                aria-label={`${player.goods.cloth} cloth goods tokens`}
-            >
-                <strong aria-hidden="true">{player.goods.cloth}</strong>
-                <img src="/other/cloth.png" alt="" aria-hidden="true" />
-            </span>
-        </div>
-    {/if}
 </li>
 
 <style>
@@ -90,18 +91,73 @@
         position: relative;
         display: grid;
         gap: 7px;
-        border: 1px solid #34483b;
-        border-left: 4px solid color-mix(in srgb, var(--player-color) 58%, #19261f);
-        border-radius: 9px;
+        overflow: hidden;
+        border: 2px solid rgba(212, 175, 55, 0.25);
+        border-radius: 12px;
         background: #1d2b23;
-        padding: 9px 10px;
+        padding: 9px 10px 9px 18px;
     }
 
-    li.active {
-        border-color: #796841;
-        border-left: 5px solid var(--player-color);
-        background: #26382d;
-        box-shadow: inset 0 0 0 1px rgb(227 189 112 / 8%);
+    li::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 8px;
+        background: var(--player-color);
+    }
+
+    li::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 6px;
+        width: 2px;
+        background: rgba(212, 175, 55, 0.25);
+    }
+
+    li.is-active {
+        border: 2px solid transparent;
+        background-image:
+            linear-gradient(
+                color-mix(in srgb, var(--player-color) 10%, #26382d),
+                color-mix(in srgb, var(--player-color) 10%, #26382d)
+            ),
+            linear-gradient(
+                115deg,
+                #8a6d1a 0%,
+                #d4af37 18%,
+                #fff0a6 34%,
+                #b98b2e 50%,
+                #f0d875 66%,
+                #8a6d1a 84%,
+                #d4af37 100%
+            );
+        background-position:
+            0 50%,
+            0 50%;
+        background-size:
+            100% 100%,
+            240% 240%;
+        background-origin: padding-box, border-box;
+        background-clip: padding-box, border-box;
+        box-shadow:
+            0 0 12px rgba(212, 175, 55, 0.24),
+            inset 0 0 0 1px rgba(227, 189, 112, 0.08);
+        animation: goldShimmer 4.5s ease-in-out infinite;
+    }
+
+    li.is-active::after {
+        background-image: linear-gradient(
+            115deg,
+            #8a6d1a 0%,
+            #d4af37 18%,
+            #fff0a6 34%,
+            #b98b2e 50%,
+            #f0d875 66%,
+            #8a6d1a 84%,
+            #d4af37 100%
+        );
+        background-size: 240% 240%;
+        animation: separatorGoldShimmer 4.5s ease-in-out infinite;
     }
 
     .player-heading {
@@ -131,14 +187,58 @@
         gap: 6px;
     }
 
-    .player-swatch {
-        width: 13px;
-        height: 13px;
+    .player-avatar {
+        width: 50px;
+        height: 50px;
         flex: 0 0 auto;
-        border: 2px solid rgb(255 255 255 / 25%);
+        display: grid;
+        place-items: center;
+        border: 2px solid rgba(212, 175, 55, 0.42);
         border-radius: 50%;
+        background: color-mix(in srgb, var(--player-color) 18%, #17261f);
+        color: var(--player-color);
+        box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.08);
+    }
+
+    .player-avatar-icon {
+        width: 34px;
+        height: 34px;
+        display: block;
+        transform: translateX(-1px);
         background: var(--player-color);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color) 14%, transparent);
+        mask: url('/meeple/meeple.svg') center / contain no-repeat;
+        -webkit-mask: url('/meeple/meeple.svg') center / contain no-repeat;
+    }
+
+    li.is-active .player-avatar {
+        border: 2px solid transparent;
+        background-image:
+            linear-gradient(
+                color-mix(in srgb, var(--player-color) 18%, #17261f),
+                color-mix(in srgb, var(--player-color) 18%, #17261f)
+            ),
+            linear-gradient(
+                115deg,
+                #8a6d1a 0%,
+                #d4af37 18%,
+                #fff0a6 34%,
+                #b98b2e 50%,
+                #f0d875 66%,
+                #8a6d1a 84%,
+                #d4af37 100%
+            );
+        background-position:
+            0 50%,
+            0 50%;
+        background-size:
+            100% 100%,
+            240% 240%;
+        background-origin: padding-box, border-box;
+        background-clip: padding-box, border-box;
+        box-shadow:
+            0 0 8px rgba(212, 175, 55, 0.18),
+            0 0 0 2px rgba(212, 175, 55, 0.08);
+        animation: avatarGoldShimmer 4.5s ease-in-out infinite;
     }
 
     .player-name {
@@ -165,39 +265,26 @@
         font-size: 1.08rem;
     }
 
-    .active-label {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        gap: 5px;
-        border-radius: 999px;
-        background: rgb(227 189 112 / 10%);
-        padding: 2px 6px;
-        color: #e3bd70;
-        font-size: 0.65rem;
-        font-weight: 600;
-    }
-
-    .turn-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: currentColor;
-        animation: turn-dot-pulse 3.2s ease-in-out infinite;
+    .player-stats {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
     }
 
     .meeple-counts {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
-        gap: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
         border-top: 1px solid #34483b;
         padding-top: 6px;
     }
 
     .goods-counts {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
         color: #9eafa2;
         font-size: 0.72rem;
     }
@@ -208,10 +295,7 @@
         align-items: center;
         justify-content: center;
         gap: 5px;
-        border: 1px solid #34483b;
-        border-radius: 6px;
-        background: #19261f;
-        padding: 3px 2px;
+        padding: 3px 0;
     }
 
     .goods-count strong {
@@ -221,21 +305,19 @@
     }
 
     .goods-count img {
-        width: 28px;
-        height: 28px;
+        width: 20px;
+        height: 20px;
         object-fit: contain;
     }
 
     .meeple-count {
         display: inline-flex;
         min-height: 26px;
+        min-width: 0;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        border: 1px solid #34483b;
-        border-radius: 6px;
-        background: #19261f;
-        padding: 3px 4px;
+        gap: 3px;
+        padding: 3px 0;
         color: #b6c8ba;
         font-size: 0.72rem;
     }
@@ -253,25 +335,53 @@
         -webkit-mask: var(--meeple-mask) center / contain no-repeat;
     }
 
-    .meeple-icon.meeple-big {
+    .meeple-icon.meeple-large {
         width: 16px;
         height: 19px;
     }
 
-    @keyframes turn-dot-pulse {
+    @keyframes goldShimmer {
         0%,
         100% {
-            opacity: 0.55;
-            transform: scale(0.85);
+            background-position:
+                0 50%,
+                0 50%;
         }
         50% {
-            opacity: 1;
-            transform: scale(1.15);
+            background-position:
+                0 50%,
+                100% 50%;
+        }
+    }
+
+    @keyframes avatarGoldShimmer {
+        0%,
+        100% {
+            background-position:
+                0 50%,
+                0 50%;
+        }
+        50% {
+            background-position:
+                0 50%,
+                100% 50%;
+        }
+    }
+
+    @keyframes separatorGoldShimmer {
+        0%,
+        100% {
+            background-position: 0 50%;
+        }
+        50% {
+            background-position: 100% 50%;
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .turn-dot {
+        li.is-active,
+        li.is-active .player-avatar,
+        li.is-active::after {
             animation: none;
         }
     }

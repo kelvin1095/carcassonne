@@ -54,9 +54,9 @@
             >
                 <span
                     class="meeple-icon"
-                    class:big={target.type === 'big'}
+                    class:large={target.type === 'large'}
                     aria-hidden="true"
-                    style={`--meeple-mask: url('/meeple/${target.type === 'normal' || target.type === 'big' ? 'meeple' : target.type}.svg')`}
+                    style={`--meeple-mask: url('/meeple/${target.type === 'regular' || target.type === 'large' ? 'meeple' : target.type}.svg')`}
                 ></span>
                 <span>
                     <strong>{target.type}</strong>
@@ -105,7 +105,7 @@
     }
     .control-header button {
         border: 1px solid #657b69;
-        border-radius: 6px;
+        border-radius: 8px;
         background: #25372a;
         padding: 6px 10px;
         color: #f1e8d1;
@@ -147,7 +147,7 @@
         align-items: center;
         gap: 7px;
         border: 1px solid #4b6755;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #25382c;
         padding: 7px;
         color: #e4ecdf;
@@ -176,7 +176,7 @@
         background: var(--player-color);
         mask: var(--meeple-mask) center / contain no-repeat;
     }
-    .meeple-icon.big {
+    .meeple-icon.large {
         width: 25px;
         height: 28px;
     }
@@ -185,7 +185,7 @@
     }
     .control-footer button {
         min-height: 38px;
-        border-radius: 7px;
+        border-radius: 8px;
         padding: 8px 12px;
         cursor: pointer;
         font: inherit;

@@ -31,7 +31,7 @@
         onHide: () => void;
     } = $props();
 
-    let primaryType = $state<MeepleType>('normal');
+    let primaryType = $state<MeepleType>('regular');
     let additionalTypes = $state<MeepleType[]>([]);
 
     const selectedMeepleTarget = $derived(
@@ -66,8 +66,8 @@
             }
         }
         const order: MeepleType[] = [
-            'normal',
-            'big',
+            'regular',
+            'large',
             'builder',
             'pig',
             'abbot',
@@ -83,7 +83,7 @@
         });
     });
     const bannerMeepleOption = $derived(
-        availableMeepleOptions.find(({ type }) => type === 'normal') ?? availableMeepleOptions[0],
+        availableMeepleOptions.find(({ type }) => type === 'regular') ?? availableMeepleOptions[0],
     );
     const meepleTitle = $derived(
         selectedFeature
@@ -108,9 +108,9 @@
         const featureOptions = selectedMeepleTargetKey
             ? meeplePlacementOptions.get(selectedMeepleTargetKey)
             : undefined;
-        primaryType = featureOptions?.primary.some(({ type }) => type === 'normal')
-            ? 'normal'
-            : (featureOptions?.primary[0]?.type ?? 'normal');
+        primaryType = featureOptions?.primary.some(({ type }) => type === 'regular')
+            ? 'regular'
+            : (featureOptions?.primary[0]?.type ?? 'regular');
         additionalTypes = [];
     });
 
@@ -134,9 +134,9 @@
 {#snippet meepleIcon(option: AvailableMeepleType)}
     <span
         class="meeple-icon"
-        class:meeple-big={option.type === 'big'}
+        class:meeple-large={option.type === 'large'}
         aria-hidden="true"
-        style={`--meeple-mask: url('/meeple/${option.type === 'normal' || option.type === 'big' ? 'meeple' : option.type}.svg')`}
+        style={`--meeple-mask: url('/meeple/${option.type === 'regular' || option.type === 'large' ? 'meeple' : option.type}.svg')`}
     ></span>
 {/snippet}
 
@@ -160,7 +160,9 @@
         {@render meepleIcon(option)}
         <span class="meeple-option-details">
             <span class="meeple-option-name">
-                {option.type}{option.type === 'normal' || option.type === 'big' ? ' meeple' : ''}
+                {option.type === 'regular'
+                    ? 'Meeple'
+                    : `${option.type}${option.type === 'large' ? ' meeple' : ''}`}
             </span>
             <span class="meeple-option-count">{option.count} left</span>
         </span>
@@ -246,11 +248,12 @@
     }
     .meeple-status-banner {
         display: flex;
+        justify-self: center;
         height: 68px;
         align-items: center;
         gap: 14px;
         border: 1px solid #405548;
-        border-radius: 9px;
+        border-radius: 8px;
         background: #1d2b23;
         padding: 11px 13px;
     }
@@ -270,7 +273,7 @@
         align-items: center;
         gap: 8px;
         border: 1px solid #405548;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #223128;
         padding: 7px 9px;
         color: #e4ecdf;
@@ -303,7 +306,7 @@
         mask: var(--meeple-mask) center / contain no-repeat;
         -webkit-mask: var(--meeple-mask) center / contain no-repeat;
     }
-    .meeple-icon.meeple-big {
+    .meeple-icon.meeple-large {
         width: 29px;
         height: 33px;
     }
@@ -351,7 +354,7 @@
         min-width: 118px;
         min-height: 38px;
         border: 1px solid #657b69;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #25372a;
         padding: 8px 12px;
         color: #e4ecdf;

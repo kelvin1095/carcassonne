@@ -4,7 +4,7 @@ import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import { getStartingMeepleTypes } from '#lib/game/expansionRules.ts';
 
-const playerColors = ['#F4C542', '#e05252', '#45a879', '#4385d1', '#343a40', '#e879a9'];
+const playerColors = ['#F4C542', '#e05252', '#45a879', '#4385d1', '#4b5563', '#e879a9'];
 
 /** Initializes numbered players and their starting meeple sets. */
 export function initializePlayers(

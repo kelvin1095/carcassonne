@@ -164,7 +164,7 @@
     }
     .control-toggle {
         border: 1px solid color-mix(in srgb, var(--player-color) 55%, #657b69);
-        border-radius: 6px;
+        border-radius: 8px;
         background: color-mix(in srgb, var(--player-color) 12%, #25372a);
         padding: 6px 10px;
         color: #f1e8d1;
@@ -221,7 +221,7 @@
     }
     .dragon-hoards button {
         border: 1px solid #4b6755;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #25382c;
         padding: 8px 10px;
         color: #e4ecdf;
@@ -237,7 +237,7 @@
         padding: 10px 8px;
         place-items: center;
         border: 1px solid #4b6755;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #25382c;
         color: #e4ecdf;
         cursor: pointer;
@@ -268,7 +268,7 @@
         min-width: 118px;
         min-height: 38px;
         border: 1px solid #d6c179;
-        border-radius: 7px;
+        border-radius: 8px;
         background: #d6c179;
         padding: 8px 12px;
         color: #172016;

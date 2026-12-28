@@ -199,10 +199,10 @@ describe('feature scoring', () => {
         const firstTile = placedTile('first', 0, [feature]);
         const secondTile = placedTile('second', 1, [feature]);
         firstTile.meeplePlacements = [
-            { meepleId: 'normal-1', featureId: 'road', cellX: 0, cellY: 0 },
+            { meepleId: 'regular-1', featureId: 'road', cellX: 0, cellY: 0 },
         ];
         secondTile.meeplePlacements = [
-            { meepleId: 'normal-2', featureId: 'road', cellX: 1, cellY: 0 },
+            { meepleId: 'regular-2', featureId: 'road', cellX: 1, cellY: 0 },
             { meepleId: 'builder-1', featureId: 'road', cellX: 1, cellY: 0 },
         ];
         const players: Player[] = [
@@ -212,7 +212,7 @@ describe('feature scoring', () => {
                 color: '',
                 score: 1,
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
-                meeples: [{ id: 'normal-1', playerId: 'one', type: 'normal' }],
+                meeples: [{ id: 'regular-1', playerId: 'one', type: 'regular' }],
             },
             {
                 id: 'two',
@@ -221,7 +221,7 @@ describe('feature scoring', () => {
                 score: 2,
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [
-                    { id: 'normal-2', playerId: 'two', type: 'normal' },
+                    { id: 'regular-2', playerId: 'two', type: 'regular' },
                     { id: 'builder-1', playerId: 'two', type: 'builder' },
                 ],
             },
@@ -239,7 +239,7 @@ describe('feature scoring', () => {
         expect(scored.map(({ score }) => score)).toEqual([6, 7]);
     });
 
-    it('counts a big meeple as two when determining the majority', () => {
+    it('counts a large meeple as two when determining the majority', () => {
         const feature: TileFeature = {
             id: 'road',
             type: 'road',
@@ -247,16 +247,16 @@ describe('feature scoring', () => {
             anchor: { x: 0.5, y: 0.5 },
         };
 
-        const scoresAgainst = (normalMeepleCount: number) => {
-            const bigTile = placedTile('big', 0, [feature]);
-            bigTile.meeplePlacements = [
-                { meepleId: 'big-1', featureId: 'road', cellX: 0, cellY: 0 },
+        const scoresAgainst = (regularMeepleCount: number) => {
+            const largeTile = placedTile('large', 0, [feature]);
+            largeTile.meeplePlacements = [
+                { meepleId: 'large-1', featureId: 'road', cellX: 0, cellY: 0 },
             ];
-            const normalTiles = Array.from({ length: normalMeepleCount }, (_, index) => {
-                const tile = placedTile(`normal-${index}`, index + 1, [feature]);
+            const regularTiles = Array.from({ length: regularMeepleCount }, (_, index) => {
+                const tile = placedTile(`regular-${index}`, index + 1, [feature]);
                 tile.meeplePlacements = [
                     {
-                        meepleId: `normal-${index}`,
+                        meepleId: `regular-${index}`,
                         featureId: 'road',
                         cellX: index + 1,
                         cellY: 0,
@@ -266,23 +266,23 @@ describe('feature scoring', () => {
             });
             const players: Player[] = [
                 {
-                    id: 'big-owner',
-                    name: 'Big owner',
+                    id: 'large-owner',
+                    name: 'Large owner',
                     color: '',
                     score: 0,
                     goods: { chicken: 0, wheat: 0, cloth: 0 },
-                    meeples: [{ id: 'big-1', playerId: 'big-owner', type: 'big' }],
+                    meeples: [{ id: 'large-1', playerId: 'large-owner', type: 'large' }],
                 },
                 {
-                    id: 'normal-owner',
-                    name: 'Normal owner',
+                    id: 'regular-owner',
+                    name: 'Regular owner',
                     color: '',
                     score: 0,
                     goods: { chicken: 0, wheat: 0, cloth: 0 },
-                    meeples: normalTiles.map((_, index) => ({
-                        id: `normal-${index}`,
-                        playerId: 'normal-owner',
-                        type: 'normal',
+                    meeples: regularTiles.map((_, index) => ({
+                        id: `regular-${index}`,
+                        playerId: 'regular-owner',
+                        type: 'regular',
                     })),
                 },
             ];
@@ -290,8 +290,8 @@ describe('feature scoring', () => {
             return awardFeaturePoints(
                 players,
                 component('road', [
-                    { tile: bigTile, feature },
-                    ...normalTiles.map((tile) => ({ tile, feature })),
+                    { tile: largeTile, feature },
+                    ...regularTiles.map((tile) => ({ tile, feature })),
                 ]),
                 5,
             ).map(({ score }) => score);

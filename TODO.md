@@ -41,10 +41,10 @@
 **Implemented**
 
 - **Builder:** The Builder can be placed on an unoccupied road or city, alongside a
-  normal meeple or large meeple. Extending that player's Builder feature removes the
+  regular meeple or large meeple. Extending that player's Builder feature removes the
   Builder from the board and grants an immediate second tile turn. The Builder remains
   reserved until that bonus turn is confirmed.
-- **Pig:** The Pig can be placed with a normal meeple or large meeple in a field.
+- **Pig:** The Pig can be placed with a regular meeple or large meeple in a field.
   When a field is triggered by a completed adjacent city, the Pig scores three points
   per completed city with the field and is returned to the player. The player can
   return the attached farmer instead, at the cost of leaving it in the field.
