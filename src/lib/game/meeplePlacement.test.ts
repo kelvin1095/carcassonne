@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     calculateMeeplePlacementChoices,
     canPlaceMeepleType,
+    getMeeplePlacementState,
     getMeeplePlacementOptions,
     resolveMeeplePlacement,
 } from './meeplePlacement.ts';
@@ -10,6 +11,7 @@ import type { Meeple } from '#lib/types/meeple.ts';
 import { createPlacedTile, createTile, fieldEdges } from './__tests__/factories.ts';
 import type { TileDefinition } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
+import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 const towerFeature = {
     id: 'tower_1',
@@ -37,8 +39,36 @@ function towerChoices(
 }
 
 describe('meeple placement', () => {
+    it('defines weighted, placeable, and Fairy-eligible meeple metadata', () => {
+        expect(meepleDefinitions.regular).toMatchObject({
+            majorityWeight: 1,
+            placeableFeatureTypes: expect.arrayContaining(['city', 'road', 'field']),
+            canCarryFairy: true,
+        });
+        expect(meepleDefinitions.large).toMatchObject({
+            majorityWeight: 2,
+            expansionId: 'inns-and-cathedrals',
+            canBePigFarmer: true,
+            canShareOccupiedFeature: false,
+        });
+        expect(meepleDefinitions.pig).toMatchObject({
+            placementCategory: 'additional',
+            placeableFeatureTypes: ['field'],
+        });
+        expect(meepleDefinitions.mayor.canShareOccupiedFeature).toBe(true);
+        expect(meepleDefinitions.scarecrow).toMatchObject({
+            canShareOccupiedFeature: true,
+        });
+        expect(getMeeplePlacementState('regular', 'field')).toEqual({
+            state: 'lying',
+        });
+        expect(getMeeplePlacementState('scarecrow', 'field')).toEqual({
+            state: 'standing',
+        });
+    });
+
     it('gates expansion meeples by expansion and feature type', () => {
-        expect(canPlaceMeepleType('regular', 'river', [])).toBe(true);
+        expect(canPlaceMeepleType('regular', 'river', [])).toBe(false);
         expect(canPlaceMeepleType('large', 'city', [])).toBe(false);
         expect(canPlaceMeepleType('builder', 'road', ['traders-and-builders'])).toBe(true);
         expect(canPlaceMeepleType('builder', 'field', ['traders-and-builders'])).toBe(false);
@@ -64,6 +94,32 @@ describe('meeple placement', () => {
         ).toEqual({
             primary: [{ type: 'regular', count: 1 }],
             additional: [{ type: 'builder', count: 1 }],
+        });
+    });
+
+    it('allows Mayor and Scarecrow to share occupied features', () => {
+        const mayor = {
+            id: 'mayor',
+            playerId: 'player',
+            type: 'mayor',
+        } as const;
+        const scarecrow = {
+            id: 'scarecrow',
+            playerId: 'player',
+            type: 'scarecrow',
+        } as const;
+
+        expect(getMeeplePlacementOptions([mayor], 'city', ['messengers-and-mayors'], true)).toEqual(
+            {
+                primary: [{ type: 'mayor', count: 1 }],
+                additional: [],
+            },
+        );
+        expect(
+            getMeeplePlacementOptions([scarecrow], 'field', ['messengers-and-mayors'], true),
+        ).toEqual({
+            primary: [],
+            additional: [{ type: 'scarecrow', count: 1 }],
         });
     });
 

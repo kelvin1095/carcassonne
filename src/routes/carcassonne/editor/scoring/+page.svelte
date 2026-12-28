@@ -15,6 +15,7 @@
     import { castlesAndBridgesTiles } from '#lib/data/castlesAndBridgesTiles.ts';
     import { sheepAndShepherdsTiles } from '#lib/data/sheepAndShepherdsTiles.ts';
     import { circusAndArtistsTiles } from '#lib/data/circusAndArtistsTiles.ts';
+    import { DEFAULT_PLAYER_COUNT, MAX_PLAYER_COUNT, MIN_PLAYER_COUNT } from '#lib/game/config.ts';
 
     const catalogs = [
         { id: 'base', name: 'Base game', tiles: baseGameTiles },
@@ -54,7 +55,7 @@
     }
     const baseCatalog = foundBaseCatalog;
 
-    let playerCount = $state(2);
+    let playerCount = $state(DEFAULT_PLAYER_COUNT);
     let playerIndex = $state(0);
     let selectedDeckIds = $state(catalogs.map(({ id }) => id));
     const allDecksSelected = $derived(selectedDeckIds.length === catalogs.length);
@@ -129,7 +130,7 @@
                     resetLab();
                 }}
             >
-                {#each [1, 2, 3, 4, 5, 6] as count}
+                {#each Array.from({ length: MAX_PLAYER_COUNT - MIN_PLAYER_COUNT + 1 }, (_, index) => MIN_PLAYER_COUNT + index) as count}
                     <option value={count}>{count}</option>
                 {/each}
             </select>

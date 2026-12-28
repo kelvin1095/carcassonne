@@ -6,6 +6,16 @@ import {
 } from './expansionRules.ts';
 
 describe('expansion meeple rules', () => {
+    it('adds expansion-specific regular meeples', () => {
+        expect(
+            getStartingMeepleTypes(['siege-and-defense']).filter((type) => type === 'regular'),
+        ).toHaveLength(9);
+        expect(getStartingMeepleTypes(['circus-and-artists'])).toContain('ringmistress');
+        expect(
+            getStartingMeepleTypes(['circus-and-artists']).filter((type) => type === 'regular'),
+        ).toHaveLength(9);
+    });
+
     it('adds each selected expansion type once', () => {
         const types = getStartingMeepleTypes([
             'inns-and-cathedrals',

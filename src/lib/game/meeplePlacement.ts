@@ -13,10 +13,23 @@ import { getAllFeatureComponents, getPlacedFeatures } from '#lib/game/feature.ts
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
 import { isCellInTowerRange } from '#lib/game/tower.ts';
+import { TOWER_HEIGHT_LIMIT } from '#lib/game/config.ts';
+import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 export interface MeeplePlacementChoice {
     target: MeeplePlacementTarget;
     options: MeeplePlacementOptions;
+}
+
+/** Resolves the display orientation for a Meeple placement. */
+export function getMeeplePlacementState(type: MeepleType, featureType: FeatureType | null) {
+    const definition = meepleDefinitions[type];
+    return {
+        state:
+            (featureType
+                ? definition.defaultPlacementStatesByFeatureType?.[featureType]
+                : undefined) ?? definition.defaultPlacementState,
+    };
 }
 
 /** Checks whether a meeple type is allowed for an expansion and feature type. */
@@ -25,21 +38,11 @@ export function canPlaceMeepleType(
     featureType: FeatureType,
     selectedExpansionIds: readonly ExpansionId[],
 ): boolean {
-    switch (type) {
-        case 'regular':
-            return true;
-        case 'large':
-            return selectedExpansionIds.includes('inns-and-cathedrals');
-        case 'builder':
-            return (
-                selectedExpansionIds.includes('traders-and-builders') &&
-                (featureType === 'city' || featureType === 'road')
-            );
-        case 'pig':
-            return selectedExpansionIds.includes('traders-and-builders') && featureType === 'field';
-        default:
-            return false;
+    const definition = meepleDefinitions[type];
+    if (definition.expansionId && !selectedExpansionIds.includes(definition.expansionId)) {
+        return false;
     }
+    return definition.placeableFeatureTypes.includes(featureType);
 }
 
 /** Builds the primary and additional meeple choices for a feature. */
@@ -47,18 +50,30 @@ export function getMeeplePlacementOptions(
     availableMeeples: Meeple[],
     featureType: FeatureType,
     selectedExpansionIds: readonly ExpansionId[],
+    occupied = false,
 ): MeeplePlacementOptions {
     const getAvailableTypes = (types: MeepleType[]): AvailableMeepleType[] =>
         types.flatMap((type) => {
             if (!canPlaceMeepleType(type, featureType, selectedExpansionIds)) return [];
+            if (occupied && !meepleDefinitions[type].canShareOccupiedFeature) return [];
             const count = availableMeeples.filter((meeple) => meeple.type === type).length;
             return count > 0 ? [{ type, count }] : [];
         });
 
-    const primary = getAvailableTypes(['regular', 'large']);
+    const meepleTypes = Object.keys(meepleDefinitions) as MeepleType[];
+    const primary = getAvailableTypes(
+        meepleTypes.filter((type) => meepleDefinitions[type].placementCategory === 'primary'),
+    );
     return {
         primary,
-        additional: primary.length > 0 ? getAvailableTypes(['builder', 'pig']) : [],
+        additional:
+            occupied || primary.length > 0
+                ? getAvailableTypes(
+                      meepleTypes.filter(
+                          (type) => meepleDefinitions[type].placementCategory === 'additional',
+                      ),
+                  )
+                : [],
     };
 }
 
@@ -148,7 +163,7 @@ export function calculateMeeplePlacementChoices({
             if (
                 count === 0 ||
                 tower.height <= 0 ||
-                tower.height > 5 ||
+                tower.height > TOWER_HEIGHT_LIMIT ||
                 tower.meepleId ||
                 occupiedTowerKeys.has(towerKey) ||
                 !pendingCells.some((cell) => isCellInTowerRange(tower, cell))
@@ -178,12 +193,11 @@ export function calculateMeeplePlacementChoices({
         const featureIsOccupied = component.features.some(({ tile, feature }) =>
             tile.meeplePlacements.some((placement) => placement.featureId === feature.id),
         );
-        if (featureIsOccupied) continue;
-
         const options = getMeeplePlacementOptions(
             availableMeeples,
             component.type,
             selectedExpansionIds,
+            featureIsOccupied,
         );
         if (options.primary.length === 0) continue;
 

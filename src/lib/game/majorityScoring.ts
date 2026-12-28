@@ -1,6 +1,7 @@
 import type { FeatureComponent } from '#lib/game/feature.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
+import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 /** Finds every player tied for the highest meeple weight in a component. */
 export function getFeatureScoringPlayerIds(
@@ -28,7 +29,7 @@ export function getFeatureScoringPlayerIds(
             meepleCountsByPlayer.set(
                 meepleOwner.playerId,
                 (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) +
-                    (meepleOwner.type === 'large' ? 2 : 1),
+                    meepleDefinitions[meepleOwner.type].majorityWeight,
             );
         }
     }

@@ -98,6 +98,7 @@ export interface MeeplePlacement {
     cellX: number;
     cellY: number;
     attachedMeepleId?: string;
+    state?: 'standing' | 'lying';
 }
 
 export interface MeeplePlacementTarget {

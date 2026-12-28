@@ -1,13 +1,13 @@
-import type { Meeple, MeepleType } from '#lib/types/meeple.ts';
+import type { Meeple } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { FairyPlacementTarget } from '#lib/types/game.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
-
-const fairyMeepleTypes = new Set<MeepleType>(['regular', 'large', 'mayor', 'abbot', 'messenger']);
+import { meepleDefinitions } from '#lib/data/meeples.ts';
+import { FAIRY_BONUS_POINTS } from '#lib/game/config.ts';
 
 /** Checks whether a placed meeple is eligible to carry the fairy. */
 export function canCarryFairy(meeple: Meeple): boolean {
-    return fairyMeepleTypes.has(meeple.type);
+    return meepleDefinitions[meeple.type].canCarryFairy;
 }
 
 /** Returns the owner of a meeple and throws for invalid board state. */
@@ -53,6 +53,6 @@ export function awardFairyBonus(players: Player[], fairyMeepleId: string | null)
     const ownerId = getMeepleOwner(players, fairyMeepleId).id;
 
     return players.map((player) =>
-        player.id === ownerId ? { ...player, score: player.score + 3 } : player,
+        player.id === ownerId ? { ...player, score: player.score + FAIRY_BONUS_POINTS } : player,
     );
 }

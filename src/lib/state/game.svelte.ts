@@ -33,6 +33,7 @@ import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
 import {
     calculateMeeplePlacementChoices,
+    getMeeplePlacementState,
     getAvailableMeeplesForPlacement,
     getMeeplePlacementChoice,
     resolveMeeplePlacement,
@@ -60,6 +61,8 @@ import {
     resolveTowerFloorAddition,
     resolveTowerPlacement,
 } from '#lib/game/tower.ts';
+import { TOWER_FLOOR_LIMIT } from '#lib/game/config.ts';
+import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -67,7 +70,7 @@ export class GameState {
     scorecardTile = $state<TileDefinition | null>(null);
     deckReady = $state(false);
     placedTiles = $state<PlacedTile[]>([]);
-    towerFloorTokensRemaining = $state(20);
+    towerFloorTokensRemaining = $state(TOWER_FLOOR_LIMIT);
     towers = $state<TowerState[]>([]);
     rotation = $state(0);
     players = $state<Player[]>([]);
@@ -477,8 +480,17 @@ export class GameState {
         const context = this.getMeeplePlacement(target, meepleTypes);
         if (!pendingTile || !context) return false;
         const { selectedMeeples, target: validatedTarget } = context;
-        const farmer = selectedMeeples.find(({ type }) => type === 'regular' || type === 'large');
+        const farmer = selectedMeeples.find(({ type }) => meepleDefinitions[type].canBePigFarmer);
         if (selectedMeeples.some(({ type }) => type === 'pig') && !farmer) return false;
+        const feature = getTileFeatures(pendingTile.tile).find(
+            ({ id }) => id === validatedTarget.featureId,
+        );
+        const placementStates = new Map(
+            selectedMeeples.map(({ id, type }) => [
+                id,
+                getMeeplePlacementState(type, feature?.type ?? null),
+            ]),
+        );
 
         this.placedTiles = this.placedTiles.map((tile) =>
             tile.x === validatedTarget.tileX && tile.y === validatedTarget.tileY
@@ -492,6 +504,9 @@ export class GameState {
                               cellX: validatedTarget.cellX,
                               cellY: validatedTarget.cellY,
                               ...(type === 'pig' ? { attachedMeepleId: farmer?.id } : {}),
+                              ...(placementStates.get(id)?.state === 'lying'
+                                  ? { state: 'lying' as const }
+                                  : {}),
                           })),
                       ],
                   }

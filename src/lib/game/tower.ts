@@ -3,8 +3,9 @@ import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import { getPlacedFeatures } from '#lib/game/feature.ts';
 import { getMeepleOwner } from '#lib/game/fairy.ts';
+import { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT, WATCHMAN_BASE_POINTS } from '#lib/game/config.ts';
 
-export const TOWER_FLOOR_LIMIT = 20;
+export { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT, WATCHMAN_BASE_POINTS };
 
 export interface TowerPlacementResult {
     floorTokensRemaining: number;
@@ -20,10 +21,6 @@ export interface ThiefWatchmanResult {
     fairyMeepleId: string | null;
     scoredTowerCells: { x: number; y: number }[];
 }
-
-export const TOWER_HEIGHT_LIMIT = 5;
-
-export const WATCHMAN_BASE_POINTS = 5;
 
 /** Returns the stable board identity for a tower feature. */
 export function getTowerKey(tower: TowerState): string {

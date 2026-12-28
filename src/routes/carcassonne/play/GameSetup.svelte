@@ -2,6 +2,8 @@
     import type { ExpansionId, GameSetupOptions } from '#lib/types/game.ts';
     import { expansionOptions } from '#lib/data/gameSetup.ts';
     import ExpansionOption from '#lib/components/game/ExpansionOption.svelte';
+    import { DEFAULT_PLAYER_COUNT, MAX_PLAYER_COUNT, MIN_PLAYER_COUNT } from '#lib/game/config.ts';
+    import { meepleDefinitions } from '#lib/data/meeples.ts';
 
     type Props = {
         onStart: (options: GameSetupOptions) => void;
@@ -22,7 +24,7 @@
     );
 
     let { onStart }: Props = $props();
-    let playerCount = $state(2);
+    let playerCount = $state(DEFAULT_PLAYER_COUNT);
     let selectedExpansionIds = $state<ExpansionId[]>([]);
 
     function toggleExpansion(expansionId: ExpansionId) {
@@ -48,7 +50,7 @@
                 <fieldset>
                     <legend>How many players?</legend>
                     <div class="player-options">
-                        {#each [1, 2, 3, 4, 5, 6] as count}
+                        {#each Array.from({ length: MAX_PLAYER_COUNT - MIN_PLAYER_COUNT + 1 }, (_, index) => MIN_PLAYER_COUNT + index) as count}
                             <button
                                 type="button"
                                 class:selected={playerCount === count}
@@ -93,7 +95,8 @@
         </div>
 
         <p class="meeple-note">
-            Each player starts with 7 meeples. You can adjust your plans as the map grows.
+            Each player starts with {meepleDefinitions.regular.startingCount} meeples. You can adjust
+            your plans as the map grows.
         </p>
 
         <button

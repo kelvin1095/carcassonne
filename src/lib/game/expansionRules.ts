@@ -8,6 +8,7 @@ import { tradersAndBuildersTiles } from '#lib/data/tradersAndBuildersTiles.ts';
 import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
 import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
 import { messengersAndMayorsTiles } from '#lib/data/messengersAndMayorsTiles.ts';
+import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 export interface ExpansionTileSetup {
     startingTile: TileDefinition;
@@ -21,26 +22,27 @@ export interface ExpansionTileSetup {
 export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionId[]): MeepleType[] {
     const selected = new Set(selectedExpansionIds);
 
-    const meepleTypes: MeepleType[] = Array.from({ length: 7 }, () => 'regular');
+    const meepleTypes: MeepleType[] = Array.from(
+        { length: meepleDefinitions.regular.startingCount },
+        () => 'regular',
+    );
 
-    if (selected.has('inns-and-cathedrals')) {
-        meepleTypes.push('large');
+    const startingTypes = Object.entries(meepleDefinitions).sort(
+        ([, first], [, second]) => first.startingOrder - second.startingOrder,
+    ) as [MeepleType, (typeof meepleDefinitions)[MeepleType]][];
+    for (const [type, definition] of startingTypes) {
+        if (type === 'regular') {
+            for (const [expansionId, count] of Object.entries(
+                definition.startingCountByExpansion ?? {},
+            ) as [ExpansionId, number][]) {
+                if (selected.has(expansionId)) {
+                    meepleTypes.push(...Array.from({ length: count }, () => type));
+                }
+            }
+        } else if (definition.expansionId && selected.has(definition.expansionId)) {
+            meepleTypes.push(...Array.from({ length: definition.startingCount }, () => type));
+        }
     }
-    if (selected.has('traders-and-builders')) {
-        meepleTypes.push('builder', 'pig');
-    }
-    if (selected.has('messengers-and-mayors')) {
-        meepleTypes.push('mayor', 'messenger', 'scarecrow');
-    }
-    // if (selected.has('siege-and-defense')) {
-    //     meepleTypes.push('regular', 'regular');
-    // }
-    // if (selected.has('sheep-and-shepherds')) {
-    //     meepleTypes.push('shepherd');
-    // }
-    // if (selected.has('circus-and-artists')) {
-    //     meepleTypes.push('ringmistress', 'regular', 'regular');
-    // }
 
     return meepleTypes;
 }

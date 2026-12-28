@@ -6,7 +6,8 @@
         getTileFeatures,
         getRotatedTileDimensions,
     } from '#lib/game/placement.ts';
-    import { TILE_SIZE, GRID_GAP, type BoardBounds } from '#lib/game/board.ts';
+    import { type BoardBounds } from '#lib/game/board.ts';
+    import { GRID_GAP, TILE_SIZE } from '#lib/game/config.ts';
     import type { Player } from '#lib/types/player.ts';
     import type { MeepleType } from '#lib/types/meeple.ts';
     import type { DragonState, TowerState } from '#lib/types/game.ts';
@@ -170,6 +171,7 @@
             <span
                 class="meeple-marker"
                 class:meeple-large={display.type === 'large'}
+                class:meeple-lying={placement.state === 'lying'}
                 class:tower-meeple={display.towerHeight !== undefined}
                 class:scoring-highlight={scoringMeepleIds.has(placement.meepleId)}
                 aria-hidden="true"
@@ -233,6 +235,9 @@
     .meeple-marker.meeple-large {
         width: 88px;
         height: 88px;
+    }
+    .meeple-marker.meeple-lying {
+        transform: translate(-50%, -50%) rotate(90deg);
     }
     .meeple-marker.scoring-highlight {
         animation: scoring-meeple-fade 3s ease-in-out infinite;

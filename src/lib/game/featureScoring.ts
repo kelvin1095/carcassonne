@@ -2,6 +2,13 @@ import type { FeatureComponent } from '#lib/game/feature.ts';
 import type { FeatureAttributeType } from '#lib/types/tiles.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
+import {
+    COMPLETED_CITY_POINTS_PER_TILE,
+    COMPLETED_CITY_WITH_CATHEDRAL_MULTIPLIER,
+    COMPLETED_MONASTERY_POINTS,
+    COMPLETED_ROAD_POINTS_PER_TILE,
+    COMPLETED_ROAD_WITH_INN_MULTIPLIER,
+} from '#lib/game/config.ts';
 
 /** Counts distinct board tiles occupied by a feature component. */
 function getDistinctTileCount(component: FeatureComponent): number {
@@ -40,14 +47,19 @@ export function calculateCompletedFeatureScore(component: FeatureComponent): num
         case 'city':
             return (
                 getCityTileAndCoatOfArmsCount(component) *
-                (hasFeatureAttribute(component, 'cathedral') ? 3 : 2)
+                (hasFeatureAttribute(component, 'cathedral')
+                    ? COMPLETED_CITY_WITH_CATHEDRAL_MULTIPLIER
+                    : COMPLETED_CITY_POINTS_PER_TILE)
             );
         case 'road':
             return (
-                getDistinctTileCount(component) * (hasFeatureAttribute(component, 'inn') ? 2 : 1)
+                getDistinctTileCount(component) *
+                (hasFeatureAttribute(component, 'inn')
+                    ? COMPLETED_ROAD_WITH_INN_MULTIPLIER
+                    : COMPLETED_ROAD_POINTS_PER_TILE)
             );
         case 'monastery':
-            return 9;
+            return COMPLETED_MONASTERY_POINTS;
         default:
             return null;
     }

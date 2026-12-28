@@ -9,6 +9,7 @@ import {
 } from '#lib/game/fieldScoring.ts';
 import { scoreGoodsMajorities } from '#lib/game/goodsScoring.ts';
 import { awardFairyBonus } from '#lib/game/fairy.ts';
+import { PIG_COMPLETED_CITY_POINTS } from '#lib/game/config.ts';
 
 /** Scores every unfinished feature and every field for completed cities at game end. */
 export function scoreEndGame(
@@ -28,7 +29,9 @@ export function scoreEndGame(
 
         if (component.type === 'field') {
             if (!includeFields) continue;
-            points = getCompletedCitiesTouchingField(cityComponentsByTile, component).size * 3;
+            points =
+                getCompletedCitiesTouchingField(cityComponentsByTile, component).size *
+                PIG_COMPLETED_CITY_POINTS;
         } else if (!component.complete) {
             points = calculateIncompleteFeatureScore(placedTiles, component);
         } else {

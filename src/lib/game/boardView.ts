@@ -1,4 +1,5 @@
-import { getBoardSize, GRID_GAP, TILE_SIZE, type BoardBounds } from '#lib/game/board.ts';
+import { getBoardSize, type BoardBounds } from '#lib/game/board.ts';
+import { GRID_GAP, TILE_SIZE } from '#lib/game/config.ts';
 import { getOccupiedTileCells, getRotatedTileDimensions } from '#lib/game/placement.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 

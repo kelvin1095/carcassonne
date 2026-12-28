@@ -7,10 +7,17 @@
     import type { Player } from '#lib/types/player.ts';
     import type { DragonState, TowerState } from '#lib/types/game.ts';
     import type { MeeplePlacementTarget, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
-    import { getBoardBounds, getBoardSize, TILE_SIZE, GRID_GAP } from '#lib/game/board.ts';
+    import { getBoardBounds, getBoardSize } from '#lib/game/board.ts';
+    import { GRID_GAP, TILE_SIZE } from '#lib/game/config.ts';
     import { getRotatedTileDimensions } from '#lib/game/placement.ts';
     import { getBoardViewCells } from '#lib/game/boardView.ts';
     import { getTilePlacementPreview, isTilePreviewValid } from '#lib/game/tilePreview.ts';
+    import {
+        BOARD_ZOOM_INITIAL,
+        BOARD_ZOOM_MAX,
+        BOARD_ZOOM_MIN,
+        BOARD_ZOOM_STEP,
+    } from '#lib/game/config.ts';
 
     let {
         placedTiles,
@@ -58,11 +65,7 @@
     let startScrollTop = 0;
 
     // Zoom
-    let zoom = $state(1);
-
-    const MIN_ZOOM = 0.5;
-    const MAX_ZOOM = 2;
-    const ZOOM_STEP = 1.1;
+    let zoom = $state(BOARD_ZOOM_INITIAL);
 
     const bounds = $derived(getBoardBounds(placedTiles));
     const boardSize = $derived(getBoardSize(bounds));
@@ -118,7 +121,7 @@
 
     /** Zooms around a pointer position while preserving the content beneath it. */
     function zoomAt(newZoom: number, pointerX: number, pointerY: number) {
-        const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+        const nextZoom = Math.max(BOARD_ZOOM_MIN, Math.min(BOARD_ZOOM_MAX, newZoom));
 
         if (nextZoom === zoom || !boardViewport || !boardElement) return;
 
@@ -172,7 +175,7 @@
 
         const pointerY = event.clientY - rect.top - boardViewport.clientTop;
 
-        const direction = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+        const direction = event.deltaY < 0 ? BOARD_ZOOM_STEP : 1 / BOARD_ZOOM_STEP;
 
         zoomAt(zoom * direction, pointerX, pointerY);
     }
@@ -180,12 +183,20 @@
     // Zoom buttons
     /** Zooms in toward the center of the board viewport. */
     function zoomIn() {
-        zoomAt(zoom * ZOOM_STEP, boardViewport.clientWidth / 2, boardViewport.clientHeight / 2);
+        zoomAt(
+            zoom * BOARD_ZOOM_STEP,
+            boardViewport.clientWidth / 2,
+            boardViewport.clientHeight / 2,
+        );
     }
 
     /** Zooms out from the center of the board viewport. */
     function zoomOut() {
-        zoomAt(zoom / ZOOM_STEP, boardViewport.clientWidth / 2, boardViewport.clientHeight / 2);
+        zoomAt(
+            zoom / BOARD_ZOOM_STEP,
+            boardViewport.clientWidth / 2,
+            boardViewport.clientHeight / 2,
+        );
     }
 
     /** Resets the board zoom to 100 percent. */

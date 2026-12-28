@@ -1,3 +1,6 @@
+import type { ExpansionId } from '#lib/types/game.ts';
+import type { FeatureType } from '#lib/types/tiles.ts';
+
 export type MeepleType =
     | 'regular'
     | 'abbot'
@@ -9,6 +12,24 @@ export type MeepleType =
     | 'scarecrow'
     | 'shepherd'
     | 'ringmistress';
+
+export type MeeplePlacementCategory = 'primary' | 'additional';
+
+export interface MeepleDefinition {
+    name: string;
+    expansionId: ExpansionId | null;
+    startingCount: number;
+    startingOrder: number;
+    startingCountByExpansion?: Partial<Record<ExpansionId, number>>;
+    placeableFeatureTypes: readonly FeatureType[];
+    placementCategory: MeeplePlacementCategory | null;
+    majorityWeight: number;
+    canCarryFairy: boolean;
+    canBePigFarmer: boolean;
+    defaultPlacementState: 'standing' | 'lying';
+    defaultPlacementStatesByFeatureType?: Partial<Record<FeatureType, 'standing' | 'lying'>>;
+    canShareOccupiedFeature: boolean;
+}
 
 export interface Meeple {
     id: string;

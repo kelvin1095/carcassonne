@@ -6,6 +6,8 @@ import {
 import type { PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
+import { PIG_COMPLETED_CITY_POINTS } from '#lib/game/config.ts';
+import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 export interface TriggeredPigResult {
     players: Player[];
@@ -35,7 +37,9 @@ export function scoreTriggeredPigs(
     for (const component of components) {
         if (component.type !== 'field') continue;
 
-        const points = getCompletedCitiesTouchingField(cityComponentsByTile, component).size * 3;
+        const points =
+            getCompletedCitiesTouchingField(cityComponentsByTile, component).size *
+            PIG_COMPLETED_CITY_POINTS;
 
         for (const { tile, feature } of component.features) {
             for (const placement of tile.meeplePlacements) {
@@ -57,7 +61,7 @@ export function scoreTriggeredPigs(
                 if (
                     !farmer ||
                     farmer.playerId !== pig.playerId ||
-                    (farmer.type !== 'regular' && farmer.type !== 'large')
+                    !meepleDefinitions[farmer.type].canBePigFarmer
                 ) {
                     throw new Error(`Pig ${pig.id} has an invalid attached farmer ${farmerId}`);
                 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { TILE_SIZE } from '#lib/game/board.ts';
+    import { TILE_SIZE } from '#lib/game/config.ts';
 </script>
 
 <div

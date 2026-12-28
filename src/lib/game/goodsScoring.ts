@@ -1,5 +1,6 @@
 import type { FeatureComponent } from '#lib/game/feature.ts';
 import type { GoodsType, Player } from '#lib/types/player.ts';
+import { GOODS_MAJORITY_POINTS } from '#lib/game/config.ts';
 
 const goodsTypes: GoodsType[] = ['chicken', 'wheat', 'cloth'];
 
@@ -62,7 +63,8 @@ export function scoreGoodsMajorities(players: Player[]): Player[] {
         score:
             player.score +
             leadersByType.reduce(
-                (points, { leaders }) => points + (leaders.has(player.id) ? 10 : 0),
+                (points, { leaders }) =>
+                    points + (leaders.has(player.id) ? GOODS_MAJORITY_POINTS : 0),
                 0,
             ),
     }));

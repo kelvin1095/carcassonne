@@ -1,8 +1,8 @@
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
+import { TILE_SIZE, GRID_GAP } from '#lib/game/config.ts';
 
-export const TILE_SIZE = 200;
-export const GRID_GAP = 0;
+export { TILE_SIZE, GRID_GAP };
 
 export interface BoardBounds {
     minX: number;
