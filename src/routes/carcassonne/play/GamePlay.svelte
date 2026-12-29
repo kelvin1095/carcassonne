@@ -139,7 +139,9 @@
             <GameBoard
                 placedTiles={game.getDisplayPlacedTiles()}
                 players={game.players}
-                scoringMeepleIds={new Set(game.activeScoreEvent?.returnedMeepleIds ?? [])}
+                scoringMeepleIds={turnAction.type === 'resolve-score'
+                    ? new Set(game.activeScoreEvent?.returnedMeepleIds ?? [])
+                    : new Set()}
                 meeplePlacementTile={turnAction.type === 'place-meeple'
                     ? game.pendingMeepleTile
                     : null}

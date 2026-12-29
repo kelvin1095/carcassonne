@@ -144,6 +144,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
                 'place-fairy',
+                'place-dragon-hoard',
                 'confirm-builder-double-turn',
                 'game-over',
             ].includes(to.type);
@@ -152,13 +153,16 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'draw-or-place-tile',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
+                'place-dragon-hoard',
                 'confirm-builder-double-turn',
                 'game-over',
             ].includes(to.type);
         case 'redeploy-held-dragon':
             return ['draw-or-place-tile', 'confirm-tower-effect', 'game-over'].includes(to.type);
         case 'confirm-dragon-symbol':
-            return ['orient-dragon', 'confirm-dragon-symbol'].includes(to.type);
+            return ['orient-dragon', 'confirm-dragon-symbol', 'draw-or-place-tile'].includes(
+                to.type,
+            );
         case 'confirm-tower-effect':
             return ['place-meeple', 'resolve-score', 'draw-or-place-tile', 'game-over'].includes(
                 to.type,

@@ -562,6 +562,75 @@ describe('game turns', () => {
         expect(game.dragon).toEqual({ cellX: 1, cellY: 0, direction: 'east' });
     });
 
+    it('allows a Fairy to block a dragon-symbol sweep and return to tile placement', () => {
+        const startingTile = roadTile('dragon-start', ['east']);
+        const symbolTile: SingleTileDefinition = {
+            ...roadTile('dragon-symbol', ['west']),
+            effect: 'dragon',
+        };
+        const game = new GameState([], startingTile, ['dragon-and-fairy']);
+        game.initializePlayers(2);
+        const fairyId = game.players[1]!.meeples[0]!.id;
+        game.placedTiles.push({
+            tile: roadTile('east', ['west', 'east']),
+            x: 1,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [{ meepleId: fairyId, featureId: 'road', cellX: 1, cellY: 0 }],
+        });
+        game.fairyMeepleId = fairyId;
+        game.tileDeck = [symbolTile];
+        game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
+
+        game.completeTurn();
+        expect(game.turnAction.type).toBe('confirm-dragon-symbol');
+        expect(game.confirmDragonSymbol()).toBe(true);
+
+        expect(game.turnAction.type).toBe('draw-or-place-tile');
+        expect(game.dragon).toBeNull();
+        expect(game.dragonPlayerId).toBe(game.players[1]!.id);
+        expect(game.placedTiles[1]?.meeplePlacements.map(({ meepleId }) => meepleId)).toEqual([
+            fairyId,
+        ]);
+    });
+
+    it('allows placement after the second dragon sweep instead of repeating the effect', () => {
+        const startingTile = roadTile('dragon-start', ['east']);
+        const symbolTile: SingleTileDefinition = {
+            ...roadTile('dragon-symbol', ['west']),
+            effect: 'dragon',
+        };
+        const game = new GameState([], startingTile, ['dragon-and-fairy']);
+        game.initializePlayers(1);
+        const meepleId = game.players[0]!.meeples[0]!.id;
+        game.placedTiles.push({
+            tile: roadTile('east', ['west', 'east']),
+            x: 1,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [],
+        });
+        game.placedTiles.push({
+            tile: roadTile('west', ['west', 'east']),
+            x: -1,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [{ meepleId, featureId: 'road', cellX: -1, cellY: 0 }],
+        });
+        game.tileDeck = [symbolTile];
+        game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
+
+        game.completeTurn();
+        expect(game.confirmDragonSymbol()).toBe(true);
+        expect(game.placeDragon('west')).toBe(true);
+        expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'second' });
+        expect(game.placedTiles.find(({ x }) => x === -1)?.meeplePlacements).toEqual([]);
+        expect(game.placeDragon('east')).toBe(true);
+
+        expect(game.turnAction.type).toBe('draw-or-place-tile');
+        expect(game.placeNextTile(2, 0).placed).toBe(true);
+    });
+
     it('clears a tower watchman when a Dragon sweep removes it', () => {
         const startingTile = roadTile('dragon-start', ['east']);
         const towerTile = roadTile('tower-tile', ['west']);

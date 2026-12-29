@@ -24,15 +24,33 @@ describe('turn transitions', () => {
                 { type: 'resolve-pig', decisionId: 'pig' },
             ),
         ).toBe(false);
+        expect(isValidTurnTransition({ type: 'game-over' }, { type: 'draw-or-place-tile' })).toBe(
+            false,
+        );
+    });
+
+    it('allows a Fairy-blocked dragon sweep to return to tile placement', () => {
         expect(
             isValidTurnTransition(
                 { type: 'confirm-dragon-symbol', tileId: 'dragon' },
                 { type: 'draw-or-place-tile' },
             ),
-        ).toBe(false);
-        expect(isValidTurnTransition({ type: 'game-over' }, { type: 'draw-or-place-tile' })).toBe(
-            false,
-        );
+        ).toBe(true);
+    });
+
+    it('allows Pig and Fairy decisions to continue to Dragon-hoard placement', () => {
+        expect(
+            isValidTurnTransition(
+                { type: 'resolve-pig', decisionId: 'pig' },
+                { type: 'place-dragon-hoard', tileId: 'hoard-tile' },
+            ),
+        ).toBe(true);
+        expect(
+            isValidTurnTransition(
+                { type: 'place-fairy', meepleIds: ['fairy-target'] },
+                { type: 'place-dragon-hoard', tileId: 'hoard-tile' },
+            ),
+        ).toBe(true);
     });
 
     it('rejects stale blocking-action payload IDs', () => {

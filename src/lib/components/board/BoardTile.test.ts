@@ -23,7 +23,12 @@ describe('tower meeple display', () => {
         height: 1,
     };
 
-    function renderMeeple(featureId: string, towers: TowerState[], fairy = false) {
+    function renderMeeple(
+        featureId: string,
+        towers: TowerState[],
+        fairy = false,
+        scoringMeepleIds = new Set<string>(),
+    ) {
         return render(BoardTile, {
             props: {
                 placedTile: createPlacedTile(tile, 2, 3, 90, [
@@ -33,6 +38,7 @@ describe('tower meeple display', () => {
                 players,
                 towers,
                 fairyMeepleId: fairy ? meepleId : null,
+                scoringMeepleIds,
                 onSelectTarget: () => {},
             },
         }).body;
@@ -44,9 +50,9 @@ describe('tower meeple display', () => {
         const fairy = html.match(/<img class="fairy-marker[^>]+>/)?.[0];
 
         expect(meeple).toContain('tower-meeple');
-        expect(meeple).toContain(`left: 25%; top: 25%; --tower-height: ${height};`);
+        expect(meeple).toContain(`left: 25%; top: 35%; --tower-height: ${height};`);
         expect(fairy).toContain('tower-meeple');
-        expect(fairy).toContain(`left: 25%; top: 25%; --tower-height: ${height};`);
+        expect(fairy).toContain(`left: 25%; top: 35%; --tower-height: ${height};`);
     });
 
     it('does not lift other features or a matching tower on another tile', () => {
@@ -55,5 +61,13 @@ describe('tower meeple display', () => {
 
         expect(road).not.toContain('tower-meeple');
         expect(otherTile).not.toContain('tower-meeple');
+    });
+
+    it('adds the scoring highlight only when the meeple is in the score presentation', () => {
+        const normal = renderMeeple('tower_1', [tower]);
+        const scoring = renderMeeple('tower_1', [tower], false, new Set([meepleId]));
+
+        expect(normal).not.toContain('scoring-highlight');
+        expect(scoring).toContain('scoring-highlight');
     });
 });

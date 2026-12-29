@@ -291,7 +291,7 @@ export class GameState {
             }
         } else if (this.turnAction.type === 'orient-dragon' && this.turnAction.sweep === 'second') {
             this.transitionTo({ type: 'draw-or-place-tile' });
-            this.resolveDrawEffects();
+            this.resolveDrawInterrupt(false);
         } else {
             return false;
         }

@@ -70,7 +70,7 @@
             if (tower.tileX !== placedTile.x || tower.tileY !== placedTile.y) return [];
             const anchor = featuresById.get(tower.featureId)?.anchor;
             const rotatedAnchor = getRotatedAnchor(anchor, placedTile.rotation);
-            return rotatedAnchor ? [{ tower, ...rotatedAnchor }] : [];
+            return rotatedAnchor ? [{ tower, x: rotatedAnchor.x, y: rotatedAnchor.y + 0.1 }] : [];
         }),
     );
     const dragonAnchor = $derived.by(() => {
@@ -101,7 +101,12 @@
         const rotatedAnchor = getRotatedAnchor(anchor, placedTile.rotation);
         const tower = towerDisplays.find(({ tower }) => tower.featureId === placement.featureId);
         return rotatedAnchor && meeple
-            ? { ...rotatedAnchor, ...meeple, towerHeight: tower?.tower.height }
+            ? {
+                  ...rotatedAnchor,
+                  y: rotatedAnchor.y + (tower ? 0.1 : 0),
+                  ...meeple,
+                  towerHeight: tower?.tower.height,
+              }
             : null;
     }
 

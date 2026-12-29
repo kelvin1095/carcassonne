@@ -99,6 +99,14 @@ Project conventions:
 - [Terminology](./doc/terminology.md)
 - [Coding standards](./doc/coding_standards.md)
 - [Turn actions](./doc/turn_actions.md)
+- [Architecture](./doc/architecture.md)
+- [Tile data format](./doc/tile-data-format.md)
+- [Deck and startup](./doc/deck-and-startup.md)
+- [Board coordinates](./doc/board-coordinates.md)
+- [UI and commands](./doc/ui-and-command.md)
+- [Scoring](./doc/scoring.md)
+- [Testing](./doc/testing.md)
+- [Expansion support](./doc/expansion-support.md)
 
 Run the type and Svelte checks while changing game logic or components:
 
@@ -122,4 +130,4 @@ npm test
 
 The core game loop, tile connectivity, turn handling, meeple placement, majority scoring, completed-feature scoring, farmers, and end-game scoring are implemented.
 
-Expansion support is partial. Inns & Cathedrals scoring and large meeples, plus Traders & Builders builders and pigs, are active. Tile catalogs for additional expansions are available for editing and selected in the scoring lab, while most of their expansion-specific rules remain under development. See [TODO.md](./TODO.md) for the remaining work.
+Expansion support is partial. Base Game, The River, The Farmers, Inns & Cathedrals, Traders & Builders, Dragon & Fairy, and Towers & Thieves have implemented rule paths. Tile catalogs for additional expansions are available for editing and selected in the scoring lab, while their expansion-specific rules remain under development. See [Expansion support](./doc/expansion-support.md) and [TODO.md](./TODO.md).

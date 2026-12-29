@@ -1,0 +1,98 @@
+# Deck and startup
+
+## Game setup
+
+`/carcassonne/play` collects the player count and expansion IDs. `/carcassonne/play/+page.svelte`
+calls `getExpansionTileSetup()` to choose the starting tile, opening tiles, regular deck, opening
+choice, and Tower deck.
+
+The setup route then constructs `GameState`, initializes players, and initializes the deck:
+
+```text
+GameSetup
+  -> getExpansionTileSetup()
+  -> new GameState(...)
+  -> initializePlayers()
+  -> initializeDeck()
+  -> GamePlay
+```
+
+`initializePlayers()` assigns players, Meeples, scores, goods, and colors. It does not recover or
+persist a previous game. Reloading the page creates a new setup state.
+
+## Deck construction
+
+`createExpansionDeck()` builds three groups:
+
+1. Shuffled opening River and River-compatible expansion tiles.
+2. An optional River-end choice entry.
+3. Shuffled regular tiles.
+
+When an opening-end choice exists, it is placed after the opening tiles. Otherwise, River-end
+tiles are placed after the shuffled opening tiles and before regular tiles.
+
+Shuffle functions copy the supplied array and do not mutate the catalog.
+
+## Starting and regular tiles
+
+Without selected expansions, the starting tile is the base start tile and the deck contains the
+base regular tiles.
+
+When The River is selected:
+
+- The starting tile is a River start tile.
+- Opening River tiles precede the regular deck.
+- The starting tile is excluded from the regular deck.
+- Dragon & Fairy supplies a two-option River-end choice.
+- River tiles from selected expansions are added to the opening sequence.
+
+Tower tiles are stored in a separate `towerTileDeck`. They are not part of the normal
+`tileDeck` unless a Thief effect replaces the drawn tile with a Tower tile.
+
+## Tile choices
+
+A `TileChoiceDefinition` is a deck entry rather than an immediate `TileDefinition`. Its first entry
+remains in the deck until a valid choice ID is selected.
+
+```text
+TileChoiceDefinition
+  -> chooseNextTileChoice(tileId)
+  -> selectedNextTileChoice
+  -> nextTile
+```
+
+Before selection, `nextTile` is `null` and `nextTileChoice` contains the choice entry. After
+selection, `nextTile` contains the chosen tile and `nextTileChoice` is `null`. A stale or unknown
+choice ID is rejected.
+
+## Draw interrupts and unplaceable tiles
+
+Before ordinary placement, `resolveDrawInterrupt()` checks the drawn tile:
+
+- An unplaceable tile is discarded unless repeat-draw mode is enabled.
+- If another tile remains, draw resolution continues from the next deck entry.
+- If the deck is empty, final scoring is resolved.
+- A held Dragon, Dragon symbol, or Thief effect can replace ordinary placement with a blocking
+  action.
+
+`resolveDrawInterrupt()` is not deck-resumption code for every state. Callers should already be in
+the `draw-or-place-tile` action.
+
+## Placing and removing a deck entry
+
+Successful tile placement removes the first deck entry unless `repeatDrawDeck` is enabled.
+`repeatDrawDeck` is used by the scoring lab, where selecting a tile replaces the lab deck and
+placing that tile leaves it available for repeated placement.
+
+Do not remove a deck entry from code that has only validated or previewed a placement. Removal
+happens only after `placeTile()` has produced a successful `PlacedTile`.
+
+## Scoring-lab startup
+
+`ScoringLabState` subclasses `GameState` with:
+
+- `repeatDrawDeck: true`
+- `enableEndGameScoring: false`
+
+The scoring lab starts with an explicitly selected tile, can choose any catalog tile, and allows
+the current player to be changed while placement or Meeple placement is active.
