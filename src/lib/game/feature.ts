@@ -23,12 +23,7 @@ interface FeatureIndex {
 }
 
 /** Builds a stable identifier for a feature segment on the board. */
-function getPlacedFeatureKey(
-    tile: PlacedTile,
-    feature: TileFeature,
-    x: number,
-    y: number,
-): string {
+function getPlacedFeatureKey(tile: PlacedTile, feature: TileFeature, x: number, y: number): string {
     return `${tile.x},${tile.y}:${x},${y}:${feature.id}`;
 }
 

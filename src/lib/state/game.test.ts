@@ -1559,6 +1559,64 @@ describe('game turns', () => {
         expect(game.tileDeck).toEqual([baseGameTiles[2]!]);
     });
 
+    it('discards a drawn tile that has no valid placement and continues to the next tile', () => {
+        const startingTile = createTile('field-start', {
+            edges: {
+                north: 'field',
+                east: 'field',
+                south: 'field',
+                west: 'field',
+            },
+        });
+        const unplaceableTile = createTile('city-only', {
+            edges: {
+                north: 'city',
+                east: 'city',
+                south: 'city',
+                west: 'city',
+            },
+        });
+        const replacementTile = baseGameTiles[1]!;
+        const game = new GameState([], startingTile);
+        game.initializePlayers(1);
+        game.tileDeck = [unplaceableTile, replacementTile];
+
+        game.resolveDrawEffects();
+
+        expect(game.tileDeck).toEqual([replacementTile]);
+        expect(game.nextTile).toBe(replacementTile);
+        expect(game.turnAction.type).toBe('draw-or-place-tile');
+    });
+
+    it('starts final scoring when the only unplaceable drawn tile is discarded', () => {
+        const startingTile = createTile('field-start', {
+            edges: {
+                north: 'field',
+                east: 'field',
+                south: 'field',
+                west: 'field',
+            },
+        });
+        const unplaceableTile = createTile('city-only', {
+            edges: {
+                north: 'city',
+                east: 'city',
+                south: 'city',
+                west: 'city',
+            },
+        });
+        const game = new GameState([], startingTile);
+        game.initializePlayers(1);
+        game.tileDeck = [unplaceableTile];
+
+        game.resolveDrawEffects();
+
+        expect(game.tileDeck).toEqual([]);
+        expect(game.nextTile).toBeNull();
+        expect(game.gameOver).toBe(true);
+        expect(game.turnAction.type).toBe('game-over');
+    });
+
     it('scores a pig placed on the turn that completes a coat-of-arms city', () => {
         const [startingTile, finishingTile] = pigTriggerTiles(true);
         const game = new GameState([], startingTile, ['farmers', 'traders-and-builders']);

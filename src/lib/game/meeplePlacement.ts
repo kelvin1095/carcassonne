@@ -10,6 +10,7 @@ import type { MeeplePlacementTarget, PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { TowerState } from '#lib/types/game.ts';
 import { getAllFeatureComponents, getPlacedFeatures } from '#lib/game/feature.ts';
+import { getTileFeatures } from '#lib/game/placement.ts';
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
 import { isCellInTowerRange } from '#lib/game/tower.ts';
@@ -103,6 +104,44 @@ export function resolveMeeplePlacement(
     if (meeples.some((meeple) => !meeple)) return null;
 
     return meeples.filter((meeple): meeple is Meeple => meeple !== undefined);
+}
+
+/** Applies a validated Meeple set to a pending tile and target feature. */
+export function applyMeeplePlacement({
+    placedTiles,
+    pendingTile,
+    target,
+    selectedMeeples,
+    farmer,
+}: {
+    placedTiles: readonly PlacedTile[];
+    pendingTile: PlacedTile;
+    target: MeeplePlacementTarget;
+    selectedMeeples: readonly Meeple[];
+    farmer: Meeple | undefined;
+}): PlacedTile[] {
+    const feature = getTileFeatures(pendingTile.tile).find(({ id }) => id === target.featureId);
+
+    return placedTiles.map((tile) =>
+        tile.x === target.tileX && tile.y === target.tileY
+            ? {
+                  ...tile,
+                  meeplePlacements: [
+                      ...tile.meeplePlacements,
+                      ...selectedMeeples.map(({ id, type }) => ({
+                          meepleId: id,
+                          featureId: target.featureId,
+                          cellX: target.cellX,
+                          cellY: target.cellY,
+                          ...(type === 'pig' ? { attachedMeepleId: farmer?.id } : {}),
+                          ...(getMeeplePlacementState(type, feature?.type ?? null).state === 'lying'
+                              ? { state: 'lying' as const }
+                              : {}),
+                      })),
+                  ],
+              }
+            : tile,
+    );
 }
 
 /** Returns Meeples still available to a player after board and Builder reservations. */

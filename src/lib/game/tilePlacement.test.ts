@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTile } from './tilePlacement.ts';
+import { hasValidTilePlacement, placeTile } from './tilePlacement.ts';
 import { createPlacedTile, createTile } from './__tests__/factories.ts';
 
 describe('placeTile', () => {
@@ -62,4 +62,36 @@ describe('placeTile', () => {
             });
         },
     );
+});
+
+describe('hasValidTilePlacement', () => {
+    it('finds a valid candidate rotation', () => {
+        const existing = createPlacedTile(createTile('existing', { edges: { east: 'road' } }));
+        const candidate = createTile('candidate', { edges: { west: 'road' } });
+
+        expect(hasValidTilePlacement(candidate, [existing])).toBe(true);
+    });
+
+    it('rejects a tile with no matching placement at any rotation', () => {
+        const existing = createPlacedTile(
+            createTile('existing', {
+                edges: {
+                    north: 'field',
+                    east: 'field',
+                    south: 'field',
+                    west: 'field',
+                },
+            }),
+        );
+        const candidate = createTile('candidate', {
+            edges: {
+                north: 'city',
+                east: 'city',
+                south: 'city',
+                west: 'city',
+            },
+        });
+
+        expect(hasValidTilePlacement(candidate, [existing])).toBe(false);
+    });
 });

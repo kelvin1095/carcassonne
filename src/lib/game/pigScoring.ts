@@ -111,9 +111,7 @@ function orderPigDecisions(
         ...players.slice(startIndex).map(({ id }) => id),
         ...players.slice(0, startIndex).map(({ id }) => id),
     ];
-    const playerRank = new Map(
-        orderedPlayerIds.map((playerId, index) => [playerId, index]),
-    );
+    const playerRank = new Map(orderedPlayerIds.map((playerId, index) => [playerId, index]));
 
     return [...decisions].sort(
         (first, second) =>

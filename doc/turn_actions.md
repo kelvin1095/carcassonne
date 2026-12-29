@@ -168,6 +168,11 @@ mutating the game.
 - score-event queue
 - final scoring and game-over state
 
+Turn completion and post-placement priority are coordinated by
+`src/lib/state/turnLifecycle.ts`. Draw-time Dragon and Thief interrupts are
+coordinated by `src/lib/state/drawPhaseCoordinator.ts`. Immediate tile
+placement effects are assembled by `src/lib/game/tilePlacementWorkflow.ts`.
+
 ### Rule modules
 
 Modules under `src/lib/game/` calculate rule results, such as feature scores,

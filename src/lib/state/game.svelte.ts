@@ -24,16 +24,16 @@ import {
     resolveDragonSweep,
 } from '#lib/game/dragon.ts';
 import { createExpansionDeck, shuffleTiles } from '#lib/game/deck.ts';
-import { placeTile } from '#lib/game/tilePlacement.ts';
-import { getTileFeatures } from '#lib/game/placement.ts';
+import { hasValidTilePlacement } from '#lib/game/tilePlacement.ts';
+import { resolveTilePlacementWorkflow } from '#lib/game/tilePlacementWorkflow.ts';
 import { getFairyPlacementTargets } from '#lib/game/fairy.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacementOptions, MeepleType, PendingPigDecision } from '#lib/types/meeple.ts';
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
 import {
+    applyMeeplePlacement,
     calculateMeeplePlacementChoices,
-    getMeeplePlacementState,
     getAvailableMeeplesForPlacement,
     getMeeplePlacementChoice,
     resolveMeeplePlacement,
@@ -44,13 +44,9 @@ import {
     getMeeplePlacementSnapshots,
 } from '#lib/game/scorePresentation.ts';
 import { resolvePostPlacementScoring } from '#lib/game/postPlacementScoring.ts';
-import { resolveTriggeredBuilderDoubleTurn } from '#lib/game/builder.ts';
-import {
-    isValidTurnTransition,
-    isValidTurnActionPayload,
-    resolveTurnCompletion,
-} from '#lib/state/turnProgression.ts';
-import { resolveTurnInterrupt } from '#lib/state/turnInterruptCoordinator.ts';
+import { isValidTurnTransition, isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
+import { TurnLifecycle } from '#lib/state/turnLifecycle.ts';
+import { DrawPhaseCoordinator } from '#lib/state/drawPhaseCoordinator.ts';
 import {
     getNextTile,
     getNextTileChoice,
@@ -61,7 +57,6 @@ import {
     getScoringQueueContinuation,
     resolvePigDecisionQueue,
 } from '#lib/state/scoringQueueState.ts';
-import { resolveFinalScoring } from '#lib/state/finalScoring.ts';
 import {
     calculateEndGameWatchmanPoints,
     getThiefTowerFloorTargets,
@@ -98,10 +93,12 @@ export class GameState {
     builderDoubleTurnActive = $state(false);
     scoreEvents = $state<ScoreEvent[]>([]);
     gameOver = $state(false);
-    private endGameScoringResolved = false;
+    endGameScoringResolved = false;
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
     );
+    private readonly turnLifecycle = new TurnLifecycle(this);
+    private readonly drawPhaseCoordinator = new DrawPhaseCoordinator(this);
 
     /** Returns the exact blocking action that the UI may currently resolve. */
     get turnAction(): TurnAction {
@@ -342,30 +339,7 @@ export class GameState {
 
     /** Advances to the next player, wrapping to the first player after the last. */
     completeTurn(): void {
-        const completedTileTurn = this.pendingMeepleTile !== null;
-        this.pendingMeepleTile = null;
-        if (this.players.length === 0) return;
-
-        const completion = resolveTurnCompletion({
-            completedTileTurn,
-            tileDeckIsEmpty: this.tileDeck.length === 0,
-            currentPlayerId: this.currentPlayer?.id ?? null,
-            pendingBuilderPlayerId: this.pendingBuilderDoubleTurn?.playerId ?? null,
-        });
-        if (completion.type === 'end-game') {
-            this.pendingBuilderDoubleTurn = null;
-            this.builderDoubleTurnActive = false;
-            this.resolveEndGameScoring();
-        } else if (completion.type === 'builder-bonus') {
-            this.transitionTo({
-                type: 'confirm-builder-double-turn',
-                playerId: completion.playerId,
-            });
-        } else {
-            this.builderDoubleTurnActive = false;
-            this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
-            this.beginCurrentPlayerTurn();
-        }
+        this.turnLifecycle.completeTurn();
     }
 
     /** Confirms the builder double turn and starts its second tile placement. */
@@ -480,36 +454,13 @@ export class GameState {
         const { selectedMeeples, target: validatedTarget } = context;
         const farmer = selectedMeeples.find(({ type }) => meepleDefinitions[type].canBePigFarmer);
         if (selectedMeeples.some(({ type }) => type === 'pig') && !farmer) return false;
-        const feature = getTileFeatures(pendingTile.tile).find(
-            ({ id }) => id === validatedTarget.featureId,
-        );
-        const placementStates = new Map(
-            selectedMeeples.map(({ id, type }) => [
-                id,
-                getMeeplePlacementState(type, feature?.type ?? null),
-            ]),
-        );
-
-        this.placedTiles = this.placedTiles.map((tile) =>
-            tile.x === validatedTarget.tileX && tile.y === validatedTarget.tileY
-                ? {
-                      ...tile,
-                      meeplePlacements: [
-                          ...tile.meeplePlacements,
-                          ...selectedMeeples.map(({ id, type }) => ({
-                              meepleId: id,
-                              featureId: validatedTarget.featureId,
-                              cellX: validatedTarget.cellX,
-                              cellY: validatedTarget.cellY,
-                              ...(type === 'pig' ? { attachedMeepleId: farmer?.id } : {}),
-                              ...(placementStates.get(id)?.state === 'lying'
-                                  ? { state: 'lying' as const }
-                                  : {}),
-                          })),
-                      ],
-                  }
-                : tile,
-        );
+        this.placedTiles = applyMeeplePlacement({
+            placedTiles: this.placedTiles,
+            pendingTile,
+            target: validatedTarget,
+            selectedMeeples,
+            farmer,
+        });
         this.syncTowerMeepleOccupancy();
 
         this.resolveCompletedFeatureComponents(pendingTile);
@@ -739,114 +690,68 @@ export class GameState {
         const nextTile = this.nextTile;
         if (!nextTile) return { placed: false };
 
-        const result = placeTile(
-            {
+        const workflow = resolveTilePlacementWorkflow({
+            request: {
                 tile: nextTile,
                 x,
                 y,
                 rotation: this.rotation,
             },
-            this.placedTiles,
-        );
-
-        if (!result.placed || !result.placedTile) return result;
-
-        this.placedTiles = [...this.placedTiles, result.placedTile];
-        const towerResult = resolveTowerPlacement({
-            floorTokensRemaining: this.towerFloorTokensRemaining,
+            placedTiles: this.placedTiles,
+            towerFloorTokensRemaining: this.towerFloorTokensRemaining,
             towers: this.towers,
-            placedTile: result.placedTile,
             selectedExpansionIds: this.selectedExpansionIds,
+            currentPlayer: this.currentPlayer,
         });
-        this.towerFloorTokensRemaining = towerResult.floorTokensRemaining;
-        this.towers = towerResult.towers;
-        let towerEffect: { kind: 'foundation' | 'thief'; floorsAdded: number } | undefined;
-        if (
-            this.selectedExpansionIds.includes('towers-and-thieves') &&
-            getTileFeatures(result.placedTile.tile).some(({ type }) => type === 'tower')
-        ) {
-            towerEffect = {
-                kind: 'foundation',
-                floorsAdded: towerResult.floorsAdded ?? 0,
-            };
-        }
-        this.queueTriggeredBuilderDoubleTurn(result.placedTile);
+        if (!workflow.result.placed || !workflow.result.placedTile) return workflow.result;
+
+        this.placedTiles = workflow.placedTiles;
+        this.towerFloorTokensRemaining = workflow.towerFloorTokensRemaining;
+        this.towers = workflow.towers;
+        this.pendingBuilderDoubleTurn = workflow.pendingBuilderDoubleTurn;
         this.removePlacedTileFromDeck();
         this.selectedNextTileChoice = null;
         this.rotation = 0;
-        this.pendingMeepleTile = result.placedTile;
+        this.pendingMeepleTile = workflow.result.placedTile;
         this.transitionTo(
-            towerEffect
+            workflow.towerEffect
                 ? {
                       type: 'confirm-tower-effect',
-                      tileId: result.placedTile.tile.id,
-                      ...towerEffect,
+                      tileId: workflow.result.placedTile.tile.id,
+                      ...workflow.towerEffect,
                   }
-                : { type: 'place-meeple', tileId: result.placedTile.tile.id },
+                : { type: 'place-meeple', tileId: workflow.result.placedTile.tile.id },
         );
 
-        return result;
-    }
-
-    /** Queues a double turn when a builder's connected feature is extended. */
-    private queueTriggeredBuilderDoubleTurn(placedTile: PlacedTile): void {
-        const result = resolveTriggeredBuilderDoubleTurn(
-            this.currentPlayer,
-            this.placedTiles,
-            placedTile,
-        );
-        if (!result) return;
-
-        this.placedTiles = result.placedTiles;
-        this.pendingBuilderDoubleTurn = result.pending;
+        return workflow.result;
     }
 
     /** Resolves the single highest-priority draw interrupt. */
-    private resolveDrawInterrupt(includeDragonSymbols = true): void {
+    resolveDrawInterrupt(includeDragonSymbols = true): void {
         if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') {
             return;
         }
 
-        const interrupt = resolveTurnInterrupt({
-            phase: 'draw',
-            nextTile: this.nextTile,
-            dragonIsPlaced: this.dragon !== null,
-            heldDragonPlayerId: this.dragonPlayerId,
-            currentPlayerId: this.currentPlayer?.id ?? null,
-            includeDragonSymbols,
-        });
-        if (!interrupt) return;
+        const nextTile = this.nextTile;
+        if (
+            nextTile &&
+            !this.options.repeatDrawDeck &&
+            !hasValidTilePlacement(nextTile, this.placedTiles)
+        ) {
+            this.tileDeck = removePlacedDeckEntry(this.tileDeck, false);
+            this.selectedNextTileChoice = null;
+            this.rotation = 0;
 
-        if (interrupt.kind === 'turn-action') {
-            this.transitionTo(interrupt.action);
+            if (!this.nextTile && this.pendingMeepleTile === null) {
+                this.resolveEndGameScoring();
+                return;
+            }
+
+            this.resolveDrawInterrupt(includeDragonSymbols);
             return;
         }
 
-        const floorResult = resolveThiefTowerFloors({
-            floorTokensRemaining: this.towerFloorTokensRemaining,
-            towers: this.towers,
-            placedTiles: this.placedTiles,
-        });
-        if (floorResult.requiresSelection) {
-            const towerTargets = getThiefTowerFloorTargets({
-                towers: this.towers,
-                placedTiles: this.placedTiles,
-            });
-            this.transitionTo({
-                type: 'select-thief-tower-floors',
-                tileId: interrupt.tile.id,
-                floorsToAdd: this.towerFloorTokensRemaining,
-                towerKeys: towerTargets.map(getTowerKey),
-            });
-            return;
-        }
-        this.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
-        this.towers = floorResult.towers;
-        this.resolveThiefEffect(
-            interrupt.tile,
-            interrupt.watchmanPoints,
-            floorResult.floorsAdded ?? 0,
-        );
+        this.drawPhaseCoordinator.resolve(includeDragonSymbols);
     }
 
     /** Resolves draw-time effects explicitly; primarily used by specialized game modes. */
@@ -855,11 +760,7 @@ export class GameState {
     }
 
     /** Completes Watchman scoring and queues the thief effect acknowledgement. */
-    private resolveThiefEffect(
-        tile: TileDefinition,
-        watchmanPoints: number,
-        floorsAdded: number,
-    ): void {
+    resolveThiefEffect(tile: TileDefinition, watchmanPoints: number, floorsAdded: number): void {
         if (!hasTowerWatchmen({ towers: this.towers, placedTiles: this.placedTiles })) {
             this.transitionTo({
                 type: 'confirm-tower-effect',
@@ -940,88 +841,25 @@ export class GameState {
 
     /** Advances to the next blocking action or completes the current turn. */
     private advanceTurn(): void {
-        const fairyTargetMeepleIds = this.getFairyPlacementTargets().map(
-            ({ meepleId }) => meepleId,
-        );
-        const interrupt = resolveTurnInterrupt({
-            phase: 'post-placement',
-            scoreEvents: this.scoreEvents,
-            endGameScoringResolved: this.endGameScoringResolved,
-            pendingPigDecisions: this.pendingPigDecisions,
-            pendingFairyDecision: this.pendingFairyDecision,
-            fairyTargetMeepleIds,
-            pendingMeepleTile: this.pendingMeepleTile,
-        });
-        if (interrupt?.kind === 'turn-action' && interrupt.action.type === 'game-over') {
-            this.pendingMeepleTile = null;
-            this.gameOver = true;
-            this.transitionTo(interrupt.action);
-        } else if (interrupt?.kind === 'turn-action') {
-            this.transitionTo(interrupt.action);
-        } else {
-            this.pendingFairyDecision = false;
-            this.completeTurn();
-        }
+        this.turnLifecycle.advanceTurn();
     }
 
     /** Calculates final scores once and queues the result for presentation. */
     private resolveEndGameScoring(): void {
-        if (this.gameOver || this.endGameScoringResolved) return;
-
-        if (!this.endGameScoringEnabled()) {
-            this.endGameScoringResolved = true;
-            this.advanceTurn();
-            return;
-        }
-
-        const result = resolveFinalScoring({
-            players: this.players,
-            placedTiles: this.placedTiles,
-            selectedExpansionIds: this.selectedExpansionIds,
-            fairyMeepleId: this.fairyMeepleId,
-            towers: this.towers,
-            scorecardTile: this.scorecardTile,
-            scoreEventCount: this.scoreEvents.length,
-        });
-        this.players = result.players;
-        this.fairyMeepleId = null;
-        this.placedTiles = result.placedTiles;
-        this.towers = result.towers;
-        this.pendingMeepleTile = null;
-        this.pendingHeldDragonHoard = null;
-        this.pendingBuilderDoubleTurn = null;
-        this.builderDoubleTurnActive = false;
-        this.endGameScoringResolved = true;
-        if (result.scoreEvent) this.scoreEvents = [...this.scoreEvents, result.scoreEvent];
-        this.advanceTurn();
+        this.turnLifecycle.resolveEndGameScoring();
     }
 
     private removePlacedTileFromDeck(): void {
         this.tileDeck = removePlacedDeckEntry(this.tileDeck, this.options.repeatDrawDeck ?? false);
     }
 
-    private endGameScoringEnabled(): boolean {
+    isEndGameScoringEnabled(): boolean {
         return this.options.enableEndGameScoring !== false;
     }
 
     /** Applies shared turn-start interrupts for ordinary and builder turns. */
     private beginCurrentPlayerTurn(): void {
-        const interrupt = resolveTurnInterrupt({
-            phase: 'turn-start',
-            currentPlayerId: this.currentPlayer?.id ?? null,
-            dragonPlayerId: this.dragonPlayerId,
-            nextTile: this.nextTile,
-            dragonIsPlaced: this.dragon !== null,
-        });
-        if (interrupt?.kind !== 'turn-action') return;
-        const action = interrupt.action;
-        if (action.type === 'redeploy-held-dragon') {
-            this.pendingHeldDragonHoard = null;
-        }
-        this.transitionTo(action);
-        if (action.type === 'draw-or-place-tile') {
-            this.resolveDrawInterrupt();
-        }
+        this.turnLifecycle.beginCurrentPlayerTurn();
     }
 
     /** Sweeps once and transfers an off-board dragon to the fairy owner when interrupted. */
@@ -1046,7 +884,7 @@ export class GameState {
     }
 
     /** Centralizes all blocking-action transitions made by the turn state. */
-    protected transitionTo(action: TurnAction): void {
+    transitionTo(action: TurnAction): void {
         const context = {
             currentPlayerId: this.currentPlayer?.id ?? null,
             nextTileId: this.nextTile?.id ?? null,

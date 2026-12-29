@@ -14,8 +14,6 @@
     - Add short tile-placement and meeple-placement animations.
     - Support preferring-reduced-motion and a skip/fast-forward control.
 
-- Fix issue where game can get stuck if tile drawn has no valid placement locations.
-
 - Improve player setup with editable names and colours.
 
 ## Expansion
