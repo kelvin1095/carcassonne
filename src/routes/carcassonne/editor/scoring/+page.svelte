@@ -75,8 +75,6 @@
             [],
             startingTile,
             expansionOptions.map(({ id }) => id),
-            [],
-            undefined,
         );
         game.initializePlayers(playerCount);
         game.setCurrentPlayer(playerIndex);

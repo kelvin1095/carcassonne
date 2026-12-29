@@ -134,7 +134,7 @@ export function resolvePostPlacementScoring({
         scoredPlayers.map(({ id, score: playerScore }) => [id, playerScore]),
     );
     const beforePigMeeplePlacements = getMeeplePlacementSnapshots(scoredTiles);
-    const result = scoreTriggeredPigs(scoredPlayers, scoredTiles);
+    const result = scoreTriggeredPigs(scoredPlayers, scoredTiles, currentPlayerId);
     scoredPlayers = result.players;
     scoredTiles = result.placedTiles;
 

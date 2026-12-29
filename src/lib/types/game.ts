@@ -20,6 +20,11 @@ export interface GameSetupOptions {
     selectedExpansionIds: ExpansionId[];
 }
 
+export interface GameStateOptions {
+    repeatDrawDeck?: boolean;
+    enableEndGameScoring?: boolean;
+}
+
 export interface PlacementRequest {
     tile: TileDefinition;
     x: number;

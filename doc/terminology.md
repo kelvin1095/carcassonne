@@ -11,7 +11,12 @@ developer text.
 | `PlacedTile`                  | A tile definition with board coordinates and rotation.                         |
 | `tilePlacement` / `placement` | A proposed or calculated `PlacedTile` that has not necessarily been committed. |
 | `startingTile`                | The tile placed when a game or lab is created.                                 |
-| `TileSegment`                 | One grid cell within a simple or composite tile definition.                    |
+| `TileSegment`                 | A tile's segment and features within one cell of a tile definition.            |
+| `boardCell`                   | A board grid position identified by `x` and `y` coordinates.                   |
+
+Use `boardCell`, `candidateCell`, or `occupiedCell` for board grid positions when the
+role is otherwise ambiguous. Use `TileSegment` for a segment declared by a tile definition;
+it is not merely a board coordinate.
 
 Use `tileDefinition` when a variable's role is otherwise ambiguous. Short `tile` is acceptable when a
 type or parameter already makes the distinction clear.

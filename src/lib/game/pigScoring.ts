@@ -19,6 +19,7 @@ export interface TriggeredPigResult {
 export function scoreTriggeredPigs(
     players: Player[],
     placedTiles: PlacedTile[],
+    currentPlayerId: string | null = null,
 ): TriggeredPigResult {
     const components = getAllFeatureComponents(placedTiles);
     const cityComponentsByTile = getCityComponentsByTile(components);
@@ -91,6 +92,32 @@ export function scoreTriggeredPigs(
                 ? tile
                 : { ...tile, meeplePlacements };
         }),
-        decisions,
+        decisions: orderPigDecisions(players, decisions, currentPlayerId),
     };
+}
+
+/** Orders farmer decisions by turn order, beginning with the active player. */
+function orderPigDecisions(
+    players: Player[],
+    decisions: PendingPigDecision[],
+    currentPlayerId: string | null,
+): PendingPigDecision[] {
+    if (!currentPlayerId) return decisions;
+
+    const startIndex = players.findIndex(({ id }) => id === currentPlayerId);
+    if (startIndex < 0) return decisions;
+
+    const orderedPlayerIds = [
+        ...players.slice(startIndex).map(({ id }) => id),
+        ...players.slice(0, startIndex).map(({ id }) => id),
+    ];
+    const playerRank = new Map(
+        orderedPlayerIds.map((playerId, index) => [playerId, index]),
+    );
+
+    return [...decisions].sort(
+        (first, second) =>
+            (playerRank.get(first.playerId) ?? Number.MAX_SAFE_INTEGER) -
+            (playerRank.get(second.playerId) ?? Number.MAX_SAFE_INTEGER),
+    );
 }

@@ -16,7 +16,7 @@ export function getMeeplePlacementSnapshots(
 }
 
 /** Returns score changes for players since the supplied snapshot. */
-export function getScoreDeltas(players: Player[], beforeScores: Map<string, number>) {
+function getScoreDeltas(players: Player[], beforeScores: Map<string, number>) {
     return players.flatMap(({ id, score }) => {
         const points = score - (beforeScores.get(id) ?? 0);
         return points === 0 ? [] : [{ playerId: id, points }];

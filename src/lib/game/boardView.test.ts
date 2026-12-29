@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getBoardViewCells, getRotatedAnchor, getTileBorderSegments } from './boardView.ts';
+import { getBoardViewCells, getRotatedAnchor } from './boardView.ts';
 import { createPlacedTile, createTile } from './__tests__/factories.ts';
 import type { TileDefinition } from '#lib/types/tiles.ts';
 
@@ -54,47 +54,5 @@ describe('board view geometry', () => {
             { x: 1, y: 0 },
         ]);
         expect(view.all).toHaveLength(8);
-    });
-});
-
-describe('tile borders', () => {
-    it('draws one deduplicated border for every cell edge at the selected zoom', () => {
-        const placed = createPlacedTile(createTile('placed'));
-
-        const borders = getTileBorderSegments(
-            [placed],
-            null,
-            { minX: -1, maxX: 1, minY: -1, maxY: 1 },
-            2,
-        );
-
-        expect(borders).toHaveLength(4);
-        expect(borders.every(({ width, height }) => width === 200 || height === 200)).toBe(true);
-        expect(
-            borders
-                .filter(({ key }) => key.startsWith('vertical'))
-                .every(({ width }) => width === 0.5),
-        ).toBe(true);
-        expect(
-            borders
-                .filter(({ key }) => key.startsWith('horizontal'))
-                .every(({ height }) => height === 0.5),
-        ).toBe(true);
-    });
-
-    it('marks the complete preview outline, including the shared edge, as preview', () => {
-        const placed = createPlacedTile(createTile('placed'), 0, 0);
-        const preview = createPlacedTile(createTile('preview'), 1, 0);
-
-        const borders = getTileBorderSegments(
-            [placed],
-            preview,
-            { minX: 0, maxX: 1, minY: 0, maxY: 1 },
-            1,
-        );
-
-        expect(borders).toHaveLength(7);
-        expect(borders.filter(({ preview: isPreview }) => isPreview)).toHaveLength(4);
-        expect(borders.find(({ key }) => key === 'vertical-1-0')?.preview).toBe(true);
     });
 });

@@ -23,7 +23,7 @@ interface FeatureIndex {
 }
 
 /** Builds a stable identifier for a feature segment on the board. */
-export function getPlacedFeatureKey(
+function getPlacedFeatureKey(
     tile: PlacedTile,
     feature: TileFeature,
     x: number,

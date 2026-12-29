@@ -6,9 +6,9 @@ import type {
     ScoreEvent,
     TowerState,
     TurnAction,
+    GameStateOptions,
 } from '#lib/types/game.ts';
 import {
-    isTileChoiceDefinition,
     type PlacedTile,
     type TileChoiceDefinition,
     type TileDeckEntry,
@@ -46,10 +46,21 @@ import {
 import { resolvePostPlacementScoring } from '#lib/game/postPlacementScoring.ts';
 import { resolveTriggeredBuilderDoubleTurn } from '#lib/game/builder.ts';
 import {
-    resolvePostPlacementAction,
+    isValidTurnTransition,
+    isValidTurnActionPayload,
     resolveTurnCompletion,
-    resolveTurnStartAction,
 } from '#lib/state/turnProgression.ts';
+import { resolveTurnInterrupt } from '#lib/state/turnInterruptCoordinator.ts';
+import {
+    getNextTile,
+    getNextTileChoice,
+    removePlacedDeckEntry,
+    selectTileChoice,
+} from '#lib/state/deckState.ts';
+import {
+    getScoringQueueContinuation,
+    resolvePigDecisionQueue,
+} from '#lib/state/scoringQueueState.ts';
 import { resolveFinalScoring } from '#lib/state/finalScoring.ts';
 import {
     calculateEndGameWatchmanPoints,
@@ -120,6 +131,7 @@ export class GameState {
         private readonly openingTiles: TileDefinition[] = [],
         private readonly openingEndChoice?: TileChoiceDefinition,
         private readonly towerTiles: TileDefinition[] = [],
+        private readonly options: GameStateOptions = {},
     ) {
         this.placedTiles = [
             {
@@ -142,36 +154,24 @@ export class GameState {
 
     /** Returns the next undrawn tile, or null when the deck is empty. */
     get nextTile(): TileDefinition | null {
-        const entry = this.tileDeck[0];
-        if (!entry) return null;
-        if (!isTileChoiceDefinition(entry)) return entry;
-
-        return this.selectedNextTileChoice?.choiceId === entry.id
-            ? this.selectedNextTileChoice.tile
-            : null;
+        return getNextTile(this.tileDeck, this.selectedNextTileChoice);
     }
 
     /** Returns the pending tile choice when the Dragon & Fairy river end is next. */
     get nextTileChoice(): TileChoiceDefinition | null {
-        const entry = this.tileDeck[0];
-        return entry &&
-            isTileChoiceDefinition(entry) &&
-            this.selectedNextTileChoice?.choiceId !== entry.id
-            ? entry
-            : null;
+        return getNextTileChoice(this.tileDeck, this.selectedNextTileChoice);
     }
 
     /** Selects a variant for the pending river-end piece. */
     chooseNextTileChoice(tileId: string): boolean {
         if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') return false;
 
-        const choice = this.nextTileChoice;
-        const tile = choice?.choices.find(({ id }) => id === tileId);
-        if (!choice || !tile) return false;
+        const selectedChoice = selectTileChoice(this.tileDeck, this.selectedNextTileChoice, tileId);
+        if (!selectedChoice) return false;
 
-        this.selectedNextTileChoice = { choiceId: choice.id, tile };
+        this.selectedNextTileChoice = selectedChoice;
         this.rotation = 0;
-        this.triggerDragonSymbolIfNeeded();
+        this.resolveDrawEffects();
         return true;
     }
 
@@ -281,7 +281,7 @@ export class GameState {
             this.dragonPlayerId = null;
             this.pendingHeldDragonHoard = null;
             this.transitionTo({ type: 'draw-or-place-tile' });
-            this.triggerThiefEffectIfNeeded();
+            this.resolveDrawInterrupt(false);
             return true;
         }
 
@@ -294,7 +294,7 @@ export class GameState {
             }
         } else if (this.turnAction.type === 'orient-dragon' && this.turnAction.sweep === 'second') {
             this.transitionTo({ type: 'draw-or-place-tile' });
-            this.triggerThiefEffectIfNeeded();
+            this.resolveDrawEffects();
         } else {
             return false;
         }
@@ -331,8 +331,7 @@ export class GameState {
         this.towerTileDeck = shuffleTiles(this.towerTiles);
         this.selectedNextTileChoice = null;
         this.deckReady = true;
-        this.triggerDragonSymbolIfNeeded();
-        this.triggerThiefEffectIfNeeded();
+        this.resolveDrawEffects();
     }
 
     /** Initializes numbered players and their starting sets of meeples. */
@@ -422,8 +421,7 @@ export class GameState {
             }
 
             this.transitionTo({ type: 'draw-or-place-tile' });
-            this.triggerThiefEffectIfNeeded();
-            this.triggerDragonSymbolIfNeeded();
+            this.resolveDrawEffects();
         } else if (action.kind === 'foundation' && this.pendingMeepleTile) {
             this.transitionTo({ type: 'place-meeple', tileId: this.pendingMeepleTile.tile.id });
         } else if (this.scoreEvents[0]) {
@@ -651,18 +649,16 @@ export class GameState {
     /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
     resolvePigDecision(returnFarmer: boolean): boolean {
         if (this.gameOver || this.turnAction.type !== 'resolve-pig') return false;
-        const decision = this.pendingPigDecisions[0];
-        if (!decision || decision.pigMeepleId !== this.turnAction.decisionId) return false;
+        const result = resolvePigDecisionQueue({
+            pendingPigDecisions: this.pendingPigDecisions,
+            decisionId: this.turnAction.decisionId,
+            returnFarmer,
+            placedTiles: this.placedTiles,
+        });
+        if (!result?.valid) return false;
 
-        if (returnFarmer) {
-            this.placedTiles = this.placedTiles.map((tile) => ({
-                ...tile,
-                meeplePlacements: tile.meeplePlacements.filter(
-                    ({ meepleId }) => meepleId !== decision.farmerMeepleId,
-                ),
-            }));
-        }
-        this.pendingPigDecisions = this.pendingPigDecisions.slice(1);
+        this.placedTiles = result.placedTiles;
+        this.pendingPigDecisions = result.pendingPigDecisions;
 
         if (this.pendingPigDecisions.length > 0) {
             this.transitionTo({
@@ -697,9 +693,17 @@ export class GameState {
 
     /** Continues either an ordinary post-placement score or a pre-placement thief interrupt. */
     private continueAfterScoring(): void {
-        if (this.scoreEvents[0]) {
-            this.transitionTo({ type: 'resolve-score', eventId: this.scoreEvents[0].id });
-        } else if (this.pendingMeepleTile || this.endGameScoringResolved) {
+        const continuation = getScoringQueueContinuation(
+            this.scoreEvents,
+            this.pendingMeepleTile,
+            this.endGameScoringResolved,
+        );
+        if (continuation.type === 'resolve-score') {
+            this.transitionTo({
+                type: 'resolve-score',
+                eventId: continuation.eventId,
+            });
+        } else if (continuation.type === 'advance') {
             this.advanceTurn();
         } else {
             this.transitionTo({ type: 'draw-or-place-tile' });
@@ -797,53 +801,57 @@ export class GameState {
         this.pendingBuilderDoubleTurn = result.pending;
     }
 
-    /** Starts the dragon interrupt when the next tile bears a dragon symbol. */
-    protected triggerDragonSymbolIfNeeded(): void {
-        if (
-            this.gameOver ||
-            this.turnAction.type !== 'draw-or-place-tile' ||
-            this.nextTile?.effect !== 'dragon' ||
-            !this.dragon
-        ) {
+    /** Resolves the single highest-priority draw interrupt. */
+    private resolveDrawInterrupt(includeDragonSymbols = true): void {
+        if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') {
             return;
         }
 
-        this.transitionTo({
-            type: 'confirm-dragon-symbol',
-            tileId: this.nextTile.id,
+        const interrupt = resolveTurnInterrupt({
+            phase: 'draw',
+            nextTile: this.nextTile,
+            dragonIsPlaced: this.dragon !== null,
+            heldDragonPlayerId: this.dragonPlayerId,
+            currentPlayerId: this.currentPlayer?.id ?? null,
+            includeDragonSymbols,
         });
-    }
+        if (!interrupt) return;
 
-    /** Resolves a thief effect once as soon as its tile becomes the next draw. */
-    protected triggerThiefEffectIfNeeded(): void {
-        while (!this.gameOver && this.turnAction.type === 'draw-or-place-tile') {
-            const tile = this.nextTile;
-            const effect = tile?.effect;
-            if (!tile || typeof effect !== 'object' || effect.type !== 'thief') break;
+        if (interrupt.kind === 'turn-action') {
+            this.transitionTo(interrupt.action);
+            return;
+        }
 
-            const floorResult = resolveThiefTowerFloors({
-                floorTokensRemaining: this.towerFloorTokensRemaining,
+        const floorResult = resolveThiefTowerFloors({
+            floorTokensRemaining: this.towerFloorTokensRemaining,
+            towers: this.towers,
+            placedTiles: this.placedTiles,
+        });
+        if (floorResult.requiresSelection) {
+            const towerTargets = getThiefTowerFloorTargets({
                 towers: this.towers,
                 placedTiles: this.placedTiles,
             });
-            if (floorResult.requiresSelection) {
-                const towerTargets = getThiefTowerFloorTargets({
-                    towers: this.towers,
-                    placedTiles: this.placedTiles,
-                });
-                this.transitionTo({
-                    type: 'select-thief-tower-floors',
-                    tileId: tile.id,
-                    floorsToAdd: this.towerFloorTokensRemaining,
-                    towerKeys: towerTargets.map(getTowerKey),
-                });
-                return;
-            }
-            this.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
-            this.towers = floorResult.towers;
-            this.resolveThiefEffect(tile, effect.watchmanPoints, floorResult.floorsAdded ?? 0);
+            this.transitionTo({
+                type: 'select-thief-tower-floors',
+                tileId: interrupt.tile.id,
+                floorsToAdd: this.towerFloorTokensRemaining,
+                towerKeys: towerTargets.map(getTowerKey),
+            });
             return;
         }
+        this.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
+        this.towers = floorResult.towers;
+        this.resolveThiefEffect(
+            interrupt.tile,
+            interrupt.watchmanPoints,
+            floorResult.floorsAdded ?? 0,
+        );
+    }
+
+    /** Resolves draw-time effects explicitly; primarily used by specialized game modes. */
+    resolveDrawEffects(): void {
+        this.resolveDrawInterrupt();
     }
 
     /** Completes Watchman scoring and queues the thief effect acknowledgement. */
@@ -872,11 +880,15 @@ export class GameState {
             ),
         );
         const beforeMeeplePlacements = getMeeplePlacementSnapshots(this.placedTiles);
+        const scorecardWatchmanPoints =
+            this.scorecardTile && typeof this.scorecardTile.effect === 'object'
+                ? this.scorecardTile.effect.watchmanPoints
+                : 0;
         const watchmanResult = resolveThiefWatchmen({
             players: this.players,
             placedTiles: this.placedTiles,
             towers: this.towers,
-            watchmanPoints,
+            watchmanPoints: watchmanPoints + scorecardWatchmanPoints,
             fairyMeepleId: this.fairyMeepleId,
         });
         const scoreEvent = createScoreEvent({
@@ -895,6 +907,7 @@ export class GameState {
         this.placedTiles = watchmanResult.placedTiles;
         this.towers = watchmanResult.towers;
         this.fairyMeepleId = watchmanResult.fairyMeepleId;
+        this.scorecardTile = null;
         if (scoreEvent) this.scoreEvents = [...this.scoreEvents, scoreEvent];
         this.transitionTo({
             type: 'confirm-tower-effect',
@@ -930,7 +943,8 @@ export class GameState {
         const fairyTargetMeepleIds = this.getFairyPlacementTargets().map(
             ({ meepleId }) => meepleId,
         );
-        const action = resolvePostPlacementAction({
+        const interrupt = resolveTurnInterrupt({
+            phase: 'post-placement',
             scoreEvents: this.scoreEvents,
             endGameScoringResolved: this.endGameScoringResolved,
             pendingPigDecisions: this.pendingPigDecisions,
@@ -938,12 +952,12 @@ export class GameState {
             fairyTargetMeepleIds,
             pendingMeepleTile: this.pendingMeepleTile,
         });
-        if (action?.type === 'game-over') {
+        if (interrupt?.kind === 'turn-action' && interrupt.action.type === 'game-over') {
             this.pendingMeepleTile = null;
             this.gameOver = true;
-            this.transitionTo(action);
-        } else if (action) {
-            this.transitionTo(action);
+            this.transitionTo(interrupt.action);
+        } else if (interrupt?.kind === 'turn-action') {
+            this.transitionTo(interrupt.action);
         } else {
             this.pendingFairyDecision = false;
             this.completeTurn();
@@ -982,27 +996,32 @@ export class GameState {
         this.advanceTurn();
     }
 
-    protected removePlacedTileFromDeck(): void {
-        this.tileDeck = this.tileDeck.slice(1);
+    private removePlacedTileFromDeck(): void {
+        this.tileDeck = removePlacedDeckEntry(this.tileDeck, this.options.repeatDrawDeck ?? false);
     }
 
-    protected endGameScoringEnabled(): boolean {
-        return true;
+    private endGameScoringEnabled(): boolean {
+        return this.options.enableEndGameScoring !== false;
     }
 
     /** Applies shared turn-start interrupts for ordinary and builder turns. */
     private beginCurrentPlayerTurn(): void {
-        const action = resolveTurnStartAction({
+        const interrupt = resolveTurnInterrupt({
+            phase: 'turn-start',
             currentPlayerId: this.currentPlayer?.id ?? null,
             dragonPlayerId: this.dragonPlayerId,
             nextTile: this.nextTile,
             dragonIsPlaced: this.dragon !== null,
         });
+        if (interrupt?.kind !== 'turn-action') return;
+        const action = interrupt.action;
         if (action.type === 'redeploy-held-dragon') {
             this.pendingHeldDragonHoard = null;
         }
         this.transitionTo(action);
-        this.triggerThiefEffectIfNeeded();
+        if (action.type === 'draw-or-place-tile') {
+            this.resolveDrawInterrupt();
+        }
     }
 
     /** Sweeps once and transfers an off-board dragon to the fairy owner when interrupted. */
@@ -1022,12 +1041,29 @@ export class GameState {
         this.dragonPlayerId = result.dragonPlayerId;
         this.pendingHeldDragonHoard = null;
         this.transitionTo({ type: 'draw-or-place-tile' });
-        this.triggerThiefEffectIfNeeded();
+        this.resolveDrawInterrupt();
         return true;
     }
 
     /** Centralizes all blocking-action transitions made by the turn state. */
     protected transitionTo(action: TurnAction): void {
+        const context = {
+            currentPlayerId: this.currentPlayer?.id ?? null,
+            nextTileId: this.nextTile?.id ?? null,
+            pendingMeepleTileId: this.pendingMeepleTile?.tile.id ?? null,
+            pendingBuilderPlayerId: this.pendingBuilderDoubleTurn?.playerId ?? null,
+            scoreEventIds: this.scoreEvents.map(({ id }) => id),
+            pigDecisionIds: this.pendingPigDecisions.map(({ pigMeepleId }) => pigMeepleId),
+            fairyTargetMeepleIds: this.getFairyPlacementTargets().map(({ meepleId }) => meepleId),
+        };
+        if (
+            !isValidTurnTransition(this.currentTurnAction, action) ||
+            !isValidTurnActionPayload(action, context)
+        ) {
+            throw new Error(
+                `Invalid turn transition: ${this.currentTurnAction.type} -> ${action.type}`,
+            );
+        }
         this.currentTurnAction = action;
     }
 

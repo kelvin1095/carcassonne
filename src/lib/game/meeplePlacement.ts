@@ -33,7 +33,7 @@ export function getMeeplePlacementState(type: MeepleType, featureType: FeatureTy
 }
 
 /** Checks whether a meeple type is allowed for an expansion and feature type. */
-export function canPlaceMeepleType(
+function canPlaceMeepleType(
     type: MeepleType,
     featureType: FeatureType,
     selectedExpansionIds: readonly ExpansionId[],

@@ -12,6 +12,8 @@ intended to reduce ambiguity rather than add abstraction for its own sake.
 - Use distinct names for template data, board state, and calculated previews.
 - Keep short local names only when their type is obvious in the immediate scope.
 - Do not invent abbreviations. Prefer `cellX` and `featureId` over ambiguous alternatives.
+- Prefer `boardCell`, `candidateCell`, or `occupiedCell` for board grid positions. Prefer
+  `cellX` and `cellY` when coordinates are stored as separate fields.
 
 ```ts
 const previewTileDefinition: TileDefinition = nextTile;

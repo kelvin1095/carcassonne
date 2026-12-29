@@ -40,6 +40,148 @@ export function resolvePostPlacementAction({
 export type TurnCompletion =
     { type: 'end-game' } | { type: 'builder-bonus'; playerId: string } | { type: 'next-player' };
 
+export interface TurnTransitionContext {
+    currentPlayerId: string | null;
+    nextTileId: string | null;
+    pendingMeepleTileId: string | null;
+    pendingBuilderPlayerId: string | null;
+    scoreEventIds: readonly string[];
+    pigDecisionIds: readonly string[];
+    fairyTargetMeepleIds: readonly string[];
+}
+
+/** Validates IDs and references carried by a blocking turn action. */
+export function isValidTurnActionPayload(
+    action: TurnAction,
+    context: TurnTransitionContext,
+): boolean {
+    switch (action.type) {
+        case 'place-meeple':
+        case 'place-dragon-hoard':
+            return action.tileId === context.pendingMeepleTileId;
+        case 'resolve-score':
+            return context.scoreEventIds.includes(action.eventId);
+        case 'resolve-pig':
+            return context.pigDecisionIds.includes(action.decisionId);
+        case 'place-fairy':
+            return (
+                action.meepleIds.length > 0 &&
+                action.meepleIds.every((meepleId) =>
+                    context.fairyTargetMeepleIds.includes(meepleId),
+                )
+            );
+        case 'redeploy-held-dragon':
+            return action.playerId === context.currentPlayerId;
+        case 'confirm-dragon-symbol':
+            return action.tileId === context.nextTileId;
+        case 'confirm-tower-effect':
+            return action.kind === 'foundation'
+                ? action.tileId === context.pendingMeepleTileId
+                : action.tileId === context.nextTileId;
+        case 'select-thief-tower-floors':
+            return action.tileId === context.nextTileId;
+        case 'confirm-builder-double-turn':
+            return (
+                action.playerId === context.pendingBuilderPlayerId &&
+                action.playerId === context.currentPlayerId
+            );
+        default:
+            return true;
+    }
+}
+
+/** Reports whether a turn can move directly between two blocking actions. */
+export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean {
+    if (from.type === to.type) {
+        return (
+            from.type === 'draw-or-place-tile' ||
+            from.type === 'resolve-score' ||
+            from.type === 'resolve-pig' ||
+            from.type === 'orient-dragon'
+        );
+    }
+
+    switch (from.type) {
+        case 'draw-or-place-tile':
+            return [
+                'place-meeple',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'confirm-tower-effect',
+                'select-thief-tower-floors',
+                'game-over',
+            ].includes(to.type);
+        case 'place-meeple':
+            return [
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'place-dragon-hoard',
+                'confirm-tower-effect',
+                'resolve-score',
+                'resolve-pig',
+                'place-fairy',
+                'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'resolve-score':
+            return [
+                'resolve-score',
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'resolve-pig',
+                'place-fairy',
+                'place-dragon-hoard',
+                'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'resolve-pig':
+            return [
+                'resolve-pig',
+                'resolve-score',
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'place-fairy',
+                'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'place-fairy':
+            return [
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'redeploy-held-dragon':
+            return ['draw-or-place-tile', 'confirm-tower-effect', 'game-over'].includes(to.type);
+        case 'confirm-dragon-symbol':
+            return ['orient-dragon', 'confirm-dragon-symbol'].includes(to.type);
+        case 'confirm-tower-effect':
+            return ['place-meeple', 'resolve-score', 'draw-or-place-tile', 'game-over'].includes(
+                to.type,
+            );
+        case 'select-thief-tower-floors':
+            return ['confirm-tower-effect', 'game-over'].includes(to.type);
+        case 'orient-dragon':
+            return ['orient-dragon', 'draw-or-place-tile', 'game-over'].includes(to.type);
+        case 'place-dragon-hoard':
+            return [
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'confirm-builder-double-turn':
+            return ['draw-or-place-tile', 'redeploy-held-dragon', 'game-over'].includes(to.type);
+        case 'game-over':
+            return false;
+    }
+}
+
 /** Chooses end-game scoring, a Builder bonus, or the ordinary next-player transition. */
 export function resolveTurnCompletion({
     completedTileTurn,

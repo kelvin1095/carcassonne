@@ -7,19 +7,8 @@ import type {
     TileChoiceDefinition,
     TileDefinition,
 } from '#lib/types/tiles.ts';
-import type { TurnAction } from '#lib/types/game.ts';
 import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
 import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
-
-class ActionTestGameState extends GameState {
-    setTurnAction(action: TurnAction): void {
-        this.transitionTo(action);
-    }
-
-    resolveDrawEffects(): void {
-        this.triggerThiefEffectIfNeeded();
-    }
-}
 
 function getPendingMeeplePlacementTarget(game: GameState, featureId: string) {
     const pendingTile = game.pendingMeepleTile;
@@ -584,10 +573,11 @@ describe('game turns', () => {
                 anchor: { x: 0.5, y: 0.5 },
             },
         ];
-        const game = new ActionTestGameState([], startingTile, [
-            'dragon-and-fairy',
-            'towers-and-thieves',
-        ]);
+        const symbolTile: TileDefinition = {
+            ...roadTile('dragon-symbol', ['west']),
+            effect: 'dragon',
+        };
+        const game = new GameState([], startingTile, ['dragon-and-fairy', 'towers-and-thieves']);
         game.initializePlayers(1);
         const watchmanId = game.players[0]!.meeples[0]!.id;
         game.placedTiles.push({
@@ -607,9 +597,12 @@ describe('game turns', () => {
             meepleId: watchmanId,
         });
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
-        game.setTurnAction({ type: 'orient-dragon', sweep: 'first' });
+        game.tileDeck = [symbolTile];
 
-        expect(game.placeDragon('east')).toBe(true);
+        game.completeTurn();
+        expect(game.turnAction.type).toBe('confirm-dragon-symbol');
+        expect(game.confirmDragonSymbol()).toBe(true);
+        expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'first' });
         expect(game.placedTiles[1]?.meeplePlacements).toEqual([]);
         expect(game.towers[0]?.meepleId).toBeUndefined();
     });
@@ -928,6 +921,47 @@ describe('game turns', () => {
         expect(game.turnAction.type).toBe('place-meeple');
     });
 
+    it('adds the scorecard thief value and returns the scorecard tile when watchmen score', () => {
+        const startingTile = createTile('tower-start', {
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const scorecardTile: TileDefinition = {
+            ...createTile('scorecard-thief'),
+            effect: { type: 'thief', watchmanPoints: 4 },
+        };
+        const drawnThief: TileDefinition = {
+            ...createTile('drawn-thief', { edges: { west: 'field' } }),
+            effect: { type: 'thief', watchmanPoints: 2 },
+        };
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        const watchmanId = game.players[0]!.meeples[0]!.id;
+        game.placedTiles[0]!.meeplePlacements.push({
+            meepleId: watchmanId,
+            featureId: 'tower_1',
+            cellX: 0,
+            cellY: 0,
+        });
+        game.towers[0]!.meepleId = watchmanId;
+        game.scorecardTile = scorecardTile;
+        game.tileDeck = [drawnThief];
+
+        game.resolveDrawEffects();
+
+        expect(game.players[0]?.score).toBe(6);
+        expect(game.scorecardTile).toBeNull();
+        expect(game.placedTiles[0]?.meeplePlacements).toEqual([]);
+        expect(game.activeScoreEvent?.points).toEqual([{ playerId: 'player_1', points: 6 }]);
+    });
+
     it('lets the player assign scarce thief floors before watchmen score', () => {
         const towerTileDefinition = (id: string) =>
             createTile(id, {
@@ -946,7 +980,7 @@ describe('game turns', () => {
             effect: { type: 'thief', watchmanPoints: 3 },
         };
         const regularTile = createTile('regular-after-thief', { edges: { west: 'field' } });
-        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
         game.initializePlayers(1);
         const watchmanId = game.players[0]!.meeples[0]!.id;
         game.placedTiles[0]!.meeplePlacements.push({
@@ -1021,7 +1055,7 @@ describe('game turns', () => {
             edges: { west: 'field' },
             category: 'tower',
         });
-        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
         game.initializePlayers(1);
         game.tileDeck = [thiefTile];
         game.towerTileDeck = [towerTile];
@@ -1051,7 +1085,7 @@ describe('game turns', () => {
             effect: { type: 'thief', watchmanPoints: 2 },
         };
         const regularTile = createTile('regular', { edges: { west: 'field' } });
-        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
         game.initializePlayers(1);
         game.tileDeck = [thiefTile, regularTile];
 
@@ -1073,7 +1107,7 @@ describe('game turns', () => {
             effect: { type: 'thief', watchmanPoints: 7 },
         };
         const regularTile = createTile('regular');
-        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
         game.initializePlayers(1);
         game.tileDeck = [firstThief, secondThief, regularTile];
 
@@ -1096,7 +1130,7 @@ describe('game turns', () => {
             ...createTile('last-thief'),
             effect: { type: 'thief', watchmanPoints: 6 },
         };
-        const game = new ActionTestGameState([], startingTile, ['towers-and-thieves']);
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
         game.initializePlayers(1);
         game.tileDeck = [thiefTile];
 
@@ -1636,43 +1670,60 @@ describe('game turns', () => {
     });
 
     it('waits for every queued farmer decision before advancing the turn', () => {
-        const [startingTile] = pigTriggerTiles(true);
-        const game = new ActionTestGameState([], startingTile, ['farmers', 'traders-and-builders']);
+        const [startingTile, finishingTile] = pigTriggerTiles(true);
+        startingTile.features.push({
+            id: 'existing-field',
+            type: 'field',
+            edges: [],
+            anchor: { x: 0.5, y: 0.75 },
+            adjacentCityIds: ['city'],
+        });
+        const game = new GameState([], startingTile, ['farmers', 'traders-and-builders']);
         game.initializePlayers(2);
-        game.tileDeck = [baseGameTiles[1]!];
         const firstFarmer = game.players[0]!.meeples.find(({ type }) => type === 'regular')!;
         const secondFarmer = game.players[1]!.meeples.find(({ type }) => type === 'regular')!;
+        const firstPig = game.players[0]!.meeples.find(({ type }) => type === 'pig')!;
+        const secondPig = game.players[1]!.meeples.find(({ type }) => type === 'pig')!;
         game.placedTiles[0]!.meeplePlacements = [
-            { meepleId: firstFarmer.id, featureId: 'field-1', cellX: 0, cellY: 0 },
-            { meepleId: secondFarmer.id, featureId: 'field-2', cellX: 0, cellY: 0 },
-        ];
-        game.pendingPigDecisions = [
             {
-                pigMeepleId: 'player-1-pig',
-                farmerMeepleId: firstFarmer.id,
-                playerId: 'player_1',
-                points: 3,
+                meepleId: firstFarmer.id,
+                featureId: 'existing-field',
+                cellX: 0,
+                cellY: 0,
             },
             {
-                pigMeepleId: 'player-2-pig',
-                farmerMeepleId: secondFarmer.id,
-                playerId: 'player_2',
-                points: 6,
+                meepleId: firstPig.id,
+                featureId: 'existing-field',
+                cellX: 0,
+                cellY: 0,
+                attachedMeepleId: firstFarmer.id,
+            },
+            {
+                meepleId: secondFarmer.id,
+                featureId: 'existing-field',
+                cellX: 0,
+                cellY: 0,
+            },
+            {
+                meepleId: secondPig.id,
+                featureId: 'existing-field',
+                cellX: 0,
+                cellY: 0,
+                attachedMeepleId: secondFarmer.id,
             },
         ];
-        game.setTurnAction({
-            type: 'resolve-pig',
-            decisionId: 'stale-decision',
-        });
-        expect(game.resolvePigDecision(false)).toBe(false);
-        game.setTurnAction({
-            type: 'resolve-pig',
-            decisionId: 'player-1-pig',
-        });
+        game.tileDeck = [finishingTile, baseGameTiles[1]!];
+
+        game.placeNextTile(1, 0);
+        game.skipMeeple();
+
+        expect(game.pendingPigDecisions).toHaveLength(2);
+        expect(game.finishScoring()).toBe(true);
+        expect(game.turnAction.type).toBe('resolve-pig');
+        expect(game.currentPlayerIndex).toBe(0);
 
         expect(game.resolvePigDecision(false)).toBe(true);
         expect(game.turnAction.type).toBe('resolve-pig');
-        expect(game.currentPlayerIndex).toBe(0);
         expect(game.pendingPigDecisions).toHaveLength(1);
         expect(game.placeNextTile(1, 0)).toEqual({ placed: false });
 
@@ -1680,7 +1731,7 @@ describe('game turns', () => {
         expect(game.turnAction.type).toBe('draw-or-place-tile');
         expect(game.currentPlayerIndex).toBe(1);
         expect(game.placedTiles[0]?.meeplePlacements).toEqual([
-            { meepleId: firstFarmer.id, featureId: 'field-1', cellX: 0, cellY: 0 },
+            { meepleId: firstFarmer.id, featureId: 'existing-field', cellX: 0, cellY: 0 },
         ]);
     });
 });

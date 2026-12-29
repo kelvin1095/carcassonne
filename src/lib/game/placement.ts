@@ -149,11 +149,6 @@ export function getRotatedTileDimensions(
     return turns % 2 === 0 ? dimensions : { width: dimensions.height, height: dimensions.width };
 }
 
-/** Checks whether a grid position directly touches at least one placed segment. */
-export function touchesExistingTile(x: number, y: number, placedTiles: PlacedTile[]): boolean {
-    return touchesExistingCell(x, y, getPlacedTileSegmentIndex(placedTiles).segmentsByCell);
-}
-
 function touchesExistingCell(
     x: number,
     y: number,
@@ -168,7 +163,7 @@ function touchesExistingCell(
 }
 
 /** Rotates feature connection identifiers clockwise by the requested angle. */
-export function getRotatedFeatureConnections(
+function getRotatedFeatureConnections(
     edges: FeatureConnection[],
     rotation: number,
 ): FeatureConnection[] {

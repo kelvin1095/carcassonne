@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     calculateMeeplePlacementChoices,
-    canPlaceMeepleType,
     getMeeplePlacementState,
     getMeeplePlacementOptions,
     resolveMeeplePlacement,
@@ -68,11 +67,31 @@ describe('meeple placement', () => {
     });
 
     it('gates expansion meeples by expansion and feature type', () => {
-        expect(canPlaceMeepleType('regular', 'river', [])).toBe(false);
-        expect(canPlaceMeepleType('large', 'city', [])).toBe(false);
-        expect(canPlaceMeepleType('builder', 'road', ['traders-and-builders'])).toBe(true);
-        expect(canPlaceMeepleType('builder', 'field', ['traders-and-builders'])).toBe(false);
-        expect(canPlaceMeepleType('pig', 'field', ['traders-and-builders'])).toBe(true);
+        const regular = { id: 'regular', playerId: 'player', type: 'regular' } as const;
+        const large = { id: 'large', playerId: 'player', type: 'large' } as const;
+        const builder = { id: 'builder', playerId: 'player', type: 'builder' } as const;
+        const pig = { id: 'pig', playerId: 'player', type: 'pig' } as const;
+
+        expect(getMeeplePlacementOptions([regular], 'river', []).primary).toEqual([]);
+        expect(getMeeplePlacementOptions([large], 'city', []).primary).toEqual([]);
+        expect(
+            getMeeplePlacementOptions([regular, builder], 'road', ['traders-and-builders']),
+        ).toEqual({
+            primary: [{ type: 'regular', count: 1 }],
+            additional: [{ type: 'builder', count: 1 }],
+        });
+        expect(
+            getMeeplePlacementOptions([regular, builder], 'field', ['traders-and-builders']),
+        ).toEqual({
+            primary: [{ type: 'regular', count: 1 }],
+            additional: [],
+        });
+        expect(
+            getMeeplePlacementOptions([regular, pig], 'field', ['traders-and-builders']),
+        ).toEqual({
+            primary: [{ type: 'regular', count: 1 }],
+            additional: [{ type: 'pig', count: 1 }],
+        });
     });
 
     it('only offers available types and additional meeples after a primary option', () => {

@@ -106,4 +106,17 @@ describe('pig scoring', () => {
             'Pig owner-pig has no attached farmer',
         );
     });
+
+    it('orders farmer decisions from the current player in turn order', () => {
+        const players = [player('one'), player('two'), player('three')];
+        const tiles = [
+            farmTile('first', 0, 'one'),
+            farmTile('second', 1, 'two'),
+            farmTile('third', 2, 'three'),
+        ];
+
+        const result = scoreTriggeredPigs(players, tiles, 'two');
+
+        expect(result.decisions.map(({ playerId }) => playerId)).toEqual(['two', 'three', 'one']);
+    });
 });
