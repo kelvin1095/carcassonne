@@ -98,7 +98,7 @@ The remaining directories under `static/` contain artwork for supported and upco
 Project conventions:
 
 - [Terminology](./doc/terminology.md)
-- [Coding standards](./doc/coding_standards.md)
+- [Coding standards](./doc/coding-standards.md)
 - [Turn actions](./doc/turn_actions.md)
 - [Architecture](./doc/architecture.md)
 - [Tile data format](./doc/tile-data-format.md)
