@@ -11,10 +11,11 @@ The app provides local games for one to six players, a zoomable tile board with 
 - Clockwise and anticlockwise tile rotation, including composite tiles
 - Tile, edge, river, feature, and occupied-cell placement checks
 - Meeple placement and availability tracking
+- Messenger movement after completed-road scoring
 - Connected roads, cities, fields, and monasteries
 - Completed-feature, field, and end-of-game scoring
 - Large meeple majority weight, builder bonus turns, and triggered pig scoring
-- Base-game, river, farmer, and selected expansion tile catalogs
+- Base-game, river, farmer, Messenger & Mayor, and selected expansion tile catalogs
 - Meeple anchor editor with saved, imported, and exported JSON
 - Tile definition editor with edge and feature editing plus JSON export
 - Scoring lab with repeatable tile selection for testing live board and scoring behavior
@@ -130,4 +131,4 @@ npm test
 
 The core game loop, tile connectivity, turn handling, meeple placement, majority scoring, completed-feature scoring, farmers, and end-game scoring are implemented.
 
-Expansion support is partial. Base Game, The River, The Farmers, Inns & Cathedrals, Traders & Builders, Dragon & Fairy, and Towers & Thieves have implemented rule paths. Tile catalogs for additional expansions are available for editing and selected in the scoring lab, while their expansion-specific rules remain under development. See [Expansion support](./doc/expansion-support.md) and [TODO.md](./TODO.md).
+Expansion support is partial. Base Game, The River, The Farmers, Inns & Cathedrals, Traders & Builders, Dragon & Fairy, Towers & Thieves, and Messengers & Mayors have implemented rule paths. Tile catalogs for additional expansions are available for editing and selected in the scoring lab, while their expansion-specific rules remain under development. See [Expansion support](./doc/expansion-support.md) and [TODO.md](./TODO.md).

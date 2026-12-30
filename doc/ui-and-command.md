@@ -16,6 +16,8 @@ player cards, and control panel. Reusable components receive domain values as pr
 - `tileId` identifies a pending tile or Dragon symbol.
 - `eventId` identifies a score event.
 - `decisionId` identifies a Pig decision.
+- `messengerMeepleId` identifies a completed-road Messenger.
+- `targetKeys` identify the currently legal Messenger destinations.
 - `meepleIds` identify valid Fairy targets.
 - `kind` distinguishes a Tower foundation from a Thief effect.
 - `playerId` identifies the player holding a Builder or Dragon decision.
@@ -33,6 +35,9 @@ from several independent state fields.
 | `place-meeple`                | Meeple placement           |
 | `resolve-score`               | Score presentation         |
 | `resolve-pig`                 | Pig keep-or-return choice  |
+| `resolve-messenger`           | Messenger move choice      |
+| `resolve-mayor`               | Mayor replacement choice   |
+| `resolve-scarecrow`           | Scarecrow action choice    |
 | `place-fairy`                 | Fairy placement            |
 | `confirm-builder-double-turn` | Builder confirmation       |
 | `confirm-dragon-symbol`       | Dragon symbol confirmation |
@@ -41,8 +46,9 @@ from several independent state fields.
 | `select-thief-tower-floors`   | Tower floor selection      |
 | `game-over`                   | Waiting/game-over state    |
 
-The panel also derives `activeControlPlayer` for Pig decisions and ordinary current-player actions.
-It should not calculate whether a Pig or Fairy action is pending by scanning unrelated fields.
+The panel derives `activeControlPlayer` for Pig, Mayor, Scarecrow, and Messenger decisions as well
+as ordinary current-player actions. It should not calculate whether a blocking action is pending
+by scanning unrelated fields.
 
 ## Public commands
 
@@ -54,6 +60,9 @@ Call the command that exits the active blocking action:
 | `place-meeple`                                                | `placeMeeple()`, `skipMeeple()`                             |
 | `resolve-score`                                               | `continueScoring()`, `finishScoring()`                      |
 | `resolve-pig`                                                 | `resolvePigDecision()`                                      |
+| `resolve-messenger`                                           | `resolveMessenger()`                                        |
+| `resolve-mayor`                                               | `resolveMayorReplacement()`                                 |
+| `resolve-scarecrow`                                           | `resolveScarecrow()`                                        |
 | `place-fairy`                                                 | `placeFairy()`, `skipFairy()`                               |
 | `confirm-builder-double-turn`                                 | `confirmBuilderDoubleTurn()`                                |
 | `confirm-dragon-symbol`                                       | `confirmDragonSymbol()`                                     |

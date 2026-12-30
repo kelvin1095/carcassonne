@@ -63,6 +63,52 @@ describe('turn interrupt coordinator', () => {
         });
     });
 
+    it('prioritizes Messenger decisions before Pig and Fairy actions', () => {
+        expect(
+            resolveTurnInterrupt({
+                phase: 'post-placement',
+                scoreEvents: [],
+                endGameScoringResolved: false,
+                pendingMessengerDecisions: [
+                    {
+                        messengerMeepleId: 'messenger-1',
+                        playerId: 'player-1',
+                        targets: [
+                            {
+                                key: '1,0:1,0:road_2',
+                                type: 'road',
+                                tileX: 1,
+                                tileY: 0,
+                                cellX: 1,
+                                cellY: 0,
+                                featureId: 'road_2',
+                            },
+                        ],
+                    },
+                ],
+                pendingPigDecisions: [
+                    {
+                        pigMeepleId: 'pig-1',
+                        farmerMeepleId: 'farmer-1',
+                        playerId: 'player-1',
+                        points: 3,
+                    },
+                ],
+                pendingFairyDecision: true,
+                fairyTargetMeepleIds: ['fairy-1'],
+                pendingMeepleTile: null,
+            }),
+        ).toEqual({
+            kind: 'turn-action',
+            action: {
+                type: 'resolve-messenger',
+                messengerMeepleId: 'messenger-1',
+                playerId: 'player-1',
+                targetKeys: ['1,0:1,0:road_2'],
+            },
+        });
+    });
+
     it('prioritizes Thief draw effects over Dragon symbols', () => {
         expect(
             resolveTurnInterrupt({

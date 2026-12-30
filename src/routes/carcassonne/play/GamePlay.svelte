@@ -69,8 +69,24 @@
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
+    const pendingMessengerDecision = $derived(
+        turnAction.type === 'resolve-messenger'
+            ? (game.pendingMessengerDecisions.find(
+                  ({ messengerMeepleId }) => messengerMeepleId === turnAction.messengerMeepleId,
+              ) ?? null)
+            : null,
+    );
+    const pendingMessengerPlayer = $derived(
+        pendingMessengerDecision
+            ? (game.players.find(({ id }) => id === pendingMessengerDecision.playerId) ?? null)
+            : null,
+    );
     const activeControlPlayer = $derived(
-        turnAction.type === 'resolve-pig' ? pendingPigPlayer : game.currentPlayer,
+        turnAction.type === 'resolve-pig'
+            ? pendingPigPlayer
+            : turnAction.type === 'resolve-messenger'
+              ? pendingMessengerPlayer
+              : game.currentPlayer,
     );
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {

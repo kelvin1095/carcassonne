@@ -34,6 +34,7 @@ import type {
     MeepleType,
     PendingEnclosureDecision,
     PendingMayorDecision,
+    PendingMessengerDecision,
     PendingPigDecision,
     PendingScarecrowDecision,
 } from '#lib/types/meeple.ts';
@@ -90,6 +91,7 @@ import {
 } from '#lib/game/tower.ts';
 import { TOWER_FLOOR_LIMIT } from '#lib/game/config.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
+import { applyMessengerResolution } from '#lib/game/messenger.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -110,6 +112,7 @@ export class GameState {
     pendingMeepleTile = $state<PlacedTile | null>(null);
     pendingFairyDecision = $state(false);
     pendingHeldDragonHoard = $state<{ cellX: number; cellY: number } | null>(null);
+    pendingMessengerDecisions = $state<PendingMessengerDecision[]>([]);
     pendingPigDecisions = $state<PendingPigDecision[]>([]);
     pendingEnclosureDecisions = $state<PendingEnclosureDecision[]>([]);
     private pendingEnclosureContinuation: 'place-meeple' | 'scoring' = 'place-meeple';
@@ -832,6 +835,32 @@ export class GameState {
         return true;
     }
 
+    /** Resolves the active Messenger decision by returning it or moving it to a target. */
+    resolveMessenger(targetKey: string | null): boolean {
+        if (this.gameOver || this.turnAction.type !== 'resolve-messenger') return false;
+        const decision = this.pendingMessengerDecisions[0];
+        if (
+            !decision ||
+            decision.messengerMeepleId !== this.turnAction.messengerMeepleId ||
+            decision.playerId !== this.turnAction.playerId
+        ) {
+            return false;
+        }
+
+        const placedTiles = applyMessengerResolution({
+            placedTiles: this.placedTiles,
+            decision,
+            targetKey,
+        });
+        if (!placedTiles) return false;
+
+        this.placedTiles = placedTiles;
+        this.pendingMessengerDecisions = this.pendingMessengerDecisions.slice(1);
+        this.syncTowerMeepleOccupancy();
+        this.advanceTurn();
+        return true;
+    }
+
     /** Presents the next score event, or advances once the queue is exhausted. */
     continueScoring(): boolean {
         if (this.gameOver || this.turnAction.type !== 'resolve-score') return false;
@@ -1063,6 +1092,17 @@ export class GameState {
         this.placedTiles = result.placedTiles;
         this.syncTowerMeepleOccupancy();
         this.scoreEvents = [...this.scoreEvents, ...result.scoreEvents];
+        const playerOrder = new Map(
+            [
+                ...this.players.slice(this.currentPlayerIndex),
+                ...this.players.slice(0, this.currentPlayerIndex),
+            ].map(({ id }, index) => [id, index] as const),
+        );
+        this.pendingMessengerDecisions = result.pendingMessengerDecisions.sort(
+            (first, second) =>
+                (playerOrder.get(first.playerId) ?? Number.MAX_SAFE_INTEGER) -
+                (playerOrder.get(second.playerId) ?? Number.MAX_SAFE_INTEGER),
+        );
         this.pendingPigDecisions = result.pendingPigDecisions;
         this.fairyMeepleId = result.fairyMeepleId;
         this.pendingFairyDecision = result.pendingFairyDecision;
@@ -1213,12 +1253,14 @@ export class GameState {
         const mayorDecision = enclosureDecision?.type === 'mayor' ? enclosureDecision : null;
         const scarecrowDecision =
             enclosureDecision?.type === 'scarecrow' ? enclosureDecision : null;
+        const messengerDecision = this.pendingMessengerDecisions[0] ?? null;
         const context = {
             currentPlayerId: this.currentPlayer?.id ?? null,
             nextTileId: this.nextTile?.id ?? null,
             pendingMeepleTileId: this.pendingMeepleTile?.tile.id ?? null,
             pendingBuilderPlayerId: this.pendingBuilderDoubleTurn?.playerId ?? null,
             scoreEventIds: this.scoreEvents.map(({ id }) => id),
+            messengerDecision,
             pigDecisionIds: this.pendingPigDecisions.map(({ pigMeepleId }) => pigMeepleId),
             fairyTargetMeepleIds: this.getFairyPlacementTargets().map(({ meepleId }) => meepleId),
             mayorDecision,

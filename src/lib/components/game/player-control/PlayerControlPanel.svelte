@@ -6,6 +6,7 @@
     import FairyPlacementPanel from './FairyPlacementPanel.svelte';
     import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
     import MayorReplacementPanel from './MayorReplacementPanel.svelte';
+    import MessengerDecisionPanel from './MessengerDecisionPanel.svelte';
     import PigDecisionPanel from './PigDecisionPanel.svelte';
     import ScarecrowDecisionPanel from './ScarecrowDecisionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
@@ -25,6 +26,7 @@
         | 'pig-decision'
         | 'mayor-replacement'
         | 'scarecrow-decision'
+        | 'messenger-decision'
         | 'placing-tile'
         | 'placing-meeple'
         | 'resolving-scores'
@@ -79,6 +81,18 @@
             ? (game.players.find(({ id }) => id === turnAction.playerId) ?? null)
             : null,
     );
+    const pendingMessengerDecision = $derived(
+        turnAction.type === 'resolve-messenger'
+            ? (game.pendingMessengerDecisions.find(
+                  ({ messengerMeepleId }) => messengerMeepleId === turnAction.messengerMeepleId,
+              ) ?? null)
+            : null,
+    );
+    const pendingMessengerPlayer = $derived(
+        pendingMessengerDecision
+            ? (game.players.find(({ id }) => id === pendingMessengerDecision.playerId) ?? null)
+            : null,
+    );
     const activeControlPlayer = $derived(
         turnAction.type === 'resolve-pig'
             ? pendingPigPlayer
@@ -86,7 +100,9 @@
               ? pendingMayorPlayer
               : turnAction.type === 'resolve-scarecrow'
                 ? pendingScarecrowPlayer
-                : game.currentPlayer,
+                : turnAction.type === 'resolve-messenger'
+                  ? pendingMessengerPlayer
+                  : game.currentPlayer,
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
     const dragonPlacementStep = $derived(
@@ -114,6 +130,8 @@
                 return 'mayor-replacement';
             case 'resolve-scarecrow':
                 return 'scarecrow-decision';
+            case 'resolve-messenger':
+                return pendingMessengerDecision ? 'messenger-decision' : 'waiting';
             case 'confirm-builder-double-turn':
                 return 'builder-double-turn-confirm';
             case 'confirm-tower-effect':
@@ -149,6 +167,8 @@
                 return 'Pig scoring';
             case 'mayor-replacement':
                 return 'Mayor ability';
+            case 'messenger-decision':
+                return 'Messenger move';
             case 'builder-double-turn-confirm':
                 return 'Builder double turn';
             case 'tower-floor-selection':
@@ -247,6 +267,13 @@
                 playerName={pendingScarecrowPlayer?.name ?? 'Player'}
                 canReplace={turnAction.type === 'resolve-scarecrow' && turnAction.canReplace}
                 onResolve={(resolution) => game.resolveScarecrow(resolution)}
+                onHide={() => (showControlPanel = false)}
+            />
+        {:else if activeControlPanelMode === 'messenger-decision' && pendingMessengerDecision}
+            <MessengerDecisionPanel
+                playerName={pendingMessengerPlayer?.name ?? 'Player'}
+                decision={pendingMessengerDecision}
+                onResolve={(targetKey) => game.resolveMessenger(targetKey)}
                 onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'builder-double-turn-confirm'}

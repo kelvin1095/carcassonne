@@ -11,7 +11,14 @@ describe('tower meeple display', () => {
     const tile = createTile('tower', {
         features: [
             { id: 'tower_1', type: 'tower', edges: [], anchor: { x: 0.25, y: 0.75 } },
-            { id: 'road_1', type: 'road', edges: [], anchor: { x: 0.5, y: 0.5 } },
+            {
+                id: 'road_1',
+                type: 'road',
+                edges: [],
+                anchor: { x: 0.5, y: 0.5 },
+                junctionRoadIds: [],
+                adjacentCityIds: [],
+            },
         ],
     });
     const tower: TowerState = {

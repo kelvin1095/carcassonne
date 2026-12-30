@@ -149,6 +149,21 @@ and continues in turn order. Each player resolves Mayors before Scarecrows.
 Existing-piece interrupts run before ordinary Meeple placement; newly placed
 Mayor or Scarecrow interrupts run before completed-feature scoring.
 
+## Messenger interactions
+
+| Mechanic            | Effect                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| Placement           | A Messenger replaces a Regular Meeple on a road.                                               |
+| Majority strength   | Counts as one in road and city majorities.                                                     |
+| Completed road      | Its owner may return it to supply or move it to an eligible incomplete road or city.           |
+| Multiple Messengers | Each decision resolves once in clockwise player order.                                         |
+| City destination    | The Messenger remains in the city and returns normally when that city completes.               |
+| Fairy               | The Messenger may carry the Fairy; Fairy completion or removal follows the normal Fairy rules. |
+| Pig and Builder     | The Messenger cannot accompany or be replaced by a Pig or Builder.                             |
+
+Messenger destinations come from the completed road's local junction and adjacent-city metadata.
+The metadata is stored on each road feature; it is not inferred from unrelated future tiles.
+
 ## Tower, Thief, and Watchman interactions
 
 | Piece / trigger                     | Tower or Thief effect                                                                                         | Interactions                                                                      |
@@ -167,17 +182,18 @@ eligible Towers; the player selects exactly the required distinct Towers.
 
 ## Goods and ordinary scoring interactions
 
-| Interaction            | Effect                                                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Completed city goods   | Wheat, cloth, and chicken symbols go to the player who placed the completing tile, not necessarily the city majority winner |
-| Goods end-game scoring | Ten points per goods type to all tied non-zero leaders of that type                                                         |
-| Feature majorities     | Tied highest Meeple weight receives full feature points; Builder and Pig Meeples are ignored                                |
-| Large Meeple           | Weight two in feature and field majority calculations                                                                       |
-| Pig                    | Pig points are independent of feature majority                                                                              |
-| Fairy                  | Fairy points are independent three-point bonuses and do not add majority strength                                           |
-| Completed Meeples      | Ordinary Meeples return to their owners; Builder and Pig Meeples follow their own removal rules                             |
-| Standing Scarecrow     | No field score until end-game and no majority strength                                                                      |
-| Lying Scarecrow        | One field majority point of strength and a normal end-game field score                                                      |
+| Interaction              | Effect                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Completed city goods     | Wheat, cloth, and chicken symbols go to the player who placed the completing tile, not necessarily the city majority winner |
+| Goods end-game scoring   | Ten points per goods type to all tied non-zero leaders of that type                                                         |
+| Feature majorities       | Tied highest Meeple weight receives full feature points; Builder and Pig Meeples are ignored                                |
+| Large Meeple             | Weight two in feature and field majority calculations                                                                       |
+| Pig                      | Pig points are independent of feature majority                                                                              |
+| Fairy                    | Fairy points are independent three-point bonuses and do not add majority strength                                           |
+| Completed Meeples        | Ordinary Meeples return to their owners; Builder and Pig Meeples follow their own removal rules                             |
+| Completed-road Messenger | The Messenger stays instead of returning; its owner then chooses an eligible incomplete road or city, or supply             |
+| Standing Scarecrow       | No field score until end-game and no majority strength                                                                      |
+| Lying Scarecrow          | One field majority point of strength and a normal end-game field score                                                      |
 
 ## Canonical resolution order
 
@@ -185,6 +201,7 @@ Post-placement effects resolve in this order:
 
 ```text
 Completed-feature / Thief score
+-> Messenger decisions
 -> Pig decisions
 -> Fairy placement
 -> Dragon-hoard placement

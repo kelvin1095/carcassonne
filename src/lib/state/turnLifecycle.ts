@@ -9,7 +9,7 @@ import type {
     TowerState,
     TurnAction,
 } from '#lib/types/game.ts';
-import type { PendingPigDecision } from '#lib/types/meeple.ts';
+import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileDefinition, TileDeckEntry } from '#lib/types/tiles.ts';
 
@@ -23,6 +23,7 @@ export interface TurnLifecycleHost {
     placedTiles: PlacedTile[];
     pendingMeepleTile: PlacedTile | null;
     pendingFairyDecision: boolean;
+    pendingMessengerDecisions: PendingMessengerDecision[];
     pendingPigDecisions: PendingPigDecision[];
     pendingHeldDragonHoard: { cellX: number; cellY: number } | null;
     pendingBuilderDoubleTurn: { playerId: string; meepleIds: string[] } | null;
@@ -81,6 +82,7 @@ export class TurnLifecycle {
             phase: 'post-placement',
             scoreEvents: this.host.scoreEvents,
             endGameScoringResolved: this.host.endGameScoringResolved,
+            pendingMessengerDecisions: this.host.pendingMessengerDecisions,
             pendingPigDecisions: this.host.pendingPigDecisions,
             pendingFairyDecision: this.host.pendingFairyDecision,
             fairyTargetMeepleIds,

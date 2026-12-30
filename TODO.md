@@ -34,8 +34,9 @@
 - **Scarecrow:** Implemented as a primary field Meeple. It can share occupied fields, has zero
   strength while standing and one while lying, and resolves replacement, lay-down, or return when
   enclosed on four sides.
-- Messenger
-    - Only can be placed on road instead of a meeple. After scoring a road, move the messenger to a connected road/city or return to player.
+- **Messenger:** May replace a regular Meeple on a road. After completed-road scoring, the owner
+  may return it or move it to an incomplete road or city selected from tile endpoint metadata.
+  Multiple Messengers resolve in clockwise player order.
 - Town hall tile can be placed anywhere.
     - Can be placed instead of drawing a regular tile. Can be placed anywhere, treat all edges as boundary.
     - Remove mayors without activating their ability

@@ -11,14 +11,16 @@ import {
 } from '#lib/game/scoring.ts';
 import { createScoreEvent, getMeeplePlacementSnapshots } from '#lib/game/scorePresentation.ts';
 import type { ExpansionId, ScoreEvent } from '#lib/types/game.ts';
-import type { PendingPigDecision } from '#lib/types/meeple.ts';
+import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
+import { getMessengerDecisionsForRoad } from '#lib/game/messenger.ts';
 
 export interface PostPlacementScoringResult {
     players: Player[];
     placedTiles: PlacedTile[];
     scoreEvents: ScoreEvent[];
+    pendingMessengerDecisions: PendingMessengerDecision[];
     pendingPigDecisions: PendingPigDecision[];
     fairyMeepleId: string | null;
     pendingFairyDecision: boolean;
@@ -57,6 +59,7 @@ export function resolvePostPlacementScoring({
     );
     const includeGoods = selectedExpansionIds.includes('traders-and-builders');
     const scoreEvents: ScoreEvent[] = [];
+    const pendingMessengerDecisions: PendingMessengerDecision[] = [];
     let scoredPlayers = players;
     let scoredTiles = placedTiles;
     let remainingFairyMeepleId = fairyMeepleId;
@@ -96,8 +99,24 @@ export function resolvePostPlacementScoring({
                 remainingFairyMeepleId = null;
             }
 
+            const messengerDecisions =
+                selectedExpansionIds.includes('messengers-and-mayors') && component.type === 'road'
+                    ? getMessengerDecisionsForRoad(scoredPlayers, placedTiles, component)
+                    : [];
+            const activeMessengerDecisions = messengerDecisions.filter(
+                ({ targets }) => targets.length > 0,
+            );
+            pendingMessengerDecisions.push(...activeMessengerDecisions);
+            const retainedMessengerIds = new Set(
+                activeMessengerDecisions.map(({ messengerMeepleId }) => messengerMeepleId),
+            );
+
             scoredPlayers = awardFeaturePoints(scoredPlayers, component, score);
-            scoredTiles = returnCompletedFeatureMeeples(scoredTiles, component);
+            scoredTiles = returnCompletedFeatureMeeples(
+                scoredTiles,
+                component,
+                retainedMessengerIds,
+            );
             const event = createScoreEvent({
                 id: `completed-feature-${scoreEventCount + scoreEvents.length}`,
                 kind: 'completed-feature',
@@ -123,6 +142,7 @@ export function resolvePostPlacementScoring({
             players: scoredPlayers,
             placedTiles: scoredTiles,
             scoreEvents,
+            pendingMessengerDecisions,
             pendingPigDecisions: [],
             fairyMeepleId: remainingFairyMeepleId,
             pendingFairyDecision:
@@ -162,6 +182,7 @@ export function resolvePostPlacementScoring({
         players: scoredPlayers,
         placedTiles: scoredTiles,
         scoreEvents,
+        pendingMessengerDecisions,
         pendingPigDecisions: result.decisions,
         fairyMeepleId: remainingFairyMeepleId,
         pendingFairyDecision: mayPlaceFairy && selectedExpansionIds.includes('dragon-and-fairy'),

@@ -1,5 +1,5 @@
 import type { ExpansionId } from '#lib/types/game.ts';
-import type { FeatureType } from '#lib/types/tiles.ts';
+import type { FeatureType, MeeplePlacementTarget } from '#lib/types/tiles.ts';
 
 export type MeepleType =
     | 'regular'
@@ -63,6 +63,17 @@ export interface PendingMayorDecision {
 export interface PendingScarecrowDecision {
     scarecrowMeepleId: string;
     playerId: string;
+}
+
+export interface MessengerMoveTarget extends MeeplePlacementTarget {
+    key: string;
+    type: 'road' | 'city';
+}
+
+export interface PendingMessengerDecision {
+    messengerMeepleId: string;
+    playerId: string;
+    targets: MessengerMoveTarget[];
 }
 
 export type PendingEnclosureDecision =

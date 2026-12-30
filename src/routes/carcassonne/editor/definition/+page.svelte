@@ -101,6 +101,7 @@
         edges?: FeatureConnection[];
         anchor?: { x: number; y: number };
         adjacentCityIds?: string[];
+        junctionRoadIds?: string[];
     };
 
     const exportJson = $derived.by(() => {
@@ -127,8 +128,15 @@
         const featureGroups = isCompositeTile(tile)
             ? tile.segments.map(({ features }) => features)
             : [tile.features];
+        const allFeatures = featureGroups.flat();
+        const cityIds = new Set(
+            allFeatures.filter(({ type }) => type === 'city').map(({ id }) => id),
+        );
         for (const [groupIndex, features] of featureGroups.entries()) {
             const ids = features.map(({ id }) => id.trim());
+            const roadIds = new Set(
+                features.filter(({ type }) => type === 'road').map(({ id }) => id),
+            );
             if (ids.some((id) => !id)) {
                 errors.push(
                     'Every feature needs an ID' +
@@ -140,6 +148,29 @@
                     'Feature IDs must be unique within each segment' +
                         (isCompositeTile(tile) ? ` (segment ${groupIndex + 1}).` : '.'),
                 );
+            }
+            for (const feature of features) {
+                if (feature.type === 'field') {
+                    for (const cityId of feature.adjacentCityIds) {
+                        if (!cityIds.has(cityId)) {
+                            errors.push(`Field ${feature.id} references unknown city ${cityId}.`);
+                        }
+                    }
+                }
+                if (feature.type === 'road') {
+                    for (const roadId of feature.junctionRoadIds) {
+                        if (!roadIds.has(roadId)) {
+                            errors.push(
+                                `Road ${feature.id} references unknown junction road ${roadId}.`,
+                            );
+                        }
+                    }
+                    for (const cityId of feature.adjacentCityIds) {
+                        if (!cityIds.has(cityId)) {
+                            errors.push(`Road ${feature.id} references unknown city ${cityId}.`);
+                        }
+                    }
+                }
             }
         }
 
@@ -212,6 +243,19 @@
                 };
             }
 
+            if (type === 'road') {
+                return {
+                    ...base,
+                    type: 'road',
+                    junctionRoadIds:
+                        patch.junctionRoadIds ??
+                        ('junctionRoadIds' in feature ? feature.junctionRoadIds : []),
+                    adjacentCityIds:
+                        patch.adjacentCityIds ??
+                        ('adjacentCityIds' in feature ? feature.adjacentCityIds : []),
+                };
+            }
+
             return { ...base, type };
         };
 
@@ -257,7 +301,14 @@
         const feature: TileFeature =
             newFeatureType === 'field'
                 ? { ...baseFeature, type: 'field', adjacentCityIds: [] }
-                : { ...baseFeature, type: newFeatureType };
+                : newFeatureType === 'road'
+                  ? {
+                        ...baseFeature,
+                        type: 'road',
+                        junctionRoadIds: [],
+                        adjacentCityIds: [],
+                    }
+                  : { ...baseFeature, type: newFeatureType };
 
         if (segmentIndex === null) {
             if (isCompositeTile(tile)) return;
@@ -440,6 +491,54 @@
                         </label>
                     {/each}
                 </div>
+                {#if feature.type === 'field'}
+                    <label>
+                        Adjacent city IDs
+                        <input
+                            value={feature.adjacentCityIds.join(', ')}
+                            aria-label="Adjacent city IDs"
+                            oninput={(event) =>
+                                updateFeature(segmentIndex, featureIndex, {
+                                    adjacentCityIds: event.currentTarget.value
+                                        .split(',')
+                                        .map((id) => id.trim())
+                                        .filter(Boolean),
+                                })}
+                        />
+                    </label>
+                {/if}
+                {#if feature.type === 'road'}
+                    <div class="road-reference-fields">
+                        <label>
+                            Junction road IDs
+                            <input
+                                value={feature.junctionRoadIds.join(', ')}
+                                aria-label="Junction road IDs"
+                                oninput={(event) =>
+                                    updateFeature(segmentIndex, featureIndex, {
+                                        junctionRoadIds: event.currentTarget.value
+                                            .split(',')
+                                            .map((id) => id.trim())
+                                            .filter(Boolean),
+                                    })}
+                            />
+                        </label>
+                        <label>
+                            Adjacent city IDs
+                            <input
+                                value={feature.adjacentCityIds.join(', ')}
+                                aria-label="Road adjacent city IDs"
+                                oninput={(event) =>
+                                    updateFeature(segmentIndex, featureIndex, {
+                                        adjacentCityIds: event.currentTarget.value
+                                            .split(',')
+                                            .map((id) => id.trim())
+                                            .filter(Boolean),
+                                    })}
+                            />
+                        </label>
+                    </div>
+                {/if}
             </fieldset>
         {:else}
             <p class="empty-note">No features yet. Add one below.</p>
@@ -872,6 +971,22 @@
         display: grid;
         grid-template-columns: minmax(100px, 1fr) minmax(100px, 1fr) auto;
         align-items: end;
+        gap: 8px;
+    }
+
+    .feature-card > label,
+    .road-reference-fields label {
+        display: grid;
+        gap: 6px;
+        margin-top: 10px;
+        color: #dce6da;
+        font-size: 0.82rem;
+        font-weight: 650;
+    }
+
+    .road-reference-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
     }
 

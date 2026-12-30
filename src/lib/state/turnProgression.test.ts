@@ -139,4 +139,49 @@ describe('turn transitions', () => {
         ).toBe(true);
         expect(isValidTurnTransition(action, { type: 'place-meeple', tileId: 'tile' })).toBe(true);
     });
+
+    it('validates Messenger decisions and prioritizes them after score presentation', () => {
+        const decision = {
+            messengerMeepleId: 'messenger-1',
+            playerId: 'player-1',
+            targets: [
+                {
+                    key: '1,0:1,0:road_2',
+                    type: 'road' as const,
+                    tileX: 1,
+                    tileY: 0,
+                    cellX: 1,
+                    cellY: 0,
+                    featureId: 'road_2',
+                },
+            ],
+        };
+        const action = {
+            type: 'resolve-messenger' as const,
+            messengerMeepleId: decision.messengerMeepleId,
+            playerId: decision.playerId,
+            targetKeys: ['1,0:1,0:road_2'],
+        };
+        const context = {
+            currentPlayerId: 'player-1',
+            nextTileId: 'next',
+            pendingMeepleTileId: 'pending',
+            pendingBuilderPlayerId: null,
+            scoreEventIds: [],
+            pigDecisionIds: [],
+            fairyTargetMeepleIds: [],
+            messengerDecision: decision,
+        };
+
+        expect(isValidTurnActionPayload(action, context)).toBe(true);
+        expect(
+            isValidTurnActionPayload({ ...action, targetKeys: ['different-target'] }, context),
+        ).toBe(false);
+        expect(isValidTurnTransition({ type: 'resolve-score', eventId: 'score' }, action)).toBe(
+            true,
+        );
+        expect(isValidTurnTransition(action, { type: 'resolve-pig', decisionId: 'pig' })).toBe(
+            true,
+        );
+    });
 });

@@ -67,6 +67,7 @@ export function awardFeaturePoints(
 export function returnCompletedFeatureMeeples(
     placedTiles: PlacedTile[],
     component: FeatureComponent,
+    retainedMeepleIds: ReadonlySet<string> = new Set(),
 ): PlacedTile[] {
     const featureIdsByTile = new Map<string, Set<string>>();
 
@@ -82,7 +83,8 @@ export function returnCompletedFeatureMeeples(
         if (!completedFeatureIds) return tile;
 
         const meeplePlacements = tile.meeplePlacements.filter(
-            ({ featureId }) => !completedFeatureIds.has(featureId),
+            ({ featureId, meepleId }) =>
+                !completedFeatureIds.has(featureId) || retainedMeepleIds.has(meepleId),
         );
         return meeplePlacements.length === tile.meeplePlacements.length
             ? tile

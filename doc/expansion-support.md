@@ -87,6 +87,10 @@ The Abbot expansion is not implemented. Abbot is separate from the implemented F
   owner may replace it with an available regular farmer, lay it down as a strength-one farmer,
   or return it to supply. Scarecrows may carry the Fairy but may not receive a Pig. Fields still
   score only at end-game.
+- **Messenger:** The Messenger may replace a regular Meeple on a road and has strength one. After
+  completed-road scoring, its owner may return it or move it to an incomplete road at an eligible
+  junction or an adjacent incomplete city. Multiple Messenger decisions resolve clockwise from
+  the active player. A Messenger moved to a city returns when that city scores.
 
 ## Partial support
 

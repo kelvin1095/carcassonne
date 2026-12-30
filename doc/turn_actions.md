@@ -121,6 +121,7 @@ Continuing or skipping score presentation never reapplies points.
 
 ```text
 resolve-score
+  -> resolve-messenger
   -> game-over after resolved end-game scoring
   -> resolve-pig
   -> place-fairy
@@ -134,6 +135,7 @@ Unavailable decisions are skipped automatically.
 The order is intentional:
 
 - Pig choices affect field scoring.
+- Messenger choices are resolved after completed-road score presentation and before Pig choices.
 - Fairy placement depends on followers surviving earlier scoring.
 - Dragon-hoard placement belongs to the tile just played.
 - A Builder bonus retains the current player for one additional tile turn.
@@ -161,6 +163,8 @@ Payloads identify the decision currently being resolved:
 - `candidateMeepleIds` lists the opponent standard Meeples that can be replaced.
 - `scarecrowMeepleId` identifies the Scarecrow currently being resolved.
 - `canReplace` reports whether that player has an available regular Meeple.
+- `messengerMeepleId` identifies the completed-road Messenger being resolved.
+- `targetKeys` lists the currently legal incomplete road and city destinations.
 - `tileId` identifies a pending Meeple-placement, Dragon-symbol, or hoard tile.
 - `kind` distinguishes a tower `foundation` effect from a `thief` effect.
 - `floorsAdded` reports the automatic floor changes shown by the tower effect.

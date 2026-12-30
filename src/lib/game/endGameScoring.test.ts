@@ -42,6 +42,8 @@ describe('end-game scoring', () => {
             type: 'road',
             edges: ['east'],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const tile = placedTile(
             'road-tile',
@@ -91,6 +93,8 @@ describe('end-game scoring', () => {
             type: 'road',
             edges: [],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const tile = placedTile(
             'completed-road',

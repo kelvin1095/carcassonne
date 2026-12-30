@@ -42,7 +42,12 @@ export type TileFeature =
           adjacentCityIds: string[];
       })
     | (TileFeatureBase & {
-          type: Exclude<FeatureType, 'field'>;
+          type: 'road';
+          junctionRoadIds: string[];
+          adjacentCityIds: string[];
+      })
+    | (TileFeatureBase & {
+          type: Exclude<FeatureType, 'field' | 'road'>;
       });
 
 export interface TileSegment {

@@ -67,6 +67,8 @@ catalog must:
 - Use each subedge no more than once per segment.
 - Use sequential, tile-local feature IDs.
 - Reference only city IDs that exist on the same tile.
+- Reference road junction IDs and adjacent city IDs only to features on the same tile or composite
+  segment.
 
 Add a targeted catalog fixture when a catalog-specific rule is not exercised by the shared checks.
 

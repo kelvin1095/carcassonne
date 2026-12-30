@@ -1,5 +1,5 @@
 import type { ScoreEvent, TurnAction } from '#lib/types/game.ts';
-import type { PendingPigDecision } from '#lib/types/meeple.ts';
+import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 import { resolvePostPlacementAction, resolveTurnStartAction } from './turnProgression.ts';
 
@@ -24,6 +24,7 @@ export type TurnInterruptContext =
           phase: 'post-placement';
           scoreEvents: readonly ScoreEvent[];
           endGameScoringResolved: boolean;
+          pendingMessengerDecisions?: readonly PendingMessengerDecision[];
           pendingPigDecisions: readonly PendingPigDecision[];
           pendingFairyDecision: boolean;
           fairyTargetMeepleIds: readonly string[];
@@ -56,6 +57,7 @@ export function resolveTurnInterrupt(context: TurnInterruptContext): TurnInterru
         const action = resolvePostPlacementAction({
             scoreEvents: [...context.scoreEvents],
             endGameScoringResolved: context.endGameScoringResolved,
+            pendingMessengerDecisions: [...(context.pendingMessengerDecisions ?? [])],
             pendingPigDecisions: [...context.pendingPigDecisions],
             pendingFairyDecision: context.pendingFairyDecision,
             fairyTargetMeepleIds: [...context.fairyTargetMeepleIds],

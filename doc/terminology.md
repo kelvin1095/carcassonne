@@ -79,6 +79,10 @@ Use `canBeBuilderFollower` for whether a primary Meeple type can accompany a
 Builder on a road or city. It is `true` for Regular and Large Meeples and
 `false` for all other Meeple types.
 
+Messenger is a separate Meeple piece type. It has weight one, replaces a Regular
+Meeple on a road, and can move after that road completes. It is not a contextual
+role name for a Regular Meeple.
+
 Use the piece type for inventory and rule identity, and the role name when
 describing feature-specific behavior. Do not call a Regular Meeple permanently a
 Knight or a Farmer; it can occupy different supported features.

@@ -106,6 +106,8 @@ Every feature has an ID, type, anchor, and connections:
     type: 'road',
     edges: ['east', 'west'],
     anchor: { x: 0.5, y: 0.5 },
+    adjacentCityIds: [],
+    junctionRoadIds: [],
 }
 ```
 
@@ -120,6 +122,10 @@ where a segment needs to distinguish separate areas.
 A field feature must declare `adjacentCityIds`. Its IDs refer to city features on the same tile
 or composite segment. Test catalog data with [tileCatalog.test.ts](../src/lib/data/tileCatalog.test.ts),
 which checks matching edge types, feature IDs, subedge use, and adjacent city references.
+
+Every road feature declares `adjacentCityIds` for cities at its local road ending and
+`junctionRoadIds` for other road features at the same junction. These relationships are local to
+the tile or segment and are used when a completed-road Messenger chooses its next destination.
 
 ## Feature IDs
 
@@ -179,5 +185,7 @@ When changing tile data:
 2. Add or update the artwork path.
 3. Confirm every non-field edge has a matching feature.
 4. Confirm field `adjacentCityIds` refer to city features on that tile.
-5. Run `npm test` and `npm run check`.
-6. Test the tile in `/carcassonne/editor/scoring` when placement or scoring behavior is uncertain.
+5. Confirm road `adjacentCityIds` and `junctionRoadIds` refer to same-tile or same-segment
+   endpoints.
+6. Run `npm test` and `npm run check`.
+7. Test the tile in `/carcassonne/editor/scoring` when placement or scoring behavior is uncertain.

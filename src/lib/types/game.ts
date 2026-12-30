@@ -108,6 +108,12 @@ export type TurnAction =
           readonly playerId: string;
           readonly canReplace: boolean;
       }
+    | {
+          readonly type: 'resolve-messenger';
+          readonly messengerMeepleId: string;
+          readonly playerId: string;
+          readonly targetKeys: readonly string[];
+      }
     | { readonly type: 'place-fairy'; readonly meepleIds: readonly string[] }
     | { readonly type: 'redeploy-held-dragon'; readonly playerId: string }
     | { readonly type: 'confirm-dragon-symbol'; readonly tileId: string }

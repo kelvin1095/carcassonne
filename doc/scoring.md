@@ -36,8 +36,23 @@ When a tile placement completes one or more features:
 The tied players with the highest Meeple weight receive the full component score. Builder and Pig
 Meeples do not count toward feature majorities. A large Meeple counts as two.
 
-Completed Meeples return to their owners. The UI may temporarily restore their board positions
-while a score event is presented.
+Completed Meeples return to their owners. A Messenger on a completed road stays on that road
+while the owner resolves where to move or return it. The UI may temporarily restore removed
+Meeples, including that Messenger, at their board positions while a score event is presented.
+
+## Messengers
+
+A Messenger may replace a Regular Meeple on a road and counts as one toward road and city
+majorities. When that road completes, the owner's pending Messenger decision is resolved after
+score presentation.
+
+The Messenger can return to supply or move to:
+
+- an incomplete road segment reached through an eligible junction, or
+- an incomplete city adjacent to an eligible road ending.
+
+Multiple Messengers resolve in clockwise player order. A Messenger moved to a city remains there
+and is returned when that city completes.
 
 ## Unfinished features
 
@@ -104,11 +119,12 @@ five points plus the scorecard Thief value, or five points if no scorecard tile 
 The state queue presents:
 
 1. Completed-feature and Thief score events.
-2. Pig decisions.
-3. Fairy placement.
-4. Dragon-hoard placement.
-5. Builder double-turn confirmation.
-6. End-game game-over.
+2. Messenger decisions.
+3. Pig decisions.
+4. Fairy placement.
+5. Dragon-hoard placement.
+6. Builder double-turn confirmation.
+7. End-game game-over.
 
 End-game scoring runs once. `endGameScoringResolved` prevents repeat application, and score events
 cannot apply points again. See [Turn actions](./turn_actions.md) for the blocking-action priority.

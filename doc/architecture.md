@@ -87,8 +87,8 @@ Svelte. Important areas are:
 - `featureScoring.ts`, `majorityScoring.ts`, and `endGameScoring.ts` for points.
 - `meeplePlacement.ts` for board targets and available Meeple types.
 - `postPlacementScoring.ts` for scoring immediately after a tile turn.
-- `dragon.ts`, `builder.ts`, `pigScoring.ts`, `goodsScoring.ts`, `fairy.ts`, and `tower.ts`
-  for expansion rules.
+- `dragon.ts`, `builder.ts`, `pigScoring.ts`, `goodsScoring.ts`, `fairy.ts`, `tower.ts`,
+  `messenger.ts`, `mayor.ts`, and `scarecrow.ts` for expansion rules.
 
 Pure modules may throw for invalid internal configuration. Player commands should return a clear
 failure result, or a boolean that indicates that no state changed.
@@ -105,7 +105,7 @@ source catalog automatically.
 ## Partial expansion support
 
 The tile setup currently activates the base game and River, and has implemented paths for Farmers,
-Inns & Cathedrals, Traders & Builders, Dragon & Fairy, and Towers & Thieves. Catalog entries exist
-for additional expansions, but setup and rule support remain incomplete. `TODO.md` is the
+Inns & Cathedrals, Traders & Builders, Dragon & Fairy, Towers & Thieves, and Messengers & Mayors.
+Catalog entries exist for additional expansions, but setup and rule support remain incomplete. `TODO.md` is the
 implementation checklist. See [Expansion support](./expansion-support.md) for the implemented
 expansion behavior.

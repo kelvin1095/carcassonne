@@ -170,6 +170,11 @@ describe.each(catalogs)('%s tile catalog', (_, tiles) => {
 
             return segments.flatMap((segment) => {
                 const segmentErrors: string[] = [];
+                const roadIds = new Set(
+                    segment.features
+                        .filter((feature) => feature.type === 'road')
+                        .map((feature) => feature.id),
+                );
 
                 for (const feature of segment.features) {
                     const number = (counts.get(feature.type) ?? 0) + 1;
@@ -183,6 +188,23 @@ describe.each(catalogs)('%s tile catalog', (_, tiles) => {
                     }
 
                     if (feature.type === 'field') {
+                        for (const cityId of feature.adjacentCityIds) {
+                            if (!cityIds.has(cityId)) {
+                                segmentErrors.push(
+                                    `${tile.id} (${segment.x},${segment.y}) ${feature.id} references unknown adjacent city ${cityId}`,
+                                );
+                            }
+                        }
+                    }
+
+                    if (feature.type === 'road') {
+                        for (const roadId of feature.junctionRoadIds) {
+                            if (!roadIds.has(roadId)) {
+                                segmentErrors.push(
+                                    `${tile.id} (${segment.x},${segment.y}) ${feature.id} references unknown junction road ${roadId}`,
+                                );
+                            }
+                        }
                         for (const cityId of feature.adjacentCityIds) {
                             if (!cityIds.has(cityId)) {
                                 segmentErrors.push(

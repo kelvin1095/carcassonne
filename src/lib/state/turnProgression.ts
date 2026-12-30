@@ -2,6 +2,7 @@ import { getDragonHoardLocation } from '#lib/game/dragon.ts';
 import type { ScoreEvent, TurnAction } from '#lib/types/game.ts';
 import type {
     PendingMayorDecision,
+    PendingMessengerDecision,
     PendingPigDecision,
     PendingScarecrowDecision,
 } from '#lib/types/meeple.ts';
@@ -11,6 +12,7 @@ import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 export function resolvePostPlacementAction({
     scoreEvents,
     endGameScoringResolved,
+    pendingMessengerDecisions = [],
     pendingPigDecisions,
     pendingFairyDecision,
     fairyTargetMeepleIds,
@@ -18,6 +20,7 @@ export function resolvePostPlacementAction({
 }: {
     scoreEvents: ScoreEvent[];
     endGameScoringResolved: boolean;
+    pendingMessengerDecisions?: readonly PendingMessengerDecision[];
     pendingPigDecisions: PendingPigDecision[];
     pendingFairyDecision: boolean;
     fairyTargetMeepleIds: string[];
@@ -26,6 +29,16 @@ export function resolvePostPlacementAction({
     const scoreEvent = scoreEvents[0];
     if (scoreEvent) return { type: 'resolve-score', eventId: scoreEvent.id };
     if (endGameScoringResolved) return { type: 'game-over' };
+
+    const messengerDecision = pendingMessengerDecisions[0];
+    if (messengerDecision) {
+        return {
+            type: 'resolve-messenger',
+            messengerMeepleId: messengerDecision.messengerMeepleId,
+            playerId: messengerDecision.playerId,
+            targetKeys: messengerDecision.targets.map(({ key }) => key),
+        };
+    }
 
     const pigDecision = pendingPigDecisions[0];
     if (pigDecision) return { type: 'resolve-pig', decisionId: pigDecision.pigMeepleId };
@@ -51,6 +64,7 @@ export interface TurnTransitionContext {
     pendingBuilderPlayerId: string | null;
     scoreEventIds: readonly string[];
     pigDecisionIds: readonly string[];
+    messengerDecision?: PendingMessengerDecision | null;
     fairyTargetMeepleIds: readonly string[];
     mayorDecision?: PendingMayorDecision | null;
     mayorCandidateMeepleIds?: readonly string[];
@@ -71,6 +85,16 @@ export function isValidTurnActionPayload(
             return context.scoreEventIds.includes(action.eventId);
         case 'resolve-pig':
             return context.pigDecisionIds.includes(action.decisionId);
+        case 'resolve-messenger':
+            return (
+                action.messengerMeepleId === context.messengerDecision?.messengerMeepleId &&
+                action.playerId === context.messengerDecision?.playerId &&
+                action.targetKeys.length === context.messengerDecision?.targets.length &&
+                action.targetKeys.every(
+                    (targetKey, index) =>
+                        targetKey === context.messengerDecision?.targets[index]?.key,
+                )
+            );
         case 'resolve-mayor':
             return (
                 action.mayorMeepleId === context.mayorDecision?.mayorMeepleId &&
@@ -120,6 +144,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             from.type === 'draw-or-place-tile' ||
             from.type === 'resolve-score' ||
             from.type === 'resolve-pig' ||
+            from.type === 'resolve-messenger' ||
             from.type === 'orient-dragon' ||
             from.type === 'resolve-mayor' ||
             from.type === 'resolve-scarecrow'
@@ -148,6 +173,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'place-dragon-hoard',
                 'confirm-tower-effect',
                 'resolve-score',
+                'resolve-messenger',
                 'resolve-pig',
                 'place-fairy',
                 'confirm-builder-double-turn',
@@ -156,6 +182,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
         case 'resolve-score':
             return [
                 'resolve-score',
+                'resolve-messenger',
                 'draw-or-place-tile',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
@@ -171,6 +198,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'resolve-scarecrow',
                 'place-meeple',
                 'resolve-score',
+                'resolve-messenger',
                 'resolve-pig',
                 'place-fairy',
                 'place-dragon-hoard',
@@ -186,6 +214,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'resolve-scarecrow',
                 'place-meeple',
                 'resolve-score',
+                'resolve-messenger',
                 'resolve-pig',
                 'place-fairy',
                 'place-dragon-hoard',
@@ -199,6 +228,19 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             return [
                 'resolve-pig',
                 'resolve-score',
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'place-fairy',
+                'place-dragon-hoard',
+                'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'resolve-messenger':
+            return [
+                'resolve-messenger',
+                'resolve-score',
+                'resolve-pig',
                 'draw-or-place-tile',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',

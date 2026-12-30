@@ -145,18 +145,24 @@ describe('feature scoring', () => {
             type: 'road',
             edges: ['east'],
             anchor: { x: 0.25, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const secondSegment: TileFeature = {
             id: 'road_2',
             type: 'road',
             edges: ['west'],
             anchor: { x: 0.75, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const connectingSegment: TileFeature = {
             id: 'road',
             type: 'road',
             edges: ['west'],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const road = component('road', [
             { tile: sharedTile, feature: firstSegment },
@@ -191,6 +197,8 @@ describe('feature scoring', () => {
                     edges: [],
                     anchor: { x: 0.5, y: 0.5 },
                     attributes: [{ type: 'inn' }],
+                    junctionRoadIds: [],
+                    adjacentCityIds: [],
                 },
             },
         ]);
@@ -211,6 +219,8 @@ describe('feature scoring', () => {
                     edges: [],
                     anchor: { x: 0.5, y: 0.5 },
                     attributes: [{ type: 'inn' }],
+                    junctionRoadIds: [],
+                    adjacentCityIds: [],
                 },
             },
             {
@@ -220,6 +230,8 @@ describe('feature scoring', () => {
                     type: 'road',
                     edges: [],
                     anchor: { x: 0.5, y: 0.5 },
+                    junctionRoadIds: [],
+                    adjacentCityIds: [],
                 },
             },
         ]);
@@ -261,6 +273,8 @@ describe('feature scoring', () => {
             type: 'road',
             edges: [],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const firstTile = placedTile('first', 0, [feature]);
         const secondTile = placedTile('second', 1, [feature]);
@@ -311,6 +325,8 @@ describe('feature scoring', () => {
             type: 'road',
             edges: [],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
 
         const scoresAgainst = (regularMeepleCount: number) => {
@@ -439,6 +455,8 @@ describe('feature scoring', () => {
             type: 'road',
             edges: [],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const tile = placedTile('road', 0, [feature]);
         tile.meeplePlacements = [{ meepleId: 'builder', featureId: 'road', cellX: 0, cellY: 0 }];
@@ -464,6 +482,8 @@ describe('feature scoring', () => {
             type: 'road',
             edges: [],
             anchor: { x: 0.5, y: 0.5 },
+            junctionRoadIds: [],
+            adjacentCityIds: [],
         };
         const tile = placedTile('road', 0, [feature]);
         tile.meeplePlacements = [{ meepleId: 'missing', featureId: 'road', cellX: 0, cellY: 0 }];
