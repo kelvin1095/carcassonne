@@ -1,6 +1,7 @@
 <script lang="ts">
     import BuilderDoubleTurnConfirmPanel from './BuilderDoubleTurnConfirmPanel.svelte';
     import ControlPanelHeader from './ControlPanelHeader.svelte';
+    import ControlPanelStatusPanel from './ControlPanelStatusPanel.svelte';
     import DragonSymbolConfirmPanel from './DragonSymbolConfirmPanel.svelte';
     import DragonPlacementPanel from './DragonPlacementPanel.svelte';
     import FairyPlacementPanel from './FairyPlacementPanel.svelte';
@@ -9,12 +10,15 @@
     import MessengerDecisionPanel from './MessengerDecisionPanel.svelte';
     import PigDecisionPanel from './PigDecisionPanel.svelte';
     import ScarecrowDecisionPanel from './ScarecrowDecisionPanel.svelte';
+    import ScoreResolutionPanel from './ScoreResolutionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
+    import ThiefTowerFloorSelectionPanel from './ThiefTowerFloorSelectionPanel.svelte';
     import TowerEffectConfirmPanel from './TowerEffectConfirmPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
-    import type { Snippet } from 'svelte';
+    import { tick, type Snippet } from 'svelte';
     import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
     import type { MeeplePlacementTarget } from '#lib/types/tiles.ts';
+    import './player-control.css';
 
     type ControlPanelMode =
         | 'dragon-symbol-confirm'
@@ -58,6 +62,8 @@
         onSkipMeeple: () => void;
     } = $props();
 
+    const panelId = $props.id();
+    let showButton = $state<HTMLButtonElement>();
     const turnAction = $derived(game.turnAction);
     const pendingPigDecision = $derived(
         turnAction.type === 'resolve-pig'
@@ -167,6 +173,8 @@
                 return 'Pig scoring';
             case 'mayor-replacement':
                 return 'Mayor ability';
+            case 'scarecrow-decision':
+                return 'Scarecrow ability';
             case 'messenger-decision':
                 return 'Messenger move';
             case 'builder-double-turn-confirm':
@@ -184,6 +192,40 @@
         }
 
         return game.nextTileChoice ? 'Choose river end' : 'Tile placement';
+    }
+
+    const headerTurnAction = $derived(
+        activeControlPanelMode === 'placing-tile'
+            ? 'draw-or-place-tile'
+            : activeControlPanelMode === 'placing-meeple'
+              ? 'place-meeple'
+              : activeControlPanelMode === 'messenger-decision'
+                ? 'resolve-messenger'
+                : activeControlPanelMode === 'resolving-scores'
+                  ? 'resolve-score'
+                  : null,
+    );
+    const headerTitle = $derived(
+        activeControlPanelMode === 'dragon'
+            ? dragonPlacementStep === 'hoard'
+                ? 'Dragon placement'
+                : dragonPlacementStep === 'held'
+                  ? 'Return dragon'
+                  : `Dragon sweep ${dragonPlacementStep === 'first-sweep' ? '1' : '2'}`
+            : activeControlPanelMode === 'pig-decision'
+              ? 'Pig scoring option'
+              : activeControlPanelMode === 'tower-effect-confirm' &&
+                  turnAction.type === 'confirm-tower-effect'
+                ? turnAction.kind === 'foundation'
+                    ? 'Tower foundation'
+                    : 'Thief tile drawn'
+                : actionTitle,
+    );
+
+    async function hideControlPanel() {
+        showControlPanel = false;
+        await tick();
+        if (!showControlPanel) showButton?.focus();
     }
 
     function handleRotationShortcut(event: KeyboardEvent) {
@@ -213,78 +255,77 @@
 
 <svelte:window onkeydown={handleRotationShortcut} />
 
-{#if showControlPanel}
-    <section
-        class="player-control-panel"
-        aria-label="Game controls"
-        style:--player-color={activeControlPlayer?.color ?? '#e3bd70'}
-    >
+<section
+    id={panelId}
+    class="player-control-panel"
+    aria-label="Game controls"
+    hidden={!showControlPanel}
+    style:--player-color={activeControlPlayer?.color ?? '#e3bd70'}
+>
+    {#if showControlPanel}
+        <ControlPanelHeader
+            playerName={activeControlPlayer?.name ?? 'Player'}
+            turnAction={headerTurnAction}
+            title={activeControlPanelMode === 'placing-tile' ||
+            activeControlPanelMode === 'placing-meeple' ||
+            activeControlPanelMode === 'resolving-scores'
+                ? undefined
+                : headerTitle}
+            {panelId}
+            onHide={hideControlPanel}
+        />
         {#if activeControlPanelMode === 'dragon-symbol-confirm'}
             <DragonSymbolConfirmPanel
                 playerName={activeControlPlayer?.name ?? 'Player'}
                 tile={game.nextTile}
                 rotation={game.rotation}
                 onConfirm={() => game.confirmDragonSymbol()}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'dragon'}
             <DragonPlacementPanel
-                playerName={activeControlPlayer?.name ?? 'Player'}
                 options={dragonDirectionOptions}
                 step={dragonPlacementStep}
                 hoards={game.getHeldDragonHoardChoices()}
                 selectedHoard={game.pendingHeldDragonHoard}
                 onChooseHoard={(x, y) => game.chooseHeldDragonHoard(x, y)}
                 onPlace={(direction) => game.placeDragon(direction)}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'fairy'}
             <FairyPlacementPanel
-                playerName={activeControlPlayer?.name ?? 'Player'}
                 targets={game.getFairyPlacementTargets()}
                 onPlace={(meepleId) => game.placeFairy(meepleId)}
                 onSkip={() => game.skipFairy()}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'pig-decision' && pendingPigDecision}
             <PigDecisionPanel
                 playerName={pendingPigPlayer?.name ?? 'Player'}
                 decision={pendingPigDecision}
                 onResolve={(returnFarmer) => game.resolvePigDecision(returnFarmer)}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'mayor-replacement'}
             <MayorReplacementPanel
-                playerName={pendingMayorPlayer?.name ?? 'Player'}
                 targets={game.getMayorReplacementTargets()}
                 players={game.players}
                 onReplace={(meepleId) => game.resolveMayorReplacement(meepleId)}
                 onSkip={() => game.skipMayorReplacement()}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'scarecrow-decision'}
             <ScarecrowDecisionPanel
-                playerName={pendingScarecrowPlayer?.name ?? 'Player'}
                 canReplace={turnAction.type === 'resolve-scarecrow' && turnAction.canReplace}
                 onResolve={(resolution) => game.resolveScarecrow(resolution)}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'messenger-decision' && pendingMessengerDecision}
             <MessengerDecisionPanel
-                playerName={pendingMessengerPlayer?.name ?? 'Player'}
                 decision={pendingMessengerDecision}
                 onResolve={(targetKey) => game.resolveMessenger(targetKey)}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'builder-double-turn-confirm'}
             <BuilderDoubleTurnConfirmPanel
                 playerName={activeControlPlayer?.name ?? 'Player'}
                 onConfirm={() => game.confirmBuilderDoubleTurn()}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'tower-effect-confirm' && turnAction.type === 'confirm-tower-effect'}
             <TowerEffectConfirmPanel
-                playerName={activeControlPlayer?.name ?? 'Player'}
                 tileDefinition={turnAction.kind === 'thief'
                     ? game.nextTile
                     : (game.pendingMeepleTile?.tile ?? null)}
@@ -293,20 +334,16 @@
                     : (game.pendingMeepleTile?.rotation ?? 0)}
                 kind={turnAction.kind}
                 floorsAdded={turnAction.floorsAdded}
+                replaceDraw={turnAction.replaceDraw === true}
                 onConfirm={() => game.confirmTowerEffect()}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'tower-floor-selection' && turnAction.type === 'select-thief-tower-floors'}
-            <TowerEffectConfirmPanel
-                playerName={activeControlPlayer?.name ?? 'Player'}
+            <ThiefTowerFloorSelectionPanel
                 tileDefinition={game.nextTile}
                 rotation={game.rotation}
-                kind="thief"
-                floorsAdded={0}
                 floorsToAdd={turnAction.floorsToAdd}
                 towerTargets={game.getThiefTowerFloorTargets()}
                 onConfirm={(towerKeys) => game.confirmThiefTowerFloorSelection(towerKeys)}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'placing-tile'}
             <TilePlacementPanel
@@ -315,7 +352,6 @@
                 {dragPosition}
                 playerName={activeControlPlayer?.name ?? 'Player'}
                 {onStartDragging}
-                onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'placing-meeple'}
             <MeeplePlacementPanel
@@ -324,76 +360,29 @@
                 {meeplePlacementOptions}
                 {selectedMeepleTargetKey}
                 {meeplePlacementError}
-                playerName={activeControlPlayer?.name ?? 'Player'}
                 {onPlaceMeeple}
                 {onSkipMeeple}
-                onHide={() => (showControlPanel = false)}
+            />
+        {:else if activeControlPanelMode === 'resolving-scores' && game.activeScoreEvent}
+            <ScoreResolutionPanel
+                event={game.activeScoreEvent}
+                players={game.players}
+                onContinue={() => game.continueScoring()}
+                onSkipRemaining={() => game.finishScoring()}
             />
         {:else}
-            <ControlPanelHeader
-                playerName={activeControlPlayer?.name ?? 'Player'}
-                turnAction={activeControlPanelMode === 'resolving-scores'
-                    ? 'resolve-score'
-                    : 'waiting'}
-                onHide={() => (showControlPanel = false)}
-            />
-            <div class="control-body" id="player-control-content">
-                {#if activeControlPanelMode === 'resolving-scores' && game.activeScoreEvent}
-                    <div class="score-event" role="status" aria-live="polite">
-                        <p class="body-title">{game.activeScoreEvent.label}</p>
-                        <div class="score-deltas">
-                            {#each game.activeScoreEvent.points as score}
-                                {@const player = game.players.find(
-                                    ({ id }) => id === score.playerId,
-                                )}
-                                <p>
-                                    <span class="score-player">{player?.name ?? 'Player'}</span>
-                                    <strong>+{score.points}</strong>
-                                </p>
-                            {/each}
-                        </div>
-                    </div>
-                {:else}
-                    <div class="empty-state">
-                        <p class="body-title">No more tiles</p>
-                        <p class="body-muted">The draw deck has been exhausted.</p>
-                    </div>
-                {/if}
-            </div>
-
-            <footer class="control-footer">
-                {#if activeControlPanelMode === 'resolving-scores'}
-                    <button
-                        type="button"
-                        class="primary-action"
-                        onclick={() => game.continueScoring()}
-                    >
-                        Continue
-                    </button>
-                    <button
-                        type="button"
-                        class="secondary-action"
-                        onclick={() => game.finishScoring()}
-                    >
-                        Skip scoring
-                    </button>
-                {:else}
-                    <span class="footer-hint">
-                        {game.gameOver
-                            ? 'Final scores are shown in the player rail.'
-                            : 'Waiting for the next game action.'}
-                    </span>
-                {/if}
-            </footer>
+            <ControlPanelStatusPanel gameOver={game.gameOver} />
         {/if}
-    </section>
-{:else}
+    {/if}
+</section>
+{#if !showControlPanel}
     <button
+        bind:this={showButton}
         type="button"
         class="collapsed-control"
         style:--player-color={activeControlPlayer?.color ?? '#e3bd70'}
         aria-expanded="false"
-        aria-controls="player-control-content"
+        aria-controls={panelId}
         onclick={() => (showControlPanel = true)}
     >
         <span class="player-indicator" aria-hidden="true"></span>
@@ -419,6 +408,9 @@
         background: #19261f;
         box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
     }
+    .player-control-panel[hidden] {
+        display: none;
+    }
     .player-indicator {
         width: 13px;
         height: 13px;
@@ -438,104 +430,6 @@
     .collapsed-control:hover {
         border-color: var(--player-color);
         background: color-mix(in srgb, var(--player-color) 20%, #25372a);
-    }
-    .control-body {
-        min-height: 0;
-        overflow: auto;
-        padding: 18px;
-    }
-    .body-title {
-        margin: 0;
-        color: #f1e8d1;
-        font-size: 0.9rem;
-        font-weight: 700;
-    }
-    .score-event {
-        display: grid;
-        height: 100%;
-        align-content: center;
-        justify-items: center;
-        gap: 16px;
-        text-align: center;
-    }
-    .score-deltas {
-        display: grid;
-        gap: 8px;
-    }
-    .score-deltas p {
-        display: flex;
-        min-width: 180px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin: 0;
-        color: #f1e8d1;
-    }
-    .score-player {
-        color: #b6c8ba;
-    }
-    .body-muted,
-    .footer-hint {
-        margin: 0;
-        color: #b6c8ba;
-        font-size: 0.78rem;
-        line-height: 1.45;
-    }
-    .empty-state {
-        display: flex;
-        height: 100%;
-        align-items: center;
-        justify-content: center;
-        gap: 16px;
-        text-align: left;
-    }
-    .empty-state {
-        flex-direction: column;
-        gap: 4px;
-        text-align: center;
-    }
-    .control-footer {
-        display: flex;
-        height: 59px;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        border-top: 1px solid #405548;
-        background: #17231c;
-        padding: 10px 16px;
-    }
-    .control-footer .footer-hint {
-        margin-right: auto;
-    }
-    .primary-action,
-    .secondary-action {
-        min-width: 118px;
-        min-height: 38px;
-        border: 1px solid #657b69;
-        border-radius: 8px;
-        background: #25372a;
-        padding: 8px 12px;
-        color: #e4ecdf;
-        cursor: pointer;
-        font: inherit;
-        font-size: 0.8rem;
-        font-weight: 700;
-    }
-    .primary-action {
-        border-color: #d6c179;
-        background: #d6c179;
-        color: #172016;
-    }
-    .primary-action:disabled {
-        border-color: #657b69;
-        background: #25372a;
-        color: #849489;
-        cursor: not-allowed;
-        opacity: 0.72;
-    }
-    .secondary-action:hover,
-    .secondary-action:focus-visible {
-        border-color: #e3bd70;
     }
     .collapsed-control {
         position: absolute;
@@ -571,13 +465,6 @@
             bottom: 16px;
             left: 16px;
             max-width: calc(100% - 32px);
-        }
-    }
-    @media (max-width: 520px) {
-        .control-footer .primary-action,
-        .control-footer .secondary-action {
-            min-width: 0;
-            flex: 1 1 0;
         }
     }
 </style>

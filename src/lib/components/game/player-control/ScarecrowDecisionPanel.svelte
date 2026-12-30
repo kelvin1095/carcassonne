@@ -2,25 +2,13 @@
     import type { ScarecrowResolution } from '#lib/game/scarecrow.ts';
 
     let {
-        playerName,
         canReplace,
         onResolve,
-        onHide,
     }: {
-        playerName: string;
         canReplace: boolean;
         onResolve: (resolution: ScarecrowResolution) => void;
-        onHide: () => void;
     } = $props();
 </script>
-
-<header class="control-header">
-    <div>
-        <strong>{playerName}</strong>
-        <span>Scarecrow ability</span>
-    </div>
-    <button type="button" onclick={onHide}>Hide</button>
-</header>
 
 <div class="control-body">
     <div>
@@ -47,36 +35,17 @@
 </div>
 
 <style>
-    .control-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        border-bottom: 1px solid #405548;
-        background: #1d2b23;
-        padding: 14px 16px;
-    }
-    .control-header > div {
-        display: grid;
-        gap: 2px;
-        color: #f1e8d1;
-    }
-    .control-header span,
     .body-muted,
     small {
         color: #b6c8ba;
         font-size: 0.75rem;
     }
-    .control-header button,
     .choices button {
         border: 1px solid #657b69;
         border-radius: 8px;
         background: #25372a;
         color: #f1e8d1;
         cursor: pointer;
-    }
-    .control-header button {
-        padding: 6px 10px;
     }
     .control-body {
         display: grid;

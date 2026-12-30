@@ -2,7 +2,6 @@
     import TileDisplay from '#lib/components/tiles/TileDisplay.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import type { Snippet } from 'svelte';
-    import ControlPanelHeader from './ControlPanelHeader.svelte';
 
     let {
         game,
@@ -10,20 +9,16 @@
         tileActions,
         dragPosition,
         onStartDragging,
-        onHide,
     }: {
         game: GameState;
         playerName: string;
         tileActions?: Snippet;
         dragPosition: { x: number; y: number } | null;
         onStartDragging: (event: PointerEvent) => void;
-        onHide: () => void;
     } = $props();
 </script>
 
-<ControlPanelHeader {playerName} turnAction="draw-or-place-tile" {onHide} />
-
-<div class="control-body" id="player-control-content">
+<div class="control-body">
     {#if game.nextTileChoice}
         <div class="river-end-layout">
             <div class="choice-copy">
@@ -98,11 +93,6 @@
 </footer>
 
 <style>
-    .control-body {
-        min-height: 0;
-        overflow: auto;
-        padding: 18px;
-    }
     .tile-layout {
         display: grid;
         height: 100%;
@@ -123,16 +113,9 @@
         min-width: 0;
         gap: 12px;
     }
-    .body-title {
-        margin: 0;
-        color: #f1e8d1;
-        font-size: 0.9rem;
-        font-weight: 700;
-    }
-    .body-muted,
     .tile-instruction,
     .builder-turn-status,
-    .footer-hint {
+    .body-muted {
         margin: 0;
         color: #b6c8ba;
         font-size: 0.78rem;
@@ -223,19 +206,6 @@
     .river-end-option:focus-visible {
         outline: 2px solid #e3bd70;
         outline-offset: 2px;
-    }
-    .control-footer {
-        display: flex;
-        height: 59px;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        border-top: 1px solid #405548;
-        background: #17231c;
-        padding: 10px 16px;
-    }
-    .control-footer .footer-hint {
-        margin-right: auto;
     }
     @media (max-width: 700px) {
         .tile-layout {

@@ -3,19 +3,15 @@
     import type { Player } from '#lib/types/player.ts';
 
     let {
-        playerName,
         targets,
         players,
         onReplace,
         onSkip,
-        onHide,
     }: {
-        playerName: string;
         targets: MayorReplacementTarget[];
         players: Player[];
         onReplace: (meepleId: string) => void;
         onSkip: () => void;
-        onHide: () => void;
     } = $props();
 
     let selectedMeepleId = $state<string | null>(null);
@@ -30,14 +26,6 @@
         return players.find(({ id }) => id === playerId)?.name ?? 'Player';
     }
 </script>
-
-<header class="control-header">
-    <div>
-        <strong>{playerName}</strong>
-        <span>Mayor ability</span>
-    </div>
-    <button type="button" onclick={onHide}>Hide</button>
-</header>
 
 <div class="control-body">
     <div>
@@ -64,9 +52,9 @@
                 ></span>
                 <span>
                     <strong>{getPlayerName(target.playerId)}</strong>
-                    <small>{target.featureId} at {target.tileX}, {target.tileY}</small>
+                    <small>City at {target.tileX}, {target.tileY}</small>
                     {#if target.attachedMeepleIds.length > 0 || target.carriesFairy}
-                        <small>Includes an attached follower</small>
+                        <small>Also removes an attached piece</small>
                     {/if}
                 </span>
             </button>
@@ -75,10 +63,10 @@
 </div>
 
 <footer class="control-footer">
-    <button type="button" class="secondary" onclick={onSkip}>Skip</button>
+    <button type="button" class="secondary-action" onclick={onSkip}>Skip replacement</button>
     <button
         type="button"
-        class="primary"
+        class="primary-action"
         disabled={!selectedMeepleId}
         onclick={() => selectedMeepleId && onReplace(selectedMeepleId)}
     >
@@ -87,36 +75,9 @@
 </footer>
 
 <style>
-    .control-header,
-    .control-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        background: #1d2b23;
-        padding: 14px 16px;
-    }
-    .control-header {
-        border-bottom: 1px solid #405548;
-    }
-    .control-header > div {
-        display: grid;
-        gap: 2px;
-        color: #f1e8d1;
-    }
-    .control-header span,
-    .body-muted,
     small {
         color: #b6c8ba;
         font-size: 0.75rem;
-    }
-    .control-header button {
-        border: 1px solid #657b69;
-        border-radius: 8px;
-        background: #25372a;
-        padding: 6px 10px;
-        color: #f1e8d1;
-        cursor: pointer;
     }
     .control-body {
         display: grid;
@@ -126,14 +87,8 @@
         gap: 16px;
         padding: 18px;
     }
-    .body-title,
-    .body-muted {
-        margin: 0;
-    }
     .body-title {
         margin-bottom: 5px;
-        color: #f1e8d1;
-        font-weight: 700;
     }
     .targets {
         display: grid;
@@ -174,27 +129,6 @@
         flex: 0 0 auto;
         background: var(--meeple-color);
         mask: url('/meeple/meeple.svg') center / contain no-repeat;
-    }
-    .control-footer {
-        border-top: 1px solid #405548;
-    }
-    .control-footer button {
-        min-height: 38px;
-        border-radius: 8px;
-        padding: 8px 12px;
-        cursor: pointer;
-        font: inherit;
-        font-weight: 700;
-    }
-    .primary {
-        border: 1px solid #d6c179;
-        background: #d6c179;
-        color: #172016;
-    }
-    .secondary {
-        border: 1px solid #657b69;
-        background: #25372a;
-        color: #f1e8d1;
     }
     @media (max-width: 520px) {
         .targets {

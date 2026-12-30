@@ -2,17 +2,13 @@
     import type { FairyPlacementTarget } from '#lib/types/game.ts';
 
     let {
-        playerName,
         targets,
         onPlace,
         onSkip,
-        onHide,
     }: {
-        playerName: string;
         targets: FairyPlacementTarget[];
         onPlace: (meepleId: string) => void;
         onSkip: () => void;
-        onHide: () => void;
     } = $props();
 
     let selectedMeepleId = $state<string | null>(null);
@@ -23,14 +19,6 @@
         }
     });
 </script>
-
-<header class="control-header">
-    <div>
-        <strong>{playerName}</strong>
-        <span>Fairy placement</span>
-    </div>
-    <button type="button" onclick={onHide}>Hide</button>
-</header>
 
 <div class="control-body">
     <div class="choice-copy">
@@ -60,7 +48,7 @@
                 ></span>
                 <span>
                     <strong>{target.type}</strong>
-                    <small>{target.featureId} at {target.tileX}, {target.tileY}</small>
+                    <small>At {target.tileX}, {target.tileY}</small>
                 </span>
             </button>
         {/each}
@@ -68,10 +56,10 @@
 </div>
 
 <footer class="control-footer">
-    <button type="button" class="secondary" onclick={onSkip}>Do not move fairy</button>
+    <button type="button" class="secondary-action" onclick={onSkip}>Keep fairy in place</button>
     <button
         type="button"
-        class="primary"
+        class="primary-action"
         disabled={!selectedMeepleId}
         onclick={() => selectedMeepleId && onPlace(selectedMeepleId)}
     >
@@ -80,36 +68,9 @@
 </footer>
 
 <style>
-    .control-header,
-    .control-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        background: #1d2b23;
-        padding: 14px 16px;
-    }
-    .control-header {
-        border-bottom: 1px solid #405548;
-    }
-    .control-header > div {
-        display: grid;
-        gap: 2px;
-        color: #f1e8d1;
-    }
-    .control-header span,
-    .body-muted,
     small {
         color: #b6c8ba;
         font-size: 0.75rem;
-    }
-    .control-header button {
-        border: 1px solid #657b69;
-        border-radius: 8px;
-        background: #25372a;
-        padding: 6px 10px;
-        color: #f1e8d1;
-        cursor: pointer;
     }
     .control-body {
         display: grid;
@@ -127,14 +88,6 @@
         width: 70px;
         height: 70px;
         object-fit: contain;
-    }
-    .body-title,
-    .body-muted {
-        margin: 0;
-    }
-    .body-title {
-        color: #f1e8d1;
-        font-weight: 700;
     }
     .targets {
         display: grid;
@@ -179,27 +132,6 @@
     .meeple-icon.large {
         width: 25px;
         height: 28px;
-    }
-    .control-footer {
-        border-top: 1px solid #405548;
-    }
-    .control-footer button {
-        min-height: 38px;
-        border-radius: 8px;
-        padding: 8px 12px;
-        cursor: pointer;
-        font: inherit;
-        font-weight: 700;
-    }
-    .primary {
-        border: 1px solid #d6c179;
-        background: #d6c179;
-        color: #172016;
-    }
-    .secondary {
-        border: 1px solid #657b69;
-        background: #25372a;
-        color: #f1e8d1;
     }
     @media (max-width: 900px) {
         .targets {

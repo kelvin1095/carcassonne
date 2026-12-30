@@ -8,28 +8,23 @@
     } from '#lib/types/meeple.ts';
     import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
     import { meepleDefinitions } from '#lib/data/meeples.ts';
-    import ControlPanelHeader from './ControlPanelHeader.svelte';
 
     let {
         game,
-        playerName,
         meeplePlacementTargets,
         meeplePlacementOptions,
         selectedMeepleTargetKey,
         meeplePlacementError,
         onPlaceMeeple,
         onSkipMeeple,
-        onHide,
     }: {
         game: GameState;
-        playerName: string;
         meeplePlacementTargets: MeeplePlacementTarget[];
         meeplePlacementOptions: Map<string, MeeplePlacementOptions>;
         selectedMeepleTargetKey: string | null;
         meeplePlacementError: string;
         onPlaceMeeple: (target: MeeplePlacementTarget, meepleTypes: MeepleType[]) => boolean;
         onSkipMeeple: () => void;
-        onHide: () => void;
     } = $props();
 
     let primaryType = $state<MeepleType>('regular');
@@ -179,9 +174,7 @@
     </button>
 {/snippet}
 
-<ControlPanelHeader {playerName} turnAction="place-meeple" {onHide} />
-
-<div class="control-body" id="player-control-content">
+<div class="control-body">
     <div class="meeple-choice-area">
         <div class="meeple-status-banner" role="status">
             <span class="banner-meeple">
@@ -213,6 +206,7 @@
 </div>
 
 <footer class="control-footer">
+    <button type="button" class="secondary-action" onclick={onSkipMeeple}>Skip placement</button>
     <button
         type="button"
         class="primary-action"
@@ -221,31 +215,13 @@
     >
         Place meeple
     </button>
-    <button type="button" class="secondary-action" onclick={onSkipMeeple}>Skip</button>
 </footer>
 
 <style>
-    .control-body {
-        min-height: 0;
-        overflow: auto;
-        padding: 18px;
-    }
     .meeple-choice-area {
         display: grid;
         min-width: 0;
         gap: 12px;
-    }
-    .body-title {
-        margin: 0;
-        color: #f1e8d1;
-        font-size: 0.9rem;
-        font-weight: 700;
-    }
-    .body-muted {
-        margin: 0;
-        color: #b6c8ba;
-        font-size: 0.78rem;
-        line-height: 1.45;
     }
     .choice-copy {
         display: grid;
@@ -348,52 +324,5 @@
     }
     .meeple-error.visible {
         opacity: 1;
-    }
-    .control-footer {
-        display: flex;
-        height: 59px;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        border-top: 1px solid #405548;
-        background: #17231c;
-        padding: 10px 16px;
-    }
-    .primary-action,
-    .secondary-action {
-        min-width: 118px;
-        min-height: 38px;
-        border: 1px solid #657b69;
-        border-radius: 8px;
-        background: #25372a;
-        padding: 8px 12px;
-        color: #e4ecdf;
-        cursor: pointer;
-        font: inherit;
-        font-size: 0.8rem;
-        font-weight: 700;
-    }
-    .primary-action {
-        border-color: #d6c179;
-        background: #d6c179;
-        color: #172016;
-    }
-    .primary-action:disabled {
-        border-color: #657b69;
-        background: #25372a;
-        color: #849489;
-        cursor: not-allowed;
-        opacity: 0.72;
-    }
-    .secondary-action:hover,
-    .secondary-action:focus-visible {
-        border-color: #e3bd70;
-    }
-    @media (max-width: 520px) {
-        .primary-action,
-        .secondary-action {
-            min-width: 0;
-            flex: 1 1 0;
-        }
     }
 </style>

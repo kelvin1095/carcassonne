@@ -15,6 +15,7 @@
     - Support preferring-reduced-motion and a skip/fast-forward control.
 
 - Improve player setup with editable names and colours.
+- Restore focus to the player control panel after it is reopened from the collapsed Show button.
 
 ## Expansion
 
@@ -24,22 +25,7 @@
 
 ### Messengers & Mayors
 
-**Implemented**
-
-- **Mayor:** A Mayor may be placed in an occupied city and has zero majority strength.
-  When its tile is enclosed on all four sides, its owner can replace an opponent's
-  standard Meeple in the connected city. Attached Builders and the Fairy are removed
-  with the target Meeple. Multiple Mayors resolve from the active player in turn order.
-
-- **Scarecrow:** Implemented as a primary field Meeple. It can share occupied fields, has zero
-  strength while standing and one while lying, and resolves replacement, lay-down, or return when
-  enclosed on four sides.
-- **Messenger:** May replace a regular Meeple on a road. After completed-road scoring, the owner
-  may return it or move it to an incomplete road or city selected from tile endpoint metadata.
-  Multiple Messengers resolve in clockwise player order.
 - Town hall tile can be placed anywhere.
-    - Can be placed instead of drawing a regular tile. Can be placed anywhere, treat all edges as boundary.
-    - Remove mayors without activating their ability
 
 ### Jousts & Crests
 

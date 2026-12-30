@@ -50,6 +50,14 @@ The panel derives `activeControlPlayer` for Pig, Mayor, Scarecrow, and Messenger
 as ordinary current-player actions. It should not calculate whether a blocking action is pending
 by scanning unrelated fields.
 
+`PlayerControlPanel.svelte` owns the shared player header and Hide/Show controls. Individual panels
+provide their body and any footer; they do not render their own headers. Hiding unmounts the active panel,
+so any unconfirmed local selection is reset when it is shown again.
+
+Score resolution, waiting/game-over status, and Thief tower-floor selection are separate panels.
+Shared body, footer, and action-button styles live in `player-control.css`; panel-specific layout stays
+with its component. Two-action footers place the secondary/skip action before the primary action.
+
 ## Public commands
 
 Call the command that exits the active blocking action:

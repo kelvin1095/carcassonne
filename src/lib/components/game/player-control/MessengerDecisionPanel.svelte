@@ -1,17 +1,12 @@
 <script lang="ts">
     import type { PendingMessengerDecision } from '#lib/types/meeple.ts';
-    import ControlPanelHeader from './ControlPanelHeader.svelte';
 
     let {
-        playerName,
         decision,
         onResolve,
-        onHide,
     }: {
-        playerName: string;
         decision: PendingMessengerDecision;
         onResolve: (targetKey: string | null) => boolean;
-        onHide: () => void;
     } = $props();
 
     let selectedTargetKey = $state<string | null>(null);
@@ -22,8 +17,6 @@
         }
     });
 </script>
-
-<ControlPanelHeader {playerName} turnAction="resolve-messenger" {onHide} />
 
 <div class="control-body">
     <div>
@@ -44,7 +37,7 @@
                 onclick={() => (selectedTargetKey = target.key)}
             >
                 <strong>{target.type}</strong>
-                <span>Feature {target.featureId} at {target.tileX}, {target.tileY}</span>
+                <span>At {target.tileX}, {target.tileY}</span>
             </button>
         {/each}
     </div>
@@ -73,19 +66,8 @@
         gap: 16px;
         padding: 18px;
     }
-    .body-title,
-    .body-muted {
-        margin: 0;
-    }
     .body-title {
         margin-bottom: 5px;
-        color: #f1e8d1;
-        font-weight: 700;
-    }
-    .body-muted {
-        color: #b6c8ba;
-        font-size: 0.78rem;
-        line-height: 1.45;
     }
     .targets {
         display: grid;
@@ -112,36 +94,5 @@
         color: #b6c8ba;
         font-size: 0.72rem;
         text-transform: none;
-    }
-    .control-footer {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        border-top: 1px solid #405548;
-        background: #17231c;
-        padding: 10px 16px;
-    }
-    .primary-action,
-    .secondary-action {
-        min-height: 38px;
-        border: 1px solid #657b69;
-        border-radius: 8px;
-        background: #25372a;
-        padding: 8px 12px;
-        color: #e4ecdf;
-        cursor: pointer;
-        font: inherit;
-        font-size: 0.8rem;
-        font-weight: 700;
-    }
-    .primary-action {
-        border-color: #d6c179;
-        background: #d6c179;
-        color: #172016;
-    }
-    .primary-action:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
     }
 </style>
