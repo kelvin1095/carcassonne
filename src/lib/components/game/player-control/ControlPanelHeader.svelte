@@ -7,13 +7,7 @@
         onHide,
     }: {
         playerName: string;
-        turnAction:
-            | 'draw-or-place-tile'
-            | 'place-meeple'
-            | 'resolve-score'
-            | 'resolve-messenger'
-            | 'waiting'
-            | null;
+        turnAction: 'draw-or-place-tile' | 'place-meeple' | 'resolve-score' | null;
         title?: string;
         panelId: string;
         onHide: () => void;
@@ -43,9 +37,7 @@
         <ol class="step-indicator" aria-label="Turn steps">
             <li class:active={turnAction === 'draw-or-place-tile'}>1. Place Tile</li>
             <li class:active={turnAction === 'place-meeple'}>2. Place Meeple</li>
-            <li class:active={turnAction === 'resolve-score' || turnAction === 'resolve-messenger'}>
-                3. Score
-            </li>
+            <li class:active={turnAction === 'resolve-score'}>3. Score</li>
         </ol>
     {/if}
 </header>

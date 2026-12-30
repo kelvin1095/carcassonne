@@ -2327,6 +2327,31 @@ describe('game turns', () => {
         },
     );
 
+    it.each([
+        { returnFarmer: true, expectedFairyMeepleId: null },
+        { returnFarmer: false, expectedFairyMeepleId: 'farmer' },
+    ])(
+        'detaches the Fairy only when the Pig farmer is returned',
+        ({ returnFarmer, expectedFairyMeepleId }) => {
+            const [startingTile, finishingTile] = pigTriggerTiles(true);
+            const game = new GameState([], startingTile, [
+                'farmers',
+                'traders-and-builders',
+                'dragon-and-fairy',
+            ]);
+            game.initializePlayers(1);
+            game.tileDeck = [finishingTile, baseGameTiles[1]!];
+            game.placeNextTile(1, 0);
+            game.placeMeeple(getPendingMeeplePlacementTarget(game, 'field'), ['regular', 'pig']);
+            const farmer = game.players[0]!.meeples.find(({ type }) => type === 'regular')!;
+            game.fairyMeepleId = farmer.id;
+            game.finishScoring();
+
+            expect(game.resolvePigDecision(returnFarmer)).toBe(true);
+            expect(game.fairyMeepleId).toBe(expectedFairyMeepleId === 'farmer' ? farmer.id : null);
+        },
+    );
+
     it('does not trigger a pig for a city without a coat of arms', () => {
         const [startingTile, finishingTile] = pigTriggerTiles(false);
         const spareTile = baseGameTiles[1]!;

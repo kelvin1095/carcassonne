@@ -108,6 +108,74 @@ describe('feature scoring', () => {
         expect(result[0]?.score).toBe(0);
     });
 
+    it('scores a city occupied only by zero-strength Mayors', () => {
+        const players = initializePlayers(2, ['messengers-and-mayors']);
+        const city: TileFeature = {
+            id: 'city',
+            type: 'city',
+            edges: [],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const firstTile = placedTile('first-city', 0, [city]);
+        const secondTile = placedTile('second-city', 1, [city]);
+        firstTile.meeplePlacements = [
+            {
+                meepleId: players[0]!.meeples.find(({ type }) => type === 'mayor')!.id,
+                featureId: city.id,
+                cellX: 0,
+                cellY: 0,
+            },
+        ];
+        secondTile.meeplePlacements = [
+            {
+                meepleId: players[1]!.meeples.find(({ type }) => type === 'mayor')!.id,
+                featureId: city.id,
+                cellX: 1,
+                cellY: 0,
+            },
+        ];
+        const componentWithMayors = component('city', [
+            { tile: firstTile, feature: city },
+            { tile: secondTile, feature: city },
+        ]);
+
+        const result = awardFeaturePoints(players, componentWithMayors, 4);
+
+        expect(getFeatureScoringPlayerIds(players, componentWithMayors)).toEqual(
+            new Set(players.map(({ id }) => id)),
+        );
+        expect(result.map(({ score }) => score)).toEqual([4, 4]);
+    });
+
+    it('prefers a positive-strength follower over Mayors in the same city', () => {
+        const players = initializePlayers(2, ['messengers-and-mayors']);
+        const city: TileFeature = {
+            id: 'city',
+            type: 'city',
+            edges: [],
+            anchor: { x: 0.5, y: 0.5 },
+        };
+        const tile = placedTile('city', 0, [city]);
+        tile.meeplePlacements = [
+            {
+                meepleId: players[0]!.meeples.find(({ type }) => type === 'mayor')!.id,
+                featureId: city.id,
+                cellX: 0,
+                cellY: 0,
+            },
+            {
+                meepleId: players[1]!.meeples.find(({ type }) => type === 'regular')!.id,
+                featureId: city.id,
+                cellX: 0,
+                cellY: 0,
+            },
+        ];
+
+        expect(
+            getFeatureScoringPlayerIds(players, component('city', [{ tile, feature: city }])),
+        ).toEqual(new Set([players[1]!.id]));
+    });
+
     it('scores distinct city tiles once and adds every coat of arms', () => {
         const firstTile = placedTile('first', 0);
         const firstFeature: TileFeature = {

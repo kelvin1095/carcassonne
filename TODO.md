@@ -16,6 +16,14 @@
 
 - Improve player setup with editable names and colours.
 - Restore focus to the player control panel after it is reopened from the collapsed Show button.
+- Keep player-status semantics explicit: the sidebar identifies the player whose turn cycle is
+  active, while interrupts in the control panel identify whichever player must take the current
+  action. These indicators are not expected to match during interrupts owned by another player.
+- Review player controls across mobile and differently sized screens. Verify that the board zoom
+  toolbar does not overlap the control-panel footer and that long footer labels can wrap without
+  clipping.
+- Implement the expected keyboard interaction for custom radio groups in the Fairy, Mayor, and
+  Messenger target selectors, or convert them to buttons with `aria-pressed` semantics.
 
 ## Expansion
 

@@ -43,7 +43,7 @@
                       : step === 'held' && !selectedHoard
                         ? 'Select a dragon hoard, then choose the direction the dragon will face.'
                         : options.length > 0
-                          ? 'Face the dragon toward a visible meeple, or toward any connected tile if none are visible.'
+                          ? 'Face the dragon toward a visible meeple, or toward any adjacent occupied tile if none are visible.'
                           : 'No valid direction is available.'}
             </p>
         </div>

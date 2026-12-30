@@ -8,7 +8,7 @@
         <p class="body-muted">
             {gameOver
                 ? 'Final scores are shown in the player rail.'
-                : 'Waiting for the next game action.'}
+                : 'No action is available yet.'}
         </p>
     </div>
 </div>

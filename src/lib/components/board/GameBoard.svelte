@@ -53,18 +53,15 @@
         overlay?: Snippet;
     } = $props();
 
-    // Board viewport
     let boardViewport: HTMLDivElement;
     let boardElement: HTMLDivElement | undefined;
 
-    // Dragging state
     let isDragging = $state(false);
     let startX = 0;
     let startY = 0;
     let startScrollLeft = 0;
     let startScrollTop = 0;
 
-    // Zoom
     let zoom = $state(BOARD_ZOOM_INITIAL);
 
     const bounds = $derived(getBoardBounds(placedTiles));
@@ -180,7 +177,6 @@
         zoomAt(zoom * direction, pointerX, pointerY);
     }
 
-    // Zoom buttons
     /** Zooms in toward the center of the board viewport. */
     function zoomIn() {
         zoomAt(

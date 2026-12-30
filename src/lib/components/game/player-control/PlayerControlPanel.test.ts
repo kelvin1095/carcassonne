@@ -22,6 +22,11 @@ function renderPanel(game: GameState, showControlPanel = true) {
     }).body;
 }
 
+function expectScoreStepActive(html: string) {
+    expect(html).toContain('Turn steps');
+    expect(html).toMatch(/<li[^>]*active[^>]*>3\. Score<\/li>/);
+}
+
 describe('player control shell', () => {
     it('keeps the visibility control associated with the panel in both states', () => {
         const tile = createTile('start');
@@ -167,6 +172,7 @@ describe('player control shell', () => {
 
         const waiting = renderPanel(game);
         expect(waiting).toContain('Waiting');
+        expect(waiting).toContain('No action is available yet.');
         expect(waiting).toContain('No action is required.');
         expect(waiting).not.toContain('No more tiles');
         expect(waiting).not.toContain('Turn steps');
@@ -204,6 +210,43 @@ describe('player control shell', () => {
         expect(skip).toBeGreaterThan(-1);
         expect(proceed).toBeGreaterThan(skip);
         expect(html).not.toContain('Skip scoring');
+    });
+
+    it('keeps Pig and Fairy decisions in the Score phase', () => {
+        const start = createTile('start', {
+            features: [{ id: 'city-start', type: 'city', edges: [], anchor: { x: 0.5, y: 0.5 } }],
+        });
+        const game = new GameState([], start, ['dragon-and-fairy', 'traders-and-builders']);
+        game.initializePlayers(1);
+        const player = game.players[0]!;
+        const regular = player.meeples.find(({ type }) => type === 'regular')!;
+        const pig = player.meeples.find(({ type }) => type === 'pig')!;
+        const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
+        game.pendingMeepleTile = pendingTile;
+        game.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+        game.pendingPigDecisions = [
+            {
+                pigMeepleId: pig.id,
+                farmerMeepleId: regular.id,
+                playerId: player.id,
+                points: 3,
+            },
+        ];
+        game.transitionTo({ type: 'resolve-pig', decisionId: pig.id });
+
+        expectScoreStepActive(renderPanel(game));
+
+        game.placedTiles[0]!.meeplePlacements.push({
+            meepleId: regular.id,
+            featureId: 'city-start',
+            cellX: 0,
+            cellY: 0,
+        });
+        game.pendingPigDecisions = [];
+        game.pendingFairyDecision = true;
+        game.transitionTo({ type: 'place-fairy', meepleIds: [regular.id] });
+
+        expectScoreStepActive(renderPanel(game));
     });
 
     it('uses the dedicated tower selection body without exposing feature IDs', () => {
@@ -272,7 +315,7 @@ describe('player control shell', () => {
         const html = renderPanel(game);
         expect(html).toContain(owner.name);
         expect(html).toContain(`--player-color: ${owner.color}`);
-        expect(html).toContain('Messenger move');
-        expect(html).toContain('Turn steps');
+        expect(html).toContain('Choose Messenger destination');
+        expectScoreStepActive(html);
     });
 });

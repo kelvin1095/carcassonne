@@ -1,9 +1,7 @@
 <script lang="ts">
     let {
-        playerName,
         onConfirm,
     }: {
-        playerName: string;
         onConfirm: () => void;
     } = $props();
 </script>
@@ -12,10 +10,8 @@
     <div class="confirmation" role="status">
         <span class="builder-icon" aria-hidden="true"></span>
         <div>
-            <p class="body-title">Your builder grants a double turn</p>
-            <p class="body-muted">
-                {playerName} may take a second turn and resolve another tile normally.
-            </p>
+            <p class="body-title">The Builder grants a double turn</p>
+            <p class="body-muted">The next tile will resolve normally in the second turn.</p>
         </div>
     </div>
 </div>

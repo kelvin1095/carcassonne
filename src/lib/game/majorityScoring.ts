@@ -14,6 +14,7 @@ export function getFeatureScoringPlayerIds(
         ),
     );
     const meepleCountsByPlayer = new Map<string, number>();
+    const zeroStrengthMayorPlayerIds = new Set<string>();
     const countedMeepleIds = new Set<string>();
 
     for (const { tile, feature } of component.features) {
@@ -30,7 +31,12 @@ export function getFeatureScoringPlayerIds(
                 meepleOwner.type === 'scarecrow' && state === 'lying'
                     ? 1
                     : meepleDefinitions[meepleOwner.type].majorityWeight;
-            if (strength === 0) continue;
+            if (strength === 0) {
+                if (meepleOwner.type === 'mayor' && component.type === 'city') {
+                    zeroStrengthMayorPlayerIds.add(meepleOwner.playerId);
+                }
+                continue;
+            }
 
             meepleCountsByPlayer.set(
                 meepleOwner.playerId,
@@ -39,7 +45,7 @@ export function getFeatureScoringPlayerIds(
         }
     }
 
-    if (meepleCountsByPlayer.size === 0) return new Set();
+    if (meepleCountsByPlayer.size === 0) return zeroStrengthMayorPlayerIds;
 
     const majorityCount = Math.max(...meepleCountsByPlayer.values());
     return new Set(

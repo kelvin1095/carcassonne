@@ -813,6 +813,7 @@ export class GameState {
     /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
     resolvePigDecision(returnFarmer: boolean): boolean {
         if (this.gameOver || this.turnAction.type !== 'resolve-pig') return false;
+        const decision = this.pendingPigDecisions[0];
         const result = resolvePigDecisionQueue({
             pendingPigDecisions: this.pendingPigDecisions,
             decisionId: this.turnAction.decisionId,
@@ -823,6 +824,9 @@ export class GameState {
 
         this.placedTiles = result.placedTiles;
         this.pendingPigDecisions = result.pendingPigDecisions;
+        if (returnFarmer && this.fairyMeepleId === decision?.farmerMeepleId) {
+            this.fairyMeepleId = null;
+        }
 
         if (this.pendingPigDecisions.length > 0) {
             this.transitionTo({

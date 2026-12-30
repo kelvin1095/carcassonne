@@ -16,8 +16,10 @@
     <div class="pig-resolution" role="group" aria-label="Pig scoring choice">
         <span class="resolution-icon" aria-hidden="true">+{decision.points}</span>
         <div>
-            <p class="body-title">{playerName} scores {decision.points} points</p>
-            <p class="body-muted">Return the attached farmer meeple to supply?</p>
+            <p class="body-title">Choose whether to return the farmer</p>
+            <p class="body-muted">
+                {playerName}'s Pig scores {decision.points} points.
+            </p>
         </div>
     </div>
 </div>

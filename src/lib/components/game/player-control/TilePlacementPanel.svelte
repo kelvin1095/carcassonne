@@ -86,9 +86,7 @@
 
 <footer class="control-footer">
     <span class="footer-hint">
-        {game.nextTileChoice && !game.nextTile
-            ? 'Choose one river-end design to continue.'
-            : 'Drag the preview onto a valid board space to continue.'}
+        {game.nextTileChoice && !game.nextTile ? 'Choose a river-end design.' : 'Drag to place.'}
     </span>
 </footer>
 

@@ -172,11 +172,11 @@
             case 'pig-decision':
                 return 'Pig scoring';
             case 'mayor-replacement':
-                return 'Mayor ability';
+                return 'Mayor replacement';
             case 'scarecrow-decision':
                 return 'Scarecrow ability';
             case 'messenger-decision':
-                return 'Messenger move';
+                return 'Choose Messenger destination';
             case 'builder-double-turn-confirm':
                 return 'Builder double turn';
             case 'tower-floor-selection':
@@ -199,11 +199,12 @@
             ? 'draw-or-place-tile'
             : activeControlPanelMode === 'placing-meeple'
               ? 'place-meeple'
-              : activeControlPanelMode === 'messenger-decision'
-                ? 'resolve-messenger'
-                : activeControlPanelMode === 'resolving-scores'
-                  ? 'resolve-score'
-                  : null,
+              : activeControlPanelMode === 'messenger-decision' ||
+                  activeControlPanelMode === 'pig-decision' ||
+                  activeControlPanelMode === 'fairy' ||
+                  activeControlPanelMode === 'resolving-scores'
+                ? 'resolve-score'
+                : null,
     );
     const headerTitle = $derived(
         activeControlPanelMode === 'dragon'
@@ -320,10 +321,7 @@
                 onResolve={(targetKey) => game.resolveMessenger(targetKey)}
             />
         {:else if activeControlPanelMode === 'builder-double-turn-confirm'}
-            <BuilderDoubleTurnConfirmPanel
-                playerName={activeControlPlayer?.name ?? 'Player'}
-                onConfirm={() => game.confirmBuilderDoubleTurn()}
-            />
+            <BuilderDoubleTurnConfirmPanel onConfirm={() => game.confirmBuilderDoubleTurn()} />
         {:else if activeControlPanelMode === 'tower-effect-confirm' && turnAction.type === 'confirm-tower-effect'}
             <TowerEffectConfirmPanel
                 tileDefinition={turnAction.kind === 'thief'
