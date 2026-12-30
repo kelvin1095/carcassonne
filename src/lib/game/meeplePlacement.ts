@@ -66,6 +66,9 @@ export function getMeeplePlacementOptions(
         meepleTypes.filter((type) => meepleDefinitions[type].placementCategory === 'primary'),
     );
     const hasPigFarmer = primary.some(({ type }) => meepleDefinitions[type].canBePigFarmer);
+    const hasBuilderFollower = primary.some(
+        ({ type }) => meepleDefinitions[type].canBeBuilderFollower,
+    );
     return {
         primary,
         additional:
@@ -74,7 +77,8 @@ export function getMeeplePlacementOptions(
                       meepleTypes.filter(
                           (type) =>
                               meepleDefinitions[type].placementCategory === 'additional' &&
-                              (type !== 'pig' || hasPigFarmer),
+                              (type !== 'pig' || hasPigFarmer) &&
+                              (type !== 'builder' || hasBuilderFollower),
                       ),
                   )
                 : [],
@@ -107,7 +111,7 @@ export function resolveMeeplePlacement(
     if (meeples.some((meeple) => !meeple)) return null;
     if (
         meepleTypes.includes('builder') &&
-        !meepleTypes.some((type) => type === 'regular' || type === 'large')
+        !meepleTypes.some((type) => meepleDefinitions[type].canBeBuilderFollower)
     ) {
         return null;
     }

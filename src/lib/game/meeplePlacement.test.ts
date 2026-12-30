@@ -43,16 +43,19 @@ describe('meeple placement', () => {
             majorityWeight: 1,
             placeableFeatureTypes: expect.arrayContaining(['city', 'road', 'field']),
             canCarryFairy: true,
+            canBeBuilderFollower: true,
         });
         expect(meepleDefinitions.large).toMatchObject({
             majorityWeight: 2,
             expansionId: 'inns-and-cathedrals',
             canBePigFarmer: true,
+            canBeBuilderFollower: true,
             canShareOccupiedFeature: false,
         });
         expect(meepleDefinitions.pig).toMatchObject({
             placementCategory: 'additional',
             placeableFeatureTypes: ['field'],
+            canBeBuilderFollower: false,
         });
         expect(meepleDefinitions.mayor.canShareOccupiedFeature).toBe(true);
         expect(meepleDefinitions.scarecrow).toMatchObject({
@@ -81,6 +84,15 @@ describe('meeple placement', () => {
             getMeeplePlacementOptions([regular, builder], 'road', ['traders-and-builders']),
         ).toEqual({
             primary: [{ type: 'regular', count: 1 }],
+            additional: [{ type: 'builder', count: 1 }],
+        });
+        expect(
+            getMeeplePlacementOptions([large, builder], 'road', [
+                'inns-and-cathedrals',
+                'traders-and-builders',
+            ]),
+        ).toEqual({
+            primary: [{ type: 'large', count: 1 }],
             additional: [{ type: 'builder', count: 1 }],
         });
         expect(

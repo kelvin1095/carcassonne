@@ -69,6 +69,20 @@ resolveCompletedFeatureComponents(...)
 | `MeeplePlacementOptions` / `meeplePlacementOptions` | Available meeple types and counts for a target.        |
 | `meeplePlacementChoice`                             | A target paired with its available options.            |
 
+The role name of a follower depends on the feature it occupies. A Regular Meeple
+is a Traveller on a road, Knight in a city, Monk on a monastery, Farmer in a
+field, and Watchman on a Tower. A Large Meeple has the corresponding Large
+Traveller, Large Knight, Large Monk, or Large Farmer role. These are contextual
+roles, not separate persisted Meeple types.
+
+Use `canBeBuilderFollower` for whether a primary Meeple type can accompany a
+Builder on a road or city. It is `true` for Regular and Large Meeples and
+`false` for all other Meeple types.
+
+Use the piece type for inventory and rule identity, and the role name when
+describing feature-specific behavior. Do not call a Regular Meeple permanently a
+Knight or a Farmer; it can occupy different supported features.
+
 ```ts
 player.meeples; // Meeple[]
 placedTile.meeplePlacements; // MeeplePlacement[]

@@ -94,4 +94,7 @@ The tile catalogs for Jousts & Crests, Siege & Defense, Castles & Bridges, Sheep
 Circus & Artists exist for editing and for the scoring lab. Their expansion-specific rules are not
 implemented in normal game setup.
 
+For a cross-expansion view of overlapping pieces and effects, see
+[Interaction Effects Matrix](./interaction-effects.md).
+
 Use [TODO.md](../TODO.md) for remaining expansion work.

@@ -26,6 +26,7 @@ export interface MeepleDefinition {
     majorityWeight: number;
     canCarryFairy: boolean;
     canBePigFarmer: boolean;
+    canBeBuilderFollower: boolean;
     defaultPlacementState: 'standing' | 'lying';
     defaultPlacementStatesByFeatureType?: Partial<Record<FeatureType, 'standing' | 'lying'>>;
     canShareOccupiedFeature: boolean;
