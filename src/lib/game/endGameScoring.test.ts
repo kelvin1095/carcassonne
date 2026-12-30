@@ -139,6 +139,39 @@ describe('end-game scoring', () => {
         ]);
     });
 
+    it('does not score or remove a standing Scarecrow as the sole field follower', () => {
+        const city: TileFeature = {
+            id: 'city',
+            type: 'city',
+            edges: [],
+            anchor: { x: 0.5, y: 0.25 },
+        };
+        const field: TileFeature = {
+            id: 'field',
+            type: 'field',
+            edges: [],
+            anchor: { x: 0.5, y: 0.75 },
+            adjacentCityIds: ['city'],
+        };
+        const scarecrowOwner = player('scarecrow-owner');
+        scarecrowOwner.meeples = [
+            { id: 'standing-scarecrow', playerId: scarecrowOwner.id, type: 'scarecrow' },
+        ];
+        const tile = placedTile(
+            'standing-scarecrow-farm',
+            0,
+            [city, field],
+            [{ meepleId: 'standing-scarecrow', featureId: 'field', cellX: 0, cellY: 0 }],
+        );
+
+        const result = scoreEndGame([scarecrowOwner], [tile], true);
+
+        expect(result.players[0]?.score).toBe(0);
+        expect(result.placedTiles[0]?.meeplePlacements).toEqual([
+            { meepleId: 'standing-scarecrow', featureId: 'field', cellX: 0, cellY: 0 },
+        ]);
+    });
+
     it('applies goods majorities only when Traders & Builders is enabled', () => {
         const players = [player('one'), player('two'), player('three')];
         players[0]!.goods = { chicken: 1, wheat: 2, cloth: 0 };

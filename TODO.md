@@ -31,9 +31,9 @@
   standard Meeple in the connected city. Attached Builders and the Fairy are removed
   with the target Meeple. Multiple Mayors resolve from the active player in turn order.
 
-- Scarecrow
-    - Only can be placed on field instead of a meeple. Can be placed on occupied fields.
-    - When tile with scarecrow is surrounded by tiles, can swap scarecrow with farmer or lay down to be treated as farmer.
+- **Scarecrow:** Implemented as a primary field Meeple. It can share occupied fields, has zero
+  strength while standing and one while lying, and resolves replacement, lay-down, or return when
+  enclosed on four sides.
 - Messenger
     - Only can be placed on road instead of a meeple. After scoring a road, move the messenger to a connected road/city or return to player.
 - Town hall tile can be placed anywhere.

@@ -17,7 +17,7 @@ export function getFeatureScoringPlayerIds(
     const countedMeepleIds = new Set<string>();
 
     for (const { tile, feature } of component.features) {
-        for (const { meepleId, featureId } of tile.meeplePlacements) {
+        for (const { meepleId, featureId, state } of tile.meeplePlacements) {
             if (featureId !== feature.id || countedMeepleIds.has(meepleId)) continue;
 
             const meepleOwner = meepleById.get(meepleId);
@@ -26,10 +26,15 @@ export function getFeatureScoringPlayerIds(
             countedMeepleIds.add(meepleId);
             if (meepleOwner.type === 'builder' || meepleOwner.type === 'pig') continue;
 
+            const strength =
+                meepleOwner.type === 'scarecrow' && state === 'lying'
+                    ? 1
+                    : meepleDefinitions[meepleOwner.type].majorityWeight;
+            if (strength === 0) continue;
+
             meepleCountsByPlayer.set(
                 meepleOwner.playerId,
-                (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) +
-                    meepleDefinitions[meepleOwner.type].majorityWeight,
+                (meepleCountsByPlayer.get(meepleOwner.playerId) ?? 0) + strength,
             );
         }
     }

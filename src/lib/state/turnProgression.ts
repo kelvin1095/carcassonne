@@ -1,6 +1,10 @@
 import { getDragonHoardLocation } from '#lib/game/dragon.ts';
 import type { ScoreEvent, TurnAction } from '#lib/types/game.ts';
-import type { PendingMayorDecision, PendingPigDecision } from '#lib/types/meeple.ts';
+import type {
+    PendingMayorDecision,
+    PendingPigDecision,
+    PendingScarecrowDecision,
+} from '#lib/types/meeple.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
 /** Selects the next blocking action after the Meeple phase and scoring. */
@@ -50,6 +54,8 @@ export interface TurnTransitionContext {
     fairyTargetMeepleIds: readonly string[];
     mayorDecision?: PendingMayorDecision | null;
     mayorCandidateMeepleIds?: readonly string[];
+    scarecrowDecision?: PendingScarecrowDecision | null;
+    scarecrowCanReplace?: boolean;
 }
 
 /** Validates IDs and references carried by a blocking turn action. */
@@ -73,6 +79,12 @@ export function isValidTurnActionPayload(
                 action.candidateMeepleIds.every((meepleId) =>
                     context.mayorCandidateMeepleIds?.includes(meepleId),
                 )
+            );
+        case 'resolve-scarecrow':
+            return (
+                action.scarecrowMeepleId === context.scarecrowDecision?.scarecrowMeepleId &&
+                action.playerId === context.scarecrowDecision?.playerId &&
+                action.canReplace === context.scarecrowCanReplace
             );
         case 'place-fairy':
             return (
@@ -109,7 +121,8 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             from.type === 'resolve-score' ||
             from.type === 'resolve-pig' ||
             from.type === 'orient-dragon' ||
-            from.type === 'resolve-mayor'
+            from.type === 'resolve-mayor' ||
+            from.type === 'resolve-scarecrow'
         );
     }
 
@@ -118,6 +131,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             return [
                 'place-meeple',
                 'resolve-mayor',
+                'resolve-scarecrow',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
                 'confirm-tower-effect',
@@ -128,6 +142,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             return [
                 'draw-or-place-tile',
                 'resolve-mayor',
+                'resolve-scarecrow',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
                 'place-dragon-hoard',
@@ -153,6 +168,22 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
         case 'resolve-mayor':
             return [
                 'resolve-mayor',
+                'resolve-scarecrow',
+                'place-meeple',
+                'resolve-score',
+                'resolve-pig',
+                'place-fairy',
+                'place-dragon-hoard',
+                'confirm-builder-double-turn',
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
+                'game-over',
+            ].includes(to.type);
+        case 'resolve-scarecrow':
+            return [
+                'resolve-mayor',
+                'resolve-scarecrow',
                 'place-meeple',
                 'resolve-score',
                 'resolve-pig',
@@ -194,6 +225,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
         case 'confirm-tower-effect':
             return [
                 'resolve-mayor',
+                'resolve-scarecrow',
                 'place-meeple',
                 'resolve-score',
                 'draw-or-place-tile',

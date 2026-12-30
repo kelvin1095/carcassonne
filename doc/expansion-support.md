@@ -82,6 +82,11 @@ The Abbot expansion is not implemented. Abbot is separate from the implemented F
 - **Mayor:** A Mayor may be placed in an occupied city and has zero majority strength. When its
   tile becomes enclosed by directly adjacent tiles, its owner may replace an opponent's regular
   Meeple in the connected city. Attached Builders and the Fairy are removed with the opponent.
+- **Scarecrow:** A Scarecrow may replace a regular Meeple on an occupied or unoccupied field.
+  A standing Scarecrow has zero strength. When its segment becomes enclosed on four sides, its
+  owner may replace it with an available regular farmer, lay it down as a strength-one farmer,
+  or return it to supply. Scarecrows may carry the Fairy but may not receive a Pig. Fields still
+  score only at end-game.
 
 ## Partial support
 

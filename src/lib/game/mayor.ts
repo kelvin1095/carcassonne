@@ -1,5 +1,5 @@
 import { getFeatureComponent } from '#lib/game/feature.ts';
-import { getOccupiedTileCells } from '#lib/game/placement.ts';
+import { isMeeplePlacementEnclosed } from '#lib/game/enclosure.ts';
 import type { PendingMayorDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacement, PlacedTile } from '#lib/types/tiles.ts';
@@ -32,18 +32,7 @@ export function isMayorPlacementEnclosed(
     cellX: number,
     cellY: number,
 ): boolean {
-    const neighbours = [
-        [cellX, cellY - 1],
-        [cellX + 1, cellY],
-        [cellX, cellY + 1],
-        [cellX - 1, cellY],
-    ] as const;
-
-    return neighbours.every(([x, y]) =>
-        placedTiles.some((tile) =>
-            getOccupiedTileCells(tile).some((cell) => cell.x === x && cell.y === y),
-        ),
-    );
+    return isMeeplePlacementEnclosed(placedTiles, cellX, cellY);
 }
 
 /** Finds Mayors whose own tile just changed from open to enclosed. */

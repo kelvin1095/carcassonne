@@ -65,13 +65,16 @@ export function getMeeplePlacementOptions(
     const primary = getAvailableTypes(
         meepleTypes.filter((type) => meepleDefinitions[type].placementCategory === 'primary'),
     );
+    const hasPigFarmer = primary.some(({ type }) => meepleDefinitions[type].canBePigFarmer);
     return {
         primary,
         additional:
             occupied || primary.length > 0
                 ? getAvailableTypes(
                       meepleTypes.filter(
-                          (type) => meepleDefinitions[type].placementCategory === 'additional',
+                          (type) =>
+                              meepleDefinitions[type].placementCategory === 'additional' &&
+                              (type !== 'pig' || hasPigFarmer),
                       ),
                   )
                 : [],

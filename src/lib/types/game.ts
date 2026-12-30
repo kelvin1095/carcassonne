@@ -102,6 +102,12 @@ export type TurnAction =
           readonly playerId: string;
           readonly candidateMeepleIds: readonly string[];
       }
+    | {
+          readonly type: 'resolve-scarecrow';
+          readonly scarecrowMeepleId: string;
+          readonly playerId: string;
+          readonly canReplace: boolean;
+      }
     | { readonly type: 'place-fairy'; readonly meepleIds: readonly string[] }
     | { readonly type: 'redeploy-held-dragon'; readonly playerId: string }
     | { readonly type: 'confirm-dragon-symbol'; readonly tileId: string }

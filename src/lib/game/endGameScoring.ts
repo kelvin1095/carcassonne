@@ -2,7 +2,11 @@ import { getAllFeatureComponents } from '#lib/game/feature.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
 import { calculateIncompleteFeatureScore } from '#lib/game/featureScoring.ts';
-import { awardFeaturePoints, returnCompletedFeatureMeeples } from '#lib/game/majorityScoring.ts';
+import {
+    awardFeaturePoints,
+    getFeatureScoringPlayerIds,
+    returnCompletedFeatureMeeples,
+} from '#lib/game/majorityScoring.ts';
 import {
     getCityComponentsByTile,
     getCompletedCitiesTouchingField,
@@ -40,7 +44,12 @@ export function scoreEndGame(
 
         if (points === null || points === 0) continue;
         scoredPlayers = awardFeaturePoints(scoredPlayers, component, points);
-        scoredTiles = returnCompletedFeatureMeeples(scoredTiles, component);
+        if (
+            component.type !== 'field' ||
+            getFeatureScoringPlayerIds(scoredPlayers, component).size > 0
+        ) {
+            scoredTiles = returnCompletedFeatureMeeples(scoredTiles, component);
+        }
     }
 
     return {

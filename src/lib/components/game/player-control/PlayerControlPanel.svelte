@@ -7,6 +7,7 @@
     import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
     import MayorReplacementPanel from './MayorReplacementPanel.svelte';
     import PigDecisionPanel from './PigDecisionPanel.svelte';
+    import ScarecrowDecisionPanel from './ScarecrowDecisionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
     import TowerEffectConfirmPanel from './TowerEffectConfirmPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
@@ -23,6 +24,7 @@
         | 'tower-effect-confirm'
         | 'pig-decision'
         | 'mayor-replacement'
+        | 'scarecrow-decision'
         | 'placing-tile'
         | 'placing-meeple'
         | 'resolving-scores'
@@ -72,12 +74,19 @@
             ? (game.players.find(({ id }) => id === turnAction.playerId) ?? null)
             : null,
     );
+    const pendingScarecrowPlayer = $derived(
+        turnAction.type === 'resolve-scarecrow'
+            ? (game.players.find(({ id }) => id === turnAction.playerId) ?? null)
+            : null,
+    );
     const activeControlPlayer = $derived(
         turnAction.type === 'resolve-pig'
             ? pendingPigPlayer
             : turnAction.type === 'resolve-mayor'
               ? pendingMayorPlayer
-              : game.currentPlayer,
+              : turnAction.type === 'resolve-scarecrow'
+                ? pendingScarecrowPlayer
+                : game.currentPlayer,
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
     const dragonPlacementStep = $derived(
@@ -103,6 +112,8 @@
                 return pendingPigDecision ? 'pig-decision' : 'waiting';
             case 'resolve-mayor':
                 return 'mayor-replacement';
+            case 'resolve-scarecrow':
+                return 'scarecrow-decision';
             case 'confirm-builder-double-turn':
                 return 'builder-double-turn-confirm';
             case 'confirm-tower-effect':
@@ -229,6 +240,13 @@
                 players={game.players}
                 onReplace={(meepleId) => game.resolveMayorReplacement(meepleId)}
                 onSkip={() => game.skipMayorReplacement()}
+                onHide={() => (showControlPanel = false)}
+            />
+        {:else if activeControlPanelMode === 'scarecrow-decision'}
+            <ScarecrowDecisionPanel
+                playerName={pendingScarecrowPlayer?.name ?? 'Player'}
+                canReplace={turnAction.type === 'resolve-scarecrow' && turnAction.canReplace}
+                onResolve={(resolution) => game.resolveScarecrow(resolution)}
                 onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'builder-double-turn-confirm'}

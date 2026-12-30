@@ -7,6 +7,7 @@
         MeepleType,
     } from '#lib/types/meeple.ts';
     import { getMeeplePlacementTargetKey, type MeeplePlacementTarget } from '#lib/types/tiles.ts';
+    import { meepleDefinitions } from '#lib/data/meeples.ts';
     import ControlPanelHeader from './ControlPanelHeader.svelte';
 
     let {
@@ -122,7 +123,11 @@
 
     function selectPrimary(type: MeepleType) {
         const selectable = selectedFeatureOptions?.primary.some((option) => option.type === type);
-        if (selectable) primaryType = type;
+        if (!selectable) return;
+        primaryType = type;
+        if (!meepleDefinitions[type].canBePigFarmer) {
+            additionalTypes = additionalTypes.filter((selectedType) => selectedType !== 'pig');
+        }
     }
 
     function placeSelected() {
@@ -145,7 +150,12 @@
     {@const isAdditional = selectedFeatureOptions?.additional.some(
         ({ type }) => type === option.type,
     )}
-    {@const enabled = Boolean(selectedFeatureOptions && (isPrimary || isAdditional))}
+    {@const enabled = Boolean(
+        selectedFeatureOptions &&
+        (isPrimary ||
+            (isAdditional &&
+                (option.type !== 'pig' || meepleDefinitions[primaryType].canBePigFarmer))),
+    )}
     {@const selected = isPrimary
         ? primaryType === option.type
         : additionalTypes.includes(option.type)}

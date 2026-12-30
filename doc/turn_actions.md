@@ -62,10 +62,10 @@ returning to `draw-or-place-tile`, after which the Thief tile is placed.
 draw-or-place-tile
   -> place the tile and remove it from the deck
   -> confirm a tower-foundation floor, if applicable
-  -> resolve newly enclosed Mayor abilities, if applicable
+  -> resolve newly enclosed Mayor and Scarecrow abilities, if applicable
   -> place-meeple
   -> place or skip a Meeple
-  -> resolve a Mayor placed on an already enclosed tile, if applicable
+  -> resolve an enclosed Mayor or Scarecrow just placed, if applicable
   -> calculate completed-feature scoring
 ```
 
@@ -77,6 +77,12 @@ around the table and carry the Mayor and currently legal opponent Meeple IDs.
 An opponent enclosure is resolved before the active player places a Meeple.
 Placing a Mayor on an already enclosed tile resolves after that placement and
 before completed-feature scoring.
+
+Scarecrow decisions use `resolve-scarecrow` and offer replacement, lay-down,
+or return. Mayor and Scarecrow decisions share one queue: beginning with the
+active player, each player's Mayors resolve before that player's Scarecrows.
+Existing-piece interrupts run before `place-meeple`; newly placed-piece
+interrupts run before completed-feature scoring.
 
 Tower foundation placement produces:
 
@@ -153,6 +159,8 @@ Payloads identify the decision currently being resolved:
 - `decisionId` identifies the active Pig by its Meeple ID.
 - `mayorMeepleId` identifies the Mayor currently resolving its replacement ability.
 - `candidateMeepleIds` lists the opponent standard Meeples that can be replaced.
+- `scarecrowMeepleId` identifies the Scarecrow currently being resolved.
+- `canReplace` reports whether that player has an available regular Meeple.
 - `tileId` identifies a pending Meeple-placement, Dragon-symbol, or hoard tile.
 - `kind` distinguishes a tower `foundation` effect from a `thief` effect.
 - `floorsAdded` reports the automatic floor changes shown by the tower effect.

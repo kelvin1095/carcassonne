@@ -32,8 +32,10 @@ import type { Player } from '#lib/types/player.ts';
 import type {
     MeeplePlacementOptions,
     MeepleType,
+    PendingEnclosureDecision,
     PendingMayorDecision,
     PendingPigDecision,
+    PendingScarecrowDecision,
 } from '#lib/types/meeple.ts';
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
@@ -57,6 +59,12 @@ import {
     getMayorsActivatedByTilePlacement,
     type MayorReplacementTarget,
 } from '#lib/game/mayor.ts';
+import {
+    applyScarecrowResolution,
+    getScarecrowDecisionForPlacement,
+    getScarecrowsActivatedByTilePlacement,
+    type ScarecrowResolution,
+} from '#lib/game/scarecrow.ts';
 import { isValidTurnTransition, isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
 import { TurnLifecycle } from '#lib/state/turnLifecycle.ts';
 import { DrawPhaseCoordinator } from '#lib/state/drawPhaseCoordinator.ts';
@@ -103,8 +111,8 @@ export class GameState {
     pendingFairyDecision = $state(false);
     pendingHeldDragonHoard = $state<{ cellX: number; cellY: number } | null>(null);
     pendingPigDecisions = $state<PendingPigDecision[]>([]);
-    pendingMayorDecisions = $state<PendingMayorDecision[]>([]);
-    private pendingMayorContinuation: 'place-meeple' | 'scoring' = 'place-meeple';
+    pendingEnclosureDecisions = $state<PendingEnclosureDecision[]>([]);
+    private pendingEnclosureContinuation: 'place-meeple' | 'scoring' = 'place-meeple';
     pendingBuilderDoubleTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
     builderDoubleTurnActive = $state(false);
     scoreEvents = $state<ScoreEvent[]>([]);
@@ -465,7 +473,7 @@ export class GameState {
             this.transitionTo({ type: 'draw-or-place-tile' });
             this.resolveDrawEffects();
         } else if (action.kind === 'foundation' && this.pendingMeepleTile) {
-            if (!this.continueMayorInterrupt()) {
+            if (!this.continueEnclosureInterrupt()) {
                 this.transitionTo({ type: 'place-meeple', tileId: this.pendingMeepleTile.tile.id });
             }
         } else if (this.scoreEvents[0]) {
@@ -533,21 +541,33 @@ export class GameState {
         });
         this.syncTowerMeepleOccupancy();
 
-        if (
-            this.selectedExpansionIds.includes('messengers-and-mayors') &&
-            selectedMeeples.some(({ type }) => type === 'mayor')
-        ) {
-            const mayorDecisions = selectedMeeples.flatMap((meeple) => {
-                if (meeple.type !== 'mayor') return [];
-                const decision = getMayorDecisionForPlacement({
-                    placedTiles: this.placedTiles,
-                    mayorMeepleId: meeple.id,
-                    players: this.players,
-                });
-                return decision ? [decision] : [];
-            });
-            this.queueMayorDecisions(mayorDecisions, 'scoring');
-            if (this.continueMayorInterrupt()) return true;
+        if (this.selectedExpansionIds.includes('messengers-and-mayors')) {
+            const mayorDecisions = selectedMeeples.flatMap((meeple) =>
+                meeple.type === 'mayor'
+                    ? [
+                          getMayorDecisionForPlacement({
+                              placedTiles: this.placedTiles,
+                              mayorMeepleId: meeple.id,
+                              players: this.players,
+                          }),
+                      ].filter((decision): decision is PendingMayorDecision => decision !== null)
+                    : [],
+            );
+            const scarecrowDecisions = selectedMeeples.flatMap((meeple) =>
+                meeple.type === 'scarecrow'
+                    ? [
+                          getScarecrowDecisionForPlacement({
+                              placedTiles: this.placedTiles,
+                              scarecrowMeepleId: meeple.id,
+                              players: this.players,
+                          }),
+                      ].filter(
+                          (decision): decision is PendingScarecrowDecision => decision !== null,
+                      )
+                    : [],
+            );
+            this.queueEnclosureDecisions(mayorDecisions, scarecrowDecisions, 'scoring');
+            if (this.continueEnclosureInterrupt()) return true;
         }
 
         this.resolveCompletedFeatureComponents(pendingTile);
@@ -655,8 +675,11 @@ export class GameState {
 
     /** Lists the legal regular Meeples for the active Mayor interrupt. */
     getMayorReplacementTargets(): MayorReplacementTarget[] {
-        const decision = this.pendingMayorDecisions[0];
-        if (!decision || this.turnAction.type !== 'resolve-mayor') return [];
+        const enclosureDecision = this.pendingEnclosureDecisions[0];
+        if (enclosureDecision?.type !== 'mayor' || this.turnAction.type !== 'resolve-mayor') {
+            return [];
+        }
+        const decision = enclosureDecision;
         if (!this.hasAvailableRegularMeeple(decision.playerId)) return [];
 
         return getMayorReplacementTargets({
@@ -670,7 +693,8 @@ export class GameState {
     /** Replaces one opponent regular Meeple and continues through the Mayor queue. */
     resolveMayorReplacement(targetMeepleId: string): boolean {
         const action = this.turnAction;
-        const decision = this.pendingMayorDecisions[0];
+        const enclosureDecision = this.pendingEnclosureDecisions[0];
+        const decision = enclosureDecision?.type === 'mayor' ? enclosureDecision : null;
         if (
             this.gameOver ||
             action.type !== 'resolve-mayor' ||
@@ -695,14 +719,15 @@ export class GameState {
         this.placedTiles = result.placedTiles;
         this.fairyMeepleId = result.fairyMeepleId;
         this.syncTowerMeepleOccupancy();
-        this.pendingMayorDecisions = this.pendingMayorDecisions.slice(1);
-        this.continueMayorInterrupt();
+        this.pendingEnclosureDecisions = this.pendingEnclosureDecisions.slice(1);
+        this.continueEnclosureInterrupt();
         return true;
     }
 
     /** Declines the current Mayor replacement and continues through the queue. */
     skipMayorReplacement(): boolean {
-        const decision = this.pendingMayorDecisions[0];
+        const enclosureDecision = this.pendingEnclosureDecisions[0];
+        const decision = enclosureDecision?.type === 'mayor' ? enclosureDecision : null;
         if (
             this.gameOver ||
             this.turnAction.type !== 'resolve-mayor' ||
@@ -712,8 +737,42 @@ export class GameState {
             return false;
         }
 
-        this.pendingMayorDecisions = this.pendingMayorDecisions.slice(1);
-        this.continueMayorInterrupt();
+        this.pendingEnclosureDecisions = this.pendingEnclosureDecisions.slice(1);
+        this.continueEnclosureInterrupt();
+        return true;
+    }
+
+    /** Resolves the active Scarecrow choice and continues the shared enclosure queue. */
+    resolveScarecrow(resolution: ScarecrowResolution): boolean {
+        const action = this.turnAction;
+        const enclosureDecision = this.pendingEnclosureDecisions[0];
+        const decision = enclosureDecision?.type === 'scarecrow' ? enclosureDecision : null;
+        if (
+            this.gameOver ||
+            action.type !== 'resolve-scarecrow' ||
+            !decision ||
+            action.scarecrowMeepleId !== decision.scarecrowMeepleId ||
+            action.playerId !== decision.playerId ||
+            (resolution === 'replace' && !action.canReplace)
+        ) {
+            return false;
+        }
+
+        const result = applyScarecrowResolution({
+            placedTiles: this.placedTiles,
+            players: this.players,
+            decision,
+            resolution,
+            fairyMeepleId: this.fairyMeepleId,
+            reservedMeepleIds: this.pendingBuilderDoubleTurn?.meepleIds,
+        });
+        if (!result) return false;
+
+        this.placedTiles = result.placedTiles;
+        this.fairyMeepleId = result.fairyMeepleId;
+        this.syncTowerMeepleOccupancy();
+        this.pendingEnclosureDecisions = this.pendingEnclosureDecisions.slice(1);
+        this.continueEnclosureInterrupt();
         return true;
     }
 
@@ -866,8 +925,13 @@ export class GameState {
         this.rotation = 0;
         this.pendingMeepleTile = workflow.result.placedTile;
         if (this.selectedExpansionIds.includes('messengers-and-mayors')) {
-            this.queueMayorDecisions(
+            this.queueEnclosureDecisions(
                 getMayorsActivatedByTilePlacement({
+                    beforePlacedTiles,
+                    placedTiles: this.placedTiles,
+                    players: this.players,
+                }),
+                getScarecrowsActivatedByTilePlacement({
                     beforePlacedTiles,
                     placedTiles: this.placedTiles,
                     players: this.players,
@@ -875,7 +939,7 @@ export class GameState {
                 'place-meeple',
             );
         } else {
-            this.pendingMayorDecisions = [];
+            this.pendingEnclosureDecisions = [];
         }
 
         if (workflow.towerEffect) {
@@ -884,7 +948,7 @@ export class GameState {
                 tileId: workflow.result.placedTile.tile.id,
                 ...workflow.towerEffect,
             });
-        } else if (!this.continueMayorInterrupt()) {
+        } else if (!this.continueEnclosureInterrupt()) {
             this.transitionTo({ type: 'place-meeple', tileId: workflow.result.placedTile.tile.id });
         }
 
@@ -1015,53 +1079,82 @@ export class GameState {
         return available.some(({ type }) => type === 'regular');
     }
 
-    private queueMayorDecisions(
-        decisions: readonly PendingMayorDecision[],
+    private queueEnclosureDecisions(
+        mayorDecisions: readonly PendingMayorDecision[],
+        scarecrowDecisions: readonly PendingScarecrowDecision[],
         continuation: 'place-meeple' | 'scoring',
     ): void {
-        const unique = new Map(decisions.map((decision) => [decision.mayorMeepleId, decision]));
+        const decisions: PendingEnclosureDecision[] = [
+            ...new Map(
+                mayorDecisions.map(
+                    (decision) =>
+                        [decision.mayorMeepleId, { type: 'mayor', ...decision } as const] as const,
+                ),
+            ).values(),
+            ...new Map(
+                scarecrowDecisions.map(
+                    (decision) =>
+                        [
+                            decision.scarecrowMeepleId,
+                            { type: 'scarecrow', ...decision } as const,
+                        ] as const,
+                ),
+            ).values(),
+        ];
         const playerOrder = new Map(
             [
                 ...this.players.slice(this.currentPlayerIndex),
                 ...this.players.slice(0, this.currentPlayerIndex),
             ].map(({ id }, index) => [id, index] as const),
         );
-        this.pendingMayorDecisions = [...unique.values()].sort(
-            (first, second) =>
+        this.pendingEnclosureDecisions = decisions.sort((first, second) => {
+            const playerDifference =
                 (playerOrder.get(first.playerId) ?? Number.MAX_SAFE_INTEGER) -
-                (playerOrder.get(second.playerId) ?? Number.MAX_SAFE_INTEGER),
-        );
-        this.pendingMayorContinuation = continuation;
+                (playerOrder.get(second.playerId) ?? Number.MAX_SAFE_INTEGER);
+            if (playerDifference !== 0) return playerDifference;
+            return first.type === second.type ? 0 : first.type === 'mayor' ? -1 : 1;
+        });
+        this.pendingEnclosureContinuation = continuation;
     }
 
-    private continueMayorInterrupt(): boolean {
-        while (this.pendingMayorDecisions.length > 0) {
-            const decision = this.pendingMayorDecisions[0]!;
-            const targets = this.hasAvailableRegularMeeple(decision.playerId)
-                ? getMayorReplacementTargets({
-                      placedTiles: this.placedTiles,
-                      players: this.players,
-                      decision,
-                      fairyMeepleId: this.fairyMeepleId,
-                  })
-                : [];
-            if (targets.length === 0) {
-                this.pendingMayorDecisions = this.pendingMayorDecisions.slice(1);
-                continue;
+    private continueEnclosureInterrupt(): boolean {
+        while (this.pendingEnclosureDecisions.length > 0) {
+            const decision = this.pendingEnclosureDecisions[0]!;
+            if (decision.type === 'mayor') {
+                const targets = this.hasAvailableRegularMeeple(decision.playerId)
+                    ? getMayorReplacementTargets({
+                          placedTiles: this.placedTiles,
+                          players: this.players,
+                          decision,
+                          fairyMeepleId: this.fairyMeepleId,
+                      })
+                    : [];
+                if (targets.length === 0) {
+                    this.pendingEnclosureDecisions = this.pendingEnclosureDecisions.slice(1);
+                    continue;
+                }
+
+                this.transitionTo({
+                    type: 'resolve-mayor',
+                    mayorMeepleId: decision.mayorMeepleId,
+                    playerId: decision.playerId,
+                    candidateMeepleIds: targets.map(({ meepleId }) => meepleId),
+                });
+                return true;
             }
 
             this.transitionTo({
-                type: 'resolve-mayor',
-                mayorMeepleId: decision.mayorMeepleId,
+                type: 'resolve-scarecrow',
+                scarecrowMeepleId: decision.scarecrowMeepleId,
                 playerId: decision.playerId,
-                candidateMeepleIds: targets.map(({ meepleId }) => meepleId),
+                canReplace: this.hasAvailableRegularMeeple(decision.playerId),
             });
             return true;
         }
 
         const pendingTile = this.pendingMeepleTile;
         if (!pendingTile) return false;
-        if (this.pendingMayorContinuation === 'scoring') {
+        if (this.pendingEnclosureContinuation === 'scoring') {
             this.resolveCompletedFeatureComponents(pendingTile);
             this.advanceTurn();
             return true;
@@ -1116,7 +1209,10 @@ export class GameState {
 
     /** Centralizes all blocking-action transitions made by the turn state. */
     transitionTo(action: TurnAction): void {
-        const mayorDecision = this.pendingMayorDecisions[0] ?? null;
+        const enclosureDecision = this.pendingEnclosureDecisions[0] ?? null;
+        const mayorDecision = enclosureDecision?.type === 'mayor' ? enclosureDecision : null;
+        const scarecrowDecision =
+            enclosureDecision?.type === 'scarecrow' ? enclosureDecision : null;
         const context = {
             currentPlayerId: this.currentPlayer?.id ?? null,
             nextTileId: this.nextTile?.id ?? null,
@@ -1131,6 +1227,10 @@ export class GameState {
                       ({ meepleId }) => meepleId,
                   )
                 : [],
+            scarecrowDecision,
+            scarecrowCanReplace: scarecrowDecision
+                ? this.hasAvailableRegularMeeple(scarecrowDecision.playerId)
+                : false,
         };
         if (
             !isValidTurnTransition(this.currentTurnAction, action) ||

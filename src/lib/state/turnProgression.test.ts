@@ -101,4 +101,42 @@ describe('turn transitions', () => {
         expect(isValidTurnTransition({ type: 'draw-or-place-tile' }, action)).toBe(true);
         expect(isValidTurnTransition(action, { type: 'place-meeple', tileId: 'tile' })).toBe(true);
     });
+
+    it('validates Scarecrow ownership and replacement availability', () => {
+        const action = {
+            type: 'resolve-scarecrow' as const,
+            scarecrowMeepleId: 'scarecrow-1',
+            playerId: 'player-1',
+            canReplace: false,
+        };
+        const context = {
+            currentPlayerId: 'player-1',
+            nextTileId: 'next',
+            pendingMeepleTileId: 'pending',
+            pendingBuilderPlayerId: null,
+            scoreEventIds: [],
+            pigDecisionIds: [],
+            fairyTargetMeepleIds: [],
+            scarecrowDecision: {
+                scarecrowMeepleId: 'scarecrow-1',
+                playerId: 'player-1',
+            },
+            scarecrowCanReplace: false,
+        };
+
+        expect(isValidTurnActionPayload(action, context)).toBe(true);
+        expect(isValidTurnActionPayload({ ...action, canReplace: true }, context)).toBe(false);
+        expect(
+            isValidTurnTransition(
+                {
+                    type: 'resolve-mayor',
+                    mayorMeepleId: 'm',
+                    playerId: 'p',
+                    candidateMeepleIds: ['r'],
+                },
+                action,
+            ),
+        ).toBe(true);
+        expect(isValidTurnTransition(action, { type: 'place-meeple', tileId: 'tile' })).toBe(true);
+    });
 });

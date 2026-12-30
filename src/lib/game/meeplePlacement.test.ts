@@ -56,6 +56,9 @@ describe('meeple placement', () => {
         });
         expect(meepleDefinitions.mayor.canShareOccupiedFeature).toBe(true);
         expect(meepleDefinitions.scarecrow).toMatchObject({
+            placementCategory: 'primary',
+            majorityWeight: 0,
+            canCarryFairy: true,
             canShareOccupiedFeature: true,
         });
         expect(getMeeplePlacementState('regular', 'field')).toEqual({
@@ -137,8 +140,29 @@ describe('meeple placement', () => {
         expect(
             getMeeplePlacementOptions([scarecrow], 'field', ['messengers-and-mayors'], true),
         ).toEqual({
-            primary: [],
-            additional: [{ type: 'scarecrow', count: 1 }],
+            primary: [{ type: 'scarecrow', count: 1 }],
+            additional: [],
+        });
+    });
+
+    it('does not offer a Pig with a Scarecrow as the available farmer', () => {
+        const scarecrow = {
+            id: 'scarecrow',
+            playerId: 'player',
+            type: 'scarecrow',
+        } as const;
+        const pig = { id: 'pig', playerId: 'player', type: 'pig' } as const;
+
+        expect(
+            getMeeplePlacementOptions(
+                [scarecrow, pig],
+                'field',
+                ['messengers-and-mayors', 'traders-and-builders'],
+                true,
+            ),
+        ).toEqual({
+            primary: [{ type: 'scarecrow', count: 1 }],
+            additional: [],
         });
     });
 

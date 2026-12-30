@@ -58,3 +58,11 @@ export interface PendingMayorDecision {
     mayorMeepleId: string;
     playerId: string;
 }
+
+export interface PendingScarecrowDecision {
+    scarecrowMeepleId: string;
+    playerId: string;
+}
+
+export type PendingEnclosureDecision =
+    ({ type: 'mayor' } & PendingMayorDecision) | ({ type: 'scarecrow' } & PendingScarecrowDecision);

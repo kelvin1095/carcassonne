@@ -4,7 +4,12 @@ import {
     calculateCompletedFeatureScore,
     calculateIncompleteFeatureScore,
 } from './featureScoring.ts';
-import { awardFeaturePoints, returnCompletedFeatureMeeples } from './majorityScoring.ts';
+import {
+    awardFeaturePoints,
+    getFeatureScoringPlayerIds,
+    returnCompletedFeatureMeeples,
+} from './majorityScoring.ts';
+import { initializePlayers } from './players.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileFeature } from '#lib/types/tiles.ts';
 
@@ -42,6 +47,67 @@ function component(
 }
 
 describe('feature scoring', () => {
+    it('counts standing and lying Scarecrows at zero and one strength', () => {
+        const players = initializePlayers(2, ['messengers-and-mayors']);
+        const scarecrow = players[0]!.meeples.find(({ type }) => type === 'scarecrow')!;
+        const farmer = players[1]!.meeples.find(({ type }) => type === 'regular')!;
+        const feature: TileFeature = {
+            id: 'field',
+            type: 'field',
+            edges: [],
+            anchor: { x: 0.5, y: 0.5 },
+            adjacentCityIds: [],
+        };
+        const tile = placedTile('field', 0, [feature]);
+        tile.meeplePlacements = [
+            {
+                meepleId: scarecrow.id,
+                featureId: feature.id,
+                cellX: 0,
+                cellY: 0,
+            },
+            {
+                meepleId: farmer.id,
+                featureId: feature.id,
+                cellX: 0,
+                cellY: 0,
+            },
+        ];
+        const field = component('field', [{ tile, feature }]);
+
+        expect(getFeatureScoringPlayerIds(players, field)).toEqual(new Set([players[1]!.id]));
+
+        tile.meeplePlacements[0]!.state = 'lying';
+        expect(getFeatureScoringPlayerIds(players, field)).toEqual(
+            new Set([players[0]!.id, players[1]!.id]),
+        );
+    });
+
+    it('awards no points when a standing Scarecrow is the only field follower', () => {
+        const players = initializePlayers(1, ['messengers-and-mayors']);
+        const scarecrow = players[0]!.meeples.find(({ type }) => type === 'scarecrow')!;
+        const feature: TileFeature = {
+            id: 'field',
+            type: 'field',
+            edges: [],
+            anchor: { x: 0.5, y: 0.5 },
+            adjacentCityIds: [],
+        };
+        const tile = placedTile('field', 0, [feature]);
+        tile.meeplePlacements = [
+            {
+                meepleId: scarecrow.id,
+                featureId: feature.id,
+                cellX: 0,
+                cellY: 0,
+            },
+        ];
+
+        const result = awardFeaturePoints(players, component('field', [{ tile, feature }]), 3);
+
+        expect(result[0]?.score).toBe(0);
+    });
+
     it('scores distinct city tiles once and adds every coat of arms', () => {
         const firstTile = placedTile('first', 0);
         const firstFeature: TileFeature = {
