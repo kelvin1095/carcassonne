@@ -62,13 +62,21 @@ returning to `draw-or-place-tile`, after which the Thief tile is placed.
 draw-or-place-tile
   -> place the tile and remove it from the deck
   -> confirm a tower-foundation floor, if applicable
+  -> resolve newly enclosed Mayor abilities, if applicable
   -> place-meeple
   -> place or skip a Meeple
+  -> resolve a Mayor placed on an already enclosed tile, if applicable
   -> calculate completed-feature scoring
 ```
 
 `place-meeple` carries the placed tile's definition ID. Placing and skipping a
 Meeple use the same scoring and post-placement path.
+
+Mayor decisions use `resolve-mayor`. They are ordered from the active player
+around the table and carry the Mayor and currently legal opponent Meeple IDs.
+An opponent enclosure is resolved before the active player places a Meeple.
+Placing a Mayor on an already enclosed tile resolves after that placement and
+before completed-feature scoring.
 
 Tower foundation placement produces:
 
@@ -143,6 +151,8 @@ Payloads identify the decision currently being resolved:
 
 - `eventId` selects the active score event.
 - `decisionId` identifies the active Pig by its Meeple ID.
+- `mayorMeepleId` identifies the Mayor currently resolving its replacement ability.
+- `candidateMeepleIds` lists the opponent standard Meeples that can be replaced.
 - `tileId` identifies a pending Meeple-placement, Dragon-symbol, or hoard tile.
 - `kind` distinguishes a tower `foundation` effect from a `thief` effect.
 - `floorsAdded` reports the automatic floor changes shown by the tower effect.

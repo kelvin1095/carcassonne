@@ -62,6 +62,8 @@ rule modules.
 
 `GameState` is the authoritative client-side state object. It owns the board, deck, players,
 active turn, pending Meeple decisions, Dragon and Tower state, score events, and game-over state.
+Neutral or temporarily unplaced objects use `playArea`: the Dragon's location, Fairy location,
+remaining tower floor inventory, and any stolen Thief scorecard tile.
 
 The turn modules have separate jobs:
 

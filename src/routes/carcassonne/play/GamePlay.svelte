@@ -185,7 +185,7 @@
                             {normalTilesRemaining === 1 ? 'normal tile' : 'normal tiles'}
                         </span>
                     </div>
-                    {#if game.scorecardTile}
+                    {#if game.playArea.stolenTile}
                         <div class="stolen-tile" aria-label="Thieves have stolen a tile">
                             <div class="stolen-tile-description">
                                 <strong>The thieves have stolen a tile</strong>
@@ -194,7 +194,7 @@
                                 </span>
                             </div>
                             <div class="stolen-tile-image">
-                                <TileDisplay tile={game.scorecardTile} />
+                                <TileDisplay tile={game.playArea.stolenTile} />
                             </div>
                         </div>
                     {/if}
@@ -209,7 +209,8 @@
                                 (!activeControlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
                             showGoods={game.selectedExpansionIds.includes('traders-and-builders')}
-                            holdsDragon={game.dragonPlayerId === player.id}
+                            holdsDragon={game.playArea.dragon.type === 'held-by-player' &&
+                                game.playArea.dragon.playerId === player.id}
                         />
                     {/each}
                 </ul>

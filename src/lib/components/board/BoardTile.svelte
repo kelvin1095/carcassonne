@@ -180,7 +180,7 @@
                 class:tower-meeple={display.towerHeight !== undefined}
                 class:scoring-highlight={scoringMeepleIds.has(placement.meepleId)}
                 aria-hidden="true"
-                style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --tower-height: ${display.towerHeight ?? 0}; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'builder' || display.type === 'pig' ? display.type : 'meeple'}.svg');`}
+                style={`left: ${display.x * 100}%; top: ${display.y * 100}%; --tower-height: ${display.towerHeight ?? 0}; --meeple-color: ${display.color}; --meeple-mask: url('/meeple/${display.type === 'regular' || display.type === 'large' ? 'meeple' : display.type}.svg');`}
             ></span>
             {#if placement.meepleId === fairyMeepleId}
                 <img

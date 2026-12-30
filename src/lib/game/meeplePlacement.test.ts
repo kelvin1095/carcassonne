@@ -156,6 +156,16 @@ describe('meeple placement', () => {
         expect(resolveMeeplePlacement([], options, [regular])).toBeNull();
         expect(resolveMeeplePlacement(['regular', 'regular'], options, [regular])).toBeNull();
         expect(resolveMeeplePlacement(['builder'], options, [builder])).toBeNull();
+        expect(
+            resolveMeeplePlacement(
+                ['mayor', 'builder'],
+                {
+                    primary: [{ type: 'mayor', count: 1 }],
+                    additional: [{ type: 'builder', count: 1 }],
+                },
+                [{ id: 'mayor', playerId: 'player', type: 'mayor' }, builder],
+            ),
+        ).toBeNull();
         expect(resolveMeeplePlacement(['regular'], options, [])).toBeNull();
     });
 

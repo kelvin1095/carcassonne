@@ -5,6 +5,7 @@
     import DragonPlacementPanel from './DragonPlacementPanel.svelte';
     import FairyPlacementPanel from './FairyPlacementPanel.svelte';
     import MeeplePlacementPanel from './MeeplePlacementPanel.svelte';
+    import MayorReplacementPanel from './MayorReplacementPanel.svelte';
     import PigDecisionPanel from './PigDecisionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
     import TowerEffectConfirmPanel from './TowerEffectConfirmPanel.svelte';
@@ -21,6 +22,7 @@
         | 'tower-floor-selection'
         | 'tower-effect-confirm'
         | 'pig-decision'
+        | 'mayor-replacement'
         | 'placing-tile'
         | 'placing-meeple'
         | 'resolving-scores'
@@ -65,8 +67,17 @@
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
+    const pendingMayorPlayer = $derived(
+        turnAction.type === 'resolve-mayor'
+            ? (game.players.find(({ id }) => id === turnAction.playerId) ?? null)
+            : null,
+    );
     const activeControlPlayer = $derived(
-        turnAction.type === 'resolve-pig' ? pendingPigPlayer : game.currentPlayer,
+        turnAction.type === 'resolve-pig'
+            ? pendingPigPlayer
+            : turnAction.type === 'resolve-mayor'
+              ? pendingMayorPlayer
+              : game.currentPlayer,
     );
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
     const dragonPlacementStep = $derived(
@@ -90,6 +101,8 @@
                 return 'fairy';
             case 'resolve-pig':
                 return pendingPigDecision ? 'pig-decision' : 'waiting';
+            case 'resolve-mayor':
+                return 'mayor-replacement';
             case 'confirm-builder-double-turn':
                 return 'builder-double-turn-confirm';
             case 'confirm-tower-effect':
@@ -123,6 +136,8 @@
                 return 'Fairy placement';
             case 'pig-decision':
                 return 'Pig scoring';
+            case 'mayor-replacement':
+                return 'Mayor ability';
             case 'builder-double-turn-confirm':
                 return 'Builder double turn';
             case 'tower-floor-selection':
@@ -205,6 +220,15 @@
                 playerName={pendingPigPlayer?.name ?? 'Player'}
                 decision={pendingPigDecision}
                 onResolve={(returnFarmer) => game.resolvePigDecision(returnFarmer)}
+                onHide={() => (showControlPanel = false)}
+            />
+        {:else if activeControlPanelMode === 'mayor-replacement'}
+            <MayorReplacementPanel
+                playerName={pendingMayorPlayer?.name ?? 'Player'}
+                targets={game.getMayorReplacementTargets()}
+                players={game.players}
+                onReplace={(meepleId) => game.resolveMayorReplacement(meepleId)}
+                onSkip={() => game.skipMayorReplacement()}
                 onHide={() => (showControlPanel = false)}
             />
         {:else if activeControlPanelMode === 'builder-double-turn-confirm'}

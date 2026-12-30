@@ -3,6 +3,7 @@ import type {
     ExpansionId,
     FairyPlacementTarget,
     PlacementResult,
+    PlayAreaState,
     ScoreEvent,
     TowerState,
     TurnAction,
@@ -28,7 +29,12 @@ import { hasValidTilePlacement } from '#lib/game/tilePlacement.ts';
 import { resolveTilePlacementWorkflow } from '#lib/game/tilePlacementWorkflow.ts';
 import { getFairyPlacementTargets } from '#lib/game/fairy.ts';
 import type { Player } from '#lib/types/player.ts';
-import type { MeeplePlacementOptions, MeepleType, PendingPigDecision } from '#lib/types/meeple.ts';
+import type {
+    MeeplePlacementOptions,
+    MeepleType,
+    PendingMayorDecision,
+    PendingPigDecision,
+} from '#lib/types/meeple.ts';
 import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
 import { getAvailableMeepleCounts, initializePlayers } from '#lib/game/players.ts';
 import {
@@ -44,6 +50,13 @@ import {
     getMeeplePlacementSnapshots,
 } from '#lib/game/scorePresentation.ts';
 import { resolvePostPlacementScoring } from '#lib/game/postPlacementScoring.ts';
+import {
+    applyMayorReplacement,
+    getMayorDecisionForPlacement,
+    getMayorReplacementTargets,
+    getMayorsActivatedByTilePlacement,
+    type MayorReplacementTarget,
+} from '#lib/game/mayor.ts';
 import { isValidTurnTransition, isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
 import { TurnLifecycle } from '#lib/state/turnLifecycle.ts';
 import { DrawPhaseCoordinator } from '#lib/state/drawPhaseCoordinator.ts';
@@ -73,22 +86,25 @@ import { meepleDefinitions } from '#lib/data/meeples.ts';
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
     towerTileDeck = $state<TileDefinition[]>([]);
-    scorecardTile = $state<TileDefinition | null>(null);
+    playArea = $state<PlayAreaState>({
+        dragon: { type: 'play-area' },
+        fairy: { type: 'play-area' },
+        towerFloorTokensRemaining: TOWER_FLOOR_LIMIT,
+        stolenTile: null,
+    });
     deckReady = $state(false);
     placedTiles = $state<PlacedTile[]>([]);
-    towerFloorTokensRemaining = $state(TOWER_FLOOR_LIMIT);
     towers = $state<TowerState[]>([]);
     rotation = $state(0);
     players = $state<Player[]>([]);
     currentPlayerIndex = $state(0);
     private currentTurnAction = $state<TurnAction>({ type: 'draw-or-place-tile' });
     pendingMeepleTile = $state<PlacedTile | null>(null);
-    dragon = $state<DragonState | null>(null);
-    dragonPlayerId = $state<string | null>(null);
-    fairyMeepleId = $state<string | null>(null);
     pendingFairyDecision = $state(false);
     pendingHeldDragonHoard = $state<{ cellX: number; cellY: number } | null>(null);
     pendingPigDecisions = $state<PendingPigDecision[]>([]);
+    pendingMayorDecisions = $state<PendingMayorDecision[]>([]);
+    private pendingMayorContinuation: 'place-meeple' | 'scoring' = 'place-meeple';
     pendingBuilderDoubleTurn = $state<{ playerId: string; meepleIds: string[] } | null>(null);
     builderDoubleTurnActive = $state(false);
     scoreEvents = $state<ScoreEvent[]>([]);
@@ -103,6 +119,58 @@ export class GameState {
     /** Returns the exact blocking action that the UI may currently resolve. */
     get turnAction(): TurnAction {
         return this.currentTurnAction;
+    }
+
+    /** Returns the Dragon's board position, or null while it is in the play area or held. */
+    get dragon(): DragonState | null {
+        return this.playArea.dragon.type === 'board' ? this.playArea.dragon.state : null;
+    }
+
+    set dragon(state: DragonState | null) {
+        this.playArea.dragon = state === null ? { type: 'play-area' } : { type: 'board', state };
+    }
+
+    /** Returns the player holding the Dragon, or null when it is elsewhere. */
+    get dragonPlayerId(): string | null {
+        return this.playArea.dragon.type === 'held-by-player'
+            ? this.playArea.dragon.playerId
+            : null;
+    }
+
+    set dragonPlayerId(playerId: string | null) {
+        if (playerId) {
+            this.playArea.dragon = { type: 'held-by-player', playerId };
+        } else if (this.playArea.dragon.type === 'held-by-player') {
+            this.playArea.dragon = { type: 'play-area' };
+        }
+    }
+
+    /** Returns the Meeple carrying the Fairy, or null when the Fairy is available. */
+    get fairyMeepleId(): string | null {
+        return this.playArea.fairy.type === 'carried-by-meeple'
+            ? this.playArea.fairy.meepleId
+            : null;
+    }
+
+    set fairyMeepleId(meepleId: string | null) {
+        this.playArea.fairy =
+            meepleId === null ? { type: 'play-area' } : { type: 'carried-by-meeple', meepleId };
+    }
+
+    get towerFloorTokensRemaining(): number {
+        return this.playArea.towerFloorTokensRemaining;
+    }
+
+    set towerFloorTokensRemaining(count: number) {
+        this.playArea.towerFloorTokensRemaining = count;
+    }
+
+    get scorecardTile(): TileDefinition | null {
+        return this.playArea.stolenTile;
+    }
+
+    set scorecardTile(tile: TileDefinition | null) {
+        this.playArea.stolenTile = tile;
     }
 
     /** Returns the end-game points awarded for each remaining Watchman. */
@@ -397,7 +465,9 @@ export class GameState {
             this.transitionTo({ type: 'draw-or-place-tile' });
             this.resolveDrawEffects();
         } else if (action.kind === 'foundation' && this.pendingMeepleTile) {
-            this.transitionTo({ type: 'place-meeple', tileId: this.pendingMeepleTile.tile.id });
+            if (!this.continueMayorInterrupt()) {
+                this.transitionTo({ type: 'place-meeple', tileId: this.pendingMeepleTile.tile.id });
+            }
         } else if (this.scoreEvents[0]) {
             this.transitionTo({ type: 'resolve-score', eventId: this.scoreEvents[0].id });
         } else {
@@ -462,6 +532,23 @@ export class GameState {
             farmer,
         });
         this.syncTowerMeepleOccupancy();
+
+        if (
+            this.selectedExpansionIds.includes('messengers-and-mayors') &&
+            selectedMeeples.some(({ type }) => type === 'mayor')
+        ) {
+            const mayorDecisions = selectedMeeples.flatMap((meeple) => {
+                if (meeple.type !== 'mayor') return [];
+                const decision = getMayorDecisionForPlacement({
+                    placedTiles: this.placedTiles,
+                    mayorMeepleId: meeple.id,
+                    players: this.players,
+                });
+                return decision ? [decision] : [];
+            });
+            this.queueMayorDecisions(mayorDecisions, 'scoring');
+            if (this.continueMayorInterrupt()) return true;
+        }
 
         this.resolveCompletedFeatureComponents(pendingTile);
         this.advanceTurn();
@@ -564,6 +651,70 @@ export class GameState {
         }
         this.resolveCompletedFeatureComponents(pendingTile);
         this.advanceTurn();
+    }
+
+    /** Lists the legal regular Meeples for the active Mayor interrupt. */
+    getMayorReplacementTargets(): MayorReplacementTarget[] {
+        const decision = this.pendingMayorDecisions[0];
+        if (!decision || this.turnAction.type !== 'resolve-mayor') return [];
+        if (!this.hasAvailableRegularMeeple(decision.playerId)) return [];
+
+        return getMayorReplacementTargets({
+            placedTiles: this.placedTiles,
+            players: this.players,
+            decision,
+            fairyMeepleId: this.fairyMeepleId,
+        });
+    }
+
+    /** Replaces one opponent regular Meeple and continues through the Mayor queue. */
+    resolveMayorReplacement(targetMeepleId: string): boolean {
+        const action = this.turnAction;
+        const decision = this.pendingMayorDecisions[0];
+        if (
+            this.gameOver ||
+            action.type !== 'resolve-mayor' ||
+            !decision ||
+            action.mayorMeepleId !== decision.mayorMeepleId ||
+            action.playerId !== decision.playerId ||
+            !action.candidateMeepleIds.includes(targetMeepleId)
+        ) {
+            return false;
+        }
+
+        const result = applyMayorReplacement({
+            placedTiles: this.placedTiles,
+            players: this.players,
+            decision,
+            targetMeepleId,
+            fairyMeepleId: this.fairyMeepleId,
+            reservedMeepleIds: this.pendingBuilderDoubleTurn?.meepleIds,
+        });
+        if (!result) return false;
+
+        this.placedTiles = result.placedTiles;
+        this.fairyMeepleId = result.fairyMeepleId;
+        this.syncTowerMeepleOccupancy();
+        this.pendingMayorDecisions = this.pendingMayorDecisions.slice(1);
+        this.continueMayorInterrupt();
+        return true;
+    }
+
+    /** Declines the current Mayor replacement and continues through the queue. */
+    skipMayorReplacement(): boolean {
+        const decision = this.pendingMayorDecisions[0];
+        if (
+            this.gameOver ||
+            this.turnAction.type !== 'resolve-mayor' ||
+            !decision ||
+            this.turnAction.mayorMeepleId !== decision.mayorMeepleId
+        ) {
+            return false;
+        }
+
+        this.pendingMayorDecisions = this.pendingMayorDecisions.slice(1);
+        this.continueMayorInterrupt();
+        return true;
     }
 
     /** Returns surviving scoring followers owned by the active player. */
@@ -690,6 +841,7 @@ export class GameState {
         const nextTile = this.nextTile;
         if (!nextTile) return { placed: false };
 
+        const beforePlacedTiles = this.placedTiles;
         const workflow = resolveTilePlacementWorkflow({
             request: {
                 tile: nextTile,
@@ -713,15 +865,28 @@ export class GameState {
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.pendingMeepleTile = workflow.result.placedTile;
-        this.transitionTo(
-            workflow.towerEffect
-                ? {
-                      type: 'confirm-tower-effect',
-                      tileId: workflow.result.placedTile.tile.id,
-                      ...workflow.towerEffect,
-                  }
-                : { type: 'place-meeple', tileId: workflow.result.placedTile.tile.id },
-        );
+        if (this.selectedExpansionIds.includes('messengers-and-mayors')) {
+            this.queueMayorDecisions(
+                getMayorsActivatedByTilePlacement({
+                    beforePlacedTiles,
+                    placedTiles: this.placedTiles,
+                    players: this.players,
+                }),
+                'place-meeple',
+            );
+        } else {
+            this.pendingMayorDecisions = [];
+        }
+
+        if (workflow.towerEffect) {
+            this.transitionTo({
+                type: 'confirm-tower-effect',
+                tileId: workflow.result.placedTile.tile.id,
+                ...workflow.towerEffect,
+            });
+        } else if (!this.continueMayorInterrupt()) {
+            this.transitionTo({ type: 'place-meeple', tileId: workflow.result.placedTile.tile.id });
+        }
 
         return workflow.result;
     }
@@ -839,6 +1004,72 @@ export class GameState {
         this.pendingFairyDecision = result.pendingFairyDecision;
     }
 
+    private hasAvailableRegularMeeple(playerId: string): boolean {
+        const player = this.players.find(({ id }) => id === playerId);
+        if (!player) return false;
+        const available = getAvailableMeeplesForPlacement(
+            player,
+            this.placedTiles,
+            this.pendingBuilderDoubleTurn?.meepleIds,
+        );
+        return available.some(({ type }) => type === 'regular');
+    }
+
+    private queueMayorDecisions(
+        decisions: readonly PendingMayorDecision[],
+        continuation: 'place-meeple' | 'scoring',
+    ): void {
+        const unique = new Map(decisions.map((decision) => [decision.mayorMeepleId, decision]));
+        const playerOrder = new Map(
+            [
+                ...this.players.slice(this.currentPlayerIndex),
+                ...this.players.slice(0, this.currentPlayerIndex),
+            ].map(({ id }, index) => [id, index] as const),
+        );
+        this.pendingMayorDecisions = [...unique.values()].sort(
+            (first, second) =>
+                (playerOrder.get(first.playerId) ?? Number.MAX_SAFE_INTEGER) -
+                (playerOrder.get(second.playerId) ?? Number.MAX_SAFE_INTEGER),
+        );
+        this.pendingMayorContinuation = continuation;
+    }
+
+    private continueMayorInterrupt(): boolean {
+        while (this.pendingMayorDecisions.length > 0) {
+            const decision = this.pendingMayorDecisions[0]!;
+            const targets = this.hasAvailableRegularMeeple(decision.playerId)
+                ? getMayorReplacementTargets({
+                      placedTiles: this.placedTiles,
+                      players: this.players,
+                      decision,
+                      fairyMeepleId: this.fairyMeepleId,
+                  })
+                : [];
+            if (targets.length === 0) {
+                this.pendingMayorDecisions = this.pendingMayorDecisions.slice(1);
+                continue;
+            }
+
+            this.transitionTo({
+                type: 'resolve-mayor',
+                mayorMeepleId: decision.mayorMeepleId,
+                playerId: decision.playerId,
+                candidateMeepleIds: targets.map(({ meepleId }) => meepleId),
+            });
+            return true;
+        }
+
+        const pendingTile = this.pendingMeepleTile;
+        if (!pendingTile) return false;
+        if (this.pendingMayorContinuation === 'scoring') {
+            this.resolveCompletedFeatureComponents(pendingTile);
+            this.advanceTurn();
+            return true;
+        }
+        this.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+        return true;
+    }
+
     /** Advances to the next blocking action or completes the current turn. */
     private advanceTurn(): void {
         this.turnLifecycle.advanceTurn();
@@ -885,6 +1116,7 @@ export class GameState {
 
     /** Centralizes all blocking-action transitions made by the turn state. */
     transitionTo(action: TurnAction): void {
+        const mayorDecision = this.pendingMayorDecisions[0] ?? null;
         const context = {
             currentPlayerId: this.currentPlayer?.id ?? null,
             nextTileId: this.nextTile?.id ?? null,
@@ -893,6 +1125,12 @@ export class GameState {
             scoreEventIds: this.scoreEvents.map(({ id }) => id),
             pigDecisionIds: this.pendingPigDecisions.map(({ pigMeepleId }) => pigMeepleId),
             fairyTargetMeepleIds: this.getFairyPlacementTargets().map(({ meepleId }) => meepleId),
+            mayorDecision,
+            mayorCandidateMeepleIds: mayorDecision
+                ? this.getMayorReplacementTargetsWithoutAction(mayorDecision).map(
+                      ({ meepleId }) => meepleId,
+                  )
+                : [],
         };
         if (
             !isValidTurnTransition(this.currentTurnAction, action) ||
@@ -903,6 +1141,18 @@ export class GameState {
             );
         }
         this.currentTurnAction = action;
+    }
+
+    private getMayorReplacementTargetsWithoutAction(
+        decision: PendingMayorDecision,
+    ): MayorReplacementTarget[] {
+        if (!this.hasAvailableRegularMeeple(decision.playerId)) return [];
+        return getMayorReplacementTargets({
+            placedTiles: this.placedTiles,
+            players: this.players,
+            decision,
+            fairyMeepleId: this.fairyMeepleId,
+        });
     }
 
     /** Shows score-event meeples until their removal is confirmed by the player. */

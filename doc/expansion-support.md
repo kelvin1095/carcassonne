@@ -77,10 +77,16 @@ The Abbot expansion is not implemented. Abbot is separate from the implemented F
 - **End-game Watchmen:** Remaining Watchmen score five points plus the scorecard Thief value, or
   five points with no scorecard tile.
 
+### Messengers & Mayors
+
+- **Mayor:** A Mayor may be placed in an occupied city and has zero majority strength. When its
+  tile becomes enclosed by directly adjacent tiles, its owner may replace an opponent's regular
+  Meeple in the connected city. Attached Builders and the Fairy are removed with the opponent.
+
 ## Partial support
 
-The tile catalogs for Messengers & Mayors, Jousts & Crests, Siege & Defense, Castles & Bridges,
-Sheep & Shepherds, and Circus & Artists exist for editing and for the scoring lab. Their
-expansion-specific rules are not implemented in normal game setup.
+The tile catalogs for Jousts & Crests, Siege & Defense, Castles & Bridges, Sheep & Shepherds, and
+Circus & Artists exist for editing and for the scoring lab. Their expansion-specific rules are not
+implemented in normal game setup.
 
 Use [TODO.md](../TODO.md) for remaining expansion work.

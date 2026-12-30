@@ -53,3 +53,8 @@ export interface PendingPigDecision {
     playerId: string;
     points: number;
 }
+
+export interface PendingMayorDecision {
+    mayorMeepleId: string;
+    playerId: string;
+}

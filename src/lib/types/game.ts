@@ -43,6 +43,20 @@ export interface DragonState {
     direction: Direction;
 }
 
+export type DragonLocation =
+    | { type: 'play-area' }
+    | { type: 'board'; state: DragonState }
+    | { type: 'held-by-player'; playerId: string };
+
+export type FairyLocation = { type: 'play-area' } | { type: 'carried-by-meeple'; meepleId: string };
+
+export interface PlayAreaState {
+    dragon: DragonLocation;
+    fairy: FairyLocation;
+    towerFloorTokensRemaining: number;
+    stolenTile: TileDefinition | null;
+}
+
 export interface TowerState {
     tileX: number;
     tileY: number;
@@ -82,6 +96,12 @@ export type TurnAction =
     | { readonly type: 'place-meeple'; readonly tileId: string }
     | { readonly type: 'resolve-score'; readonly eventId: string }
     | { readonly type: 'resolve-pig'; readonly decisionId: string }
+    | {
+          readonly type: 'resolve-mayor';
+          readonly mayorMeepleId: string;
+          readonly playerId: string;
+          readonly candidateMeepleIds: readonly string[];
+      }
     | { readonly type: 'place-fairy'; readonly meepleIds: readonly string[] }
     | { readonly type: 'redeploy-held-dragon'; readonly playerId: string }
     | { readonly type: 'confirm-dragon-symbol'; readonly tileId: string }

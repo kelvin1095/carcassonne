@@ -24,9 +24,13 @@
 
 ### Messengers & Mayors
 
-- Mayor
-    - Only can be placed in city instead of a meeple. Can be placed in occupied cities. Has strength of 0 (in case of ties).
-    - When tile with mayor is surrounded by tiles, you can replace an opponents standard meeple with your own.
+**Implemented**
+
+- **Mayor:** A Mayor may be placed in an occupied city and has zero majority strength.
+  When its tile is enclosed on all four sides, its owner can replace an opponent's
+  standard Meeple in the connected city. Attached Builders and the Fairy are removed
+  with the target Meeple. Multiple Mayors resolve from the active player in turn order.
+
 - Scarecrow
     - Only can be placed on field instead of a meeple. Can be placed on occupied fields.
     - When tile with scarecrow is surrounded by tiles, can swap scarecrow with farmer or lay down to be treated as farmer.

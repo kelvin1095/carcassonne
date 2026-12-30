@@ -66,6 +66,55 @@ function pigTriggerTiles(coatOfArms: boolean): [SingleTileDefinition, SingleTile
     return [startingTile, finishingTile];
 }
 
+describe('shared play area', () => {
+    it('stores the Dragon, Fairy, tower floors, and stolen tile in one location', () => {
+        const game = new GameState([], baseGameTiles[0], [
+            'dragon-and-fairy',
+            'towers-and-thieves',
+        ]);
+        game.initializePlayers(2);
+
+        expect(game.playArea).toEqual({
+            dragon: { type: 'play-area' },
+            fairy: { type: 'play-area' },
+            towerFloorTokensRemaining: 20,
+            stolenTile: null,
+        });
+
+        game.dragonPlayerId = game.players[1]!.id;
+        expect(game.playArea.dragon).toEqual({
+            type: 'held-by-player',
+            playerId: game.players[1]!.id,
+        });
+
+        game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
+        expect(game.playArea.dragon).toEqual({
+            type: 'board',
+            state: { cellX: 0, cellY: 0, direction: 'east' },
+        });
+
+        const fairyId = game.players[0]!.meeples[0]!.id;
+        game.fairyMeepleId = fairyId;
+        expect(game.playArea.fairy).toEqual({
+            type: 'carried-by-meeple',
+            meepleId: fairyId,
+        });
+
+        game.fairyMeepleId = null;
+        game.towerFloorTokensRemaining = 17;
+        game.scorecardTile = baseGameTiles[0];
+        expect(game.playArea).toEqual({
+            dragon: {
+                type: 'board',
+                state: { cellX: 0, cellY: 0, direction: 'east' },
+            },
+            fairy: { type: 'play-area' },
+            towerFloorTokensRemaining: 17,
+            stolenTile: baseGameTiles[0],
+        });
+    });
+});
+
 function roadTile(id: string, roadEdges: ('east' | 'west')[]): SingleTileDefinition {
     return {
         id,
@@ -86,6 +135,28 @@ function roadTile(id: string, roadEdges: ('east' | 'west')[]): SingleTileDefinit
             },
         ],
     };
+}
+
+function mayorCityTile(
+    id: string,
+    cityEdges: ('north' | 'east' | 'south' | 'west')[],
+): SingleTileDefinition {
+    return createTile(id, {
+        edges: {
+            north: cityEdges.includes('north') ? 'city' : 'field',
+            east: cityEdges.includes('east') ? 'city' : 'field',
+            south: cityEdges.includes('south') ? 'city' : 'field',
+            west: cityEdges.includes('west') ? 'city' : 'field',
+        },
+        features: [
+            {
+                id: 'city',
+                type: 'city',
+                edges: cityEdges,
+                anchor: { x: 0.5, y: 0.5 },
+            },
+        ],
+    });
 }
 
 function goodsCityTiles(): [SingleTileDefinition, SingleTileDefinition] {
@@ -143,6 +214,198 @@ describe('tile rotation', () => {
 });
 
 describe('game turns', () => {
+    it('detaches the Fairy when replacing the Meeple carrying it', () => {
+        const center = mayorCityTile('center', ['north', 'east', 'south', 'west']);
+        const game = new GameState([], center, ['messengers-and-mayors', 'dragon-and-fairy']);
+        game.initializePlayers(2);
+        const mayor = game.players[0]!.meeples.find(({ type }) => type === 'mayor')!;
+        const fairyTarget = game.players[1]!.meeples.find(({ type }) => type === 'regular')!;
+        game.placedTiles = [
+            createPlacedTile(center, 0, 0, 0, [
+                { meepleId: mayor.id, featureId: 'city', cellX: 0, cellY: 0 },
+            ]),
+            createPlacedTile(mayorCityTile('north', ['south']), 0, -1),
+            createPlacedTile(mayorCityTile('west', ['east']), -1, 0),
+            createPlacedTile(mayorCityTile('east', ['west']), 1, 0, 0, [
+                { meepleId: fairyTarget.id, featureId: 'city', cellX: 1, cellY: 0 },
+            ]),
+        ];
+        game.fairyMeepleId = fairyTarget.id;
+        game.tileDeck = [mayorCityTile('south', ['north']), roadTile('spare', [])];
+
+        expect(game.placeNextTile(0, 1).placed).toBe(true);
+        expect(game.turnAction.type).toBe('resolve-mayor');
+        expect(game.resolveMayorReplacement(fairyTarget.id)).toBe(true);
+        expect(game.fairyMeepleId).toBeNull();
+        expect(
+            game.placedTiles
+                .flatMap(({ meeplePlacements }) => meeplePlacements)
+                .some(({ meepleId }) => meepleId === fairyTarget.id),
+        ).toBe(false);
+        expect(
+            game.placedTiles
+                .flatMap(({ meeplePlacements }) => meeplePlacements)
+                .some(({ meepleId }) => meepleId === mayor.id),
+        ).toBe(false);
+    });
+
+    it('encloses the active player’s Mayor and activates the interrupt', () => {
+        const center = mayorCityTile('center', ['north', 'east', 'south', 'west']);
+        const game = new GameState([], center, ['messengers-and-mayors']);
+        game.initializePlayers(2);
+        const opponentRegular = game.players[1]!.meeples.find(({ type }) => type === 'regular')!;
+        const mayor = game.players[0]!.meeples.find(({ type }) => type === 'mayor')!;
+        game.placedTiles = [
+            createPlacedTile(center, 0, 0, 0, [
+                { meepleId: mayor.id, featureId: 'city', cellX: 0, cellY: 0 },
+            ]),
+            createPlacedTile(mayorCityTile('north', ['south']), 0, -1),
+            createPlacedTile(mayorCityTile('west', ['east']), -1, 0),
+            createPlacedTile(mayorCityTile('east', ['west']), 1, 0, 0, [
+                { meepleId: opponentRegular.id, featureId: 'city', cellX: 1, cellY: 0 },
+            ]),
+        ];
+        game.tileDeck = [mayorCityTile('south', ['north']), roadTile('spare', [])];
+
+        expect(game.placeNextTile(0, 1).placed).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'resolve-mayor',
+            mayorMeepleId: mayor.id,
+            playerId: 'player_1',
+            candidateMeepleIds: [opponentRegular.id],
+        });
+
+        expect(game.resolveMayorReplacement(opponentRegular.id)).toBe(true);
+        expect(game.turnAction.type).toBe('place-meeple');
+    });
+
+    it('resolves an enclosed existing Mayor before the active player places a Meeple', () => {
+        const center = mayorCityTile('center', ['north', 'east', 'south', 'west']);
+        const game = new GameState([], center, ['messengers-and-mayors']);
+        game.initializePlayers(2);
+        const opponentRegular = game.players[0]!.meeples.find(({ type }) => type === 'regular')!;
+        const mayor = game.players[1]!.meeples.find(({ type }) => type === 'mayor')!;
+        game.placedTiles = [
+            createPlacedTile(center, 0, 0, 0, [
+                { meepleId: mayor.id, featureId: 'city', cellX: 0, cellY: 0 },
+            ]),
+            createPlacedTile(mayorCityTile('north', ['south']), 0, -1),
+            createPlacedTile(mayorCityTile('west', ['east']), -1, 0),
+            createPlacedTile(mayorCityTile('east', ['west']), 1, 0, 0, [
+                { meepleId: opponentRegular.id, featureId: 'city', cellX: 1, cellY: 0 },
+            ]),
+        ];
+        game.tileDeck = [mayorCityTile('south', ['north']), roadTile('spare', [])];
+
+        expect(game.placeNextTile(0, 1).placed).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'resolve-mayor',
+            mayorMeepleId: mayor.id,
+            playerId: 'player_2',
+            candidateMeepleIds: [opponentRegular.id],
+        });
+
+        expect(game.resolveMayorReplacement(opponentRegular.id)).toBe(true);
+        expect(game.turnAction.type).toBe('place-meeple');
+        expect(game.currentPlayerIndex).toBe(0);
+        expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toContainEqual(
+            {
+                meepleId: game.players[1]!.meeples.find(({ type }) => type === 'regular')!.id,
+                featureId: 'city',
+                cellX: 1,
+                cellY: 0,
+            },
+        );
+        expect(
+            game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements),
+        ).not.toContainEqual(expect.objectContaining({ meepleId: mayor.id }));
+    });
+
+    it('activates a Mayor placed on an already enclosed tile before scoring', () => {
+        const west = mayorCityTile('west', ['east']);
+        const game = new GameState([], west, ['messengers-and-mayors']);
+        game.initializePlayers(2);
+        const opponentRegular = game.players[1]!.meeples.find(({ type }) => type === 'regular')!;
+        const mayor = game.players[0]!.meeples.find(({ type }) => type === 'mayor')!;
+        game.placedTiles = [
+            createPlacedTile(west, 0, 0, 0, [
+                { meepleId: opponentRegular.id, featureId: 'city', cellX: 0, cellY: 0 },
+            ]),
+            createPlacedTile(mayorCityTile('north', ['south']), 1, -1),
+            createPlacedTile(mayorCityTile('east', ['west']), 2, 0),
+            createPlacedTile(mayorCityTile('south', ['north']), 1, 1),
+        ];
+        game.tileDeck = [
+            mayorCityTile('enclosed', ['north', 'east', 'south', 'west']),
+            roadTile('spare', []),
+        ];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        const target = getPendingMeeplePlacementTarget(game, 'city');
+        expect(game.placeMeeple(target, ['mayor'])).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'resolve-mayor',
+            mayorMeepleId: mayor.id,
+            playerId: 'player_1',
+            candidateMeepleIds: [opponentRegular.id],
+        });
+
+        expect(game.resolveMayorReplacement(opponentRegular.id)).toBe(true);
+        expect(game.turnAction.type).toBe('resolve-score');
+        expect(game.scoreEvents).toHaveLength(1);
+        expect(game.players[1]?.score).toBe(0);
+        expect(game.players[0]?.score).toBe(10);
+    });
+
+    it('resolves multiple activated Mayors in turn order starting after the active player', () => {
+        const start = createTile('queue-start');
+        const game = new GameState([], start, ['messengers-and-mayors']);
+        game.initializePlayers(3);
+        const firstTarget = game.players[0]!.meeples.find(({ type }) => type === 'regular')!;
+        const secondTarget = game.players[0]!.meeples.filter(({ type }) => type === 'regular')[1]!;
+        const secondPlayerMayor = game.players[1]!.meeples.find(({ type }) => type === 'mayor')!;
+        const thirdPlayerMayor = game.players[2]!.meeples.find(({ type }) => type === 'mayor')!;
+        const isolatedCity = (id: string) => mayorCityTile(id, []);
+
+        game.placedTiles = [
+            createPlacedTile(start, 0, 0),
+            createPlacedTile(isolatedCity('first-mayor'), -1, 1, 0, [
+                { meepleId: firstTarget.id, featureId: 'city', cellX: -1, cellY: 1 },
+                { meepleId: secondPlayerMayor.id, featureId: 'city', cellX: -1, cellY: 1 },
+            ]),
+            createPlacedTile(isolatedCity('second-mayor'), 1, 1, 0, [
+                { meepleId: secondTarget.id, featureId: 'city', cellX: 1, cellY: 1 },
+                { meepleId: thirdPlayerMayor.id, featureId: 'city', cellX: 1, cellY: 1 },
+            ]),
+            createPlacedTile(start, -2, 1),
+            createPlacedTile(start, -1, 0),
+            createPlacedTile(start, -1, 2),
+            createPlacedTile(start, 2, 1),
+            createPlacedTile(start, 1, 0),
+            createPlacedTile(start, 1, 2),
+        ];
+        game.tileDeck = [createTile('queue-enclosing'), createTile('spare')];
+
+        expect(game.placeNextTile(0, 1).placed).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'resolve-mayor',
+            playerId: 'player_2',
+            mayorMeepleId: secondPlayerMayor.id,
+        });
+
+        expect(game.resolveMayorReplacement(firstTarget.id)).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'resolve-mayor',
+            playerId: 'player_3',
+            mayorMeepleId: thirdPlayerMayor.id,
+        });
+        expect(game.resolveMayorReplacement(secondTarget.id)).toBe(true);
+        expect(game.turnAction).toMatchObject({
+            type: 'place-meeple',
+            tileId: 'queue-enclosing',
+        });
+    });
+
     it('uses a magic portal to place on an unoccupied incomplete remote feature', () => {
         const startingTile = roadTile('portal-start', ['west']);
         const portalTile: SingleTileDefinition = {

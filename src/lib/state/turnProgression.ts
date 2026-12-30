@@ -1,6 +1,6 @@
 import { getDragonHoardLocation } from '#lib/game/dragon.ts';
 import type { ScoreEvent, TurnAction } from '#lib/types/game.ts';
-import type { PendingPigDecision } from '#lib/types/meeple.ts';
+import type { PendingMayorDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
 /** Selects the next blocking action after the Meeple phase and scoring. */
@@ -48,6 +48,8 @@ export interface TurnTransitionContext {
     scoreEventIds: readonly string[];
     pigDecisionIds: readonly string[];
     fairyTargetMeepleIds: readonly string[];
+    mayorDecision?: PendingMayorDecision | null;
+    mayorCandidateMeepleIds?: readonly string[];
 }
 
 /** Validates IDs and references carried by a blocking turn action. */
@@ -63,6 +65,15 @@ export function isValidTurnActionPayload(
             return context.scoreEventIds.includes(action.eventId);
         case 'resolve-pig':
             return context.pigDecisionIds.includes(action.decisionId);
+        case 'resolve-mayor':
+            return (
+                action.mayorMeepleId === context.mayorDecision?.mayorMeepleId &&
+                action.playerId === context.mayorDecision?.playerId &&
+                action.candidateMeepleIds.length > 0 &&
+                action.candidateMeepleIds.every((meepleId) =>
+                    context.mayorCandidateMeepleIds?.includes(meepleId),
+                )
+            );
         case 'place-fairy':
             return (
                 action.meepleIds.length > 0 &&
@@ -97,7 +108,8 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             from.type === 'draw-or-place-tile' ||
             from.type === 'resolve-score' ||
             from.type === 'resolve-pig' ||
-            from.type === 'orient-dragon'
+            from.type === 'orient-dragon' ||
+            from.type === 'resolve-mayor'
         );
     }
 
@@ -105,6 +117,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
         case 'draw-or-place-tile':
             return [
                 'place-meeple',
+                'resolve-mayor',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
                 'confirm-tower-effect',
@@ -114,6 +127,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
         case 'place-meeple':
             return [
                 'draw-or-place-tile',
+                'resolve-mayor',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
                 'place-dragon-hoard',
@@ -134,6 +148,20 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'place-fairy',
                 'place-dragon-hoard',
                 'confirm-builder-double-turn',
+                'game-over',
+            ].includes(to.type);
+        case 'resolve-mayor':
+            return [
+                'resolve-mayor',
+                'place-meeple',
+                'resolve-score',
+                'resolve-pig',
+                'place-fairy',
+                'place-dragon-hoard',
+                'confirm-builder-double-turn',
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'confirm-dragon-symbol',
                 'game-over',
             ].includes(to.type);
         case 'resolve-pig':
@@ -164,9 +192,13 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 to.type,
             );
         case 'confirm-tower-effect':
-            return ['place-meeple', 'resolve-score', 'draw-or-place-tile', 'game-over'].includes(
-                to.type,
-            );
+            return [
+                'resolve-mayor',
+                'place-meeple',
+                'resolve-score',
+                'draw-or-place-tile',
+                'game-over',
+            ].includes(to.type);
         case 'select-thief-tower-floors':
             return ['confirm-tower-effect', 'game-over'].includes(to.type);
         case 'orient-dragon':

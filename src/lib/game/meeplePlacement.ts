@@ -102,6 +102,12 @@ export function resolveMeeplePlacement(
         availableMeeples.find((meeple) => meeple.type === type),
     );
     if (meeples.some((meeple) => !meeple)) return null;
+    if (
+        meepleTypes.includes('builder') &&
+        !meepleTypes.some((type) => type === 'regular' || type === 'large')
+    ) {
+        return null;
+    }
 
     return meeples.filter((meeple): meeple is Meeple => meeple !== undefined);
 }

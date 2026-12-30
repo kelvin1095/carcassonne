@@ -74,4 +74,31 @@ describe('turn transitions', () => {
             isValidTurnActionPayload({ type: 'place-meeple', tileId: 'wrong-tile' }, context),
         ).toBe(false);
     });
+
+    it('validates Mayor ownership and replacement candidates', () => {
+        const action = {
+            type: 'resolve-mayor' as const,
+            mayorMeepleId: 'mayor-1',
+            playerId: 'player-1',
+            candidateMeepleIds: ['regular-2'],
+        };
+        const context = {
+            currentPlayerId: 'player-1',
+            nextTileId: 'next',
+            pendingMeepleTileId: 'pending',
+            pendingBuilderPlayerId: null,
+            scoreEventIds: [],
+            pigDecisionIds: [],
+            fairyTargetMeepleIds: [],
+            mayorDecision: { mayorMeepleId: 'mayor-1', playerId: 'player-1' },
+            mayorCandidateMeepleIds: ['regular-2'],
+        };
+
+        expect(isValidTurnActionPayload(action, context)).toBe(true);
+        expect(
+            isValidTurnActionPayload({ ...action, candidateMeepleIds: ['other-regular'] }, context),
+        ).toBe(false);
+        expect(isValidTurnTransition({ type: 'draw-or-place-tile' }, action)).toBe(true);
+        expect(isValidTurnTransition(action, { type: 'place-meeple', tileId: 'tile' })).toBe(true);
+    });
 });
