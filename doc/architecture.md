@@ -89,7 +89,7 @@ enclosure/Meeple continuation, score presentation, and return-to-draw behavior.
 a separate Builder domain manager.
 
 `TurnAction` is the single description of the blocking operation the UI may perform. See
-[Turn actions](./turn_actions.md) for the canonical action order and invariants.
+[Turn actions](./turn-actions.md) for the canonical action order and invariants.
 
 ## Rule modules
 

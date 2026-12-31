@@ -100,7 +100,7 @@ Project conventions:
 
 - [Terminology](./doc/terminology.md)
 - [Coding standards](./doc/coding-standards.md)
-- [Turn actions](./doc/turn_actions.md)
+- [Turn actions](./doc/turn-actions.md)
 - [Architecture](./doc/architecture.md)
 - [Tile data format](./doc/tile-data-format.md)
 - [Deck and startup](./doc/deck-and-startup.md)

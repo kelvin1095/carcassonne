@@ -128,4 +128,4 @@ The state queue presents:
 7. End-game game-over.
 
 End-game scoring runs once. `endGameScoringResolved` prevents repeat application, and score events
-cannot apply points again. See [Turn actions](./turn_actions.md) for the blocking-action priority.
+cannot apply points again. See [Turn actions](./turn-actions.md) for the blocking-action priority.

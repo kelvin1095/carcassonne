@@ -190,10 +190,6 @@
 - You may place your ringmistress via the magic portal according to the usual rules.
 - The scoring of acrobats does not trigger the fairy bonus. (10/2025)
 
-## The Abbot
-
-- Removing the abbot does not trigger the fairy bonus. (10/2025)
-
 # Exp. 4 - Towers & Thieves
 
 ## Exp. 5 - Messengers & Mayors
@@ -277,10 +273,6 @@
 - You may not use a mayor's ability to replace a ringmistress. You can only replace standard meeples. (10/2025)
 - You may not use a mayor's ability to replace a standard meeple for a ringmistress. You can only replace a standard meeple for a standard meeple. (10/2025)
 - You may not use a scarecrow's ability to replace it for a ringmistress. You can only replace it for a standard meeple or lay it down. (10/2025)
-
-## The Abbot
-
-- Town hall tiles affect the abbot scoring when removed, since this tile does not count for monasteries or gardens. (10/2025)
 
 # Exp. 6 - Jousts & Crests
 
@@ -373,10 +365,6 @@
 ## Exp. 10 - Circus & Artists
 
 - When scoring a performance token, your shepherd meeple is taken into account.
-
-## The Abbot
-
-- If you remove your abbot, you will score points for any vineyards adjacent to its monastery or garden. (01/2026)
 
 # Exp. 10 - Circus & Artists
 
