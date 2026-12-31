@@ -123,6 +123,7 @@ export class GameState {
     scoreEvents = $state<ScoreEvent[]>([]);
     gameOver = $state(false);
     endGameScoringResolved = false;
+    endGameTownHallPlacementActive = $state(false);
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
     );
@@ -270,6 +271,7 @@ export class GameState {
             this.gameOver ||
             action.type !== 'choose-tile-source' ||
             action.playerId !== player?.id ||
+            (this.endGameTownHallPlacementActive && source !== 'townHall') ||
             (source === 'townHall' && isRiverBuildingPhase(this.tileDeck)) ||
             (source === 'townHall' && (!player?.townHallAvailable || !this.townHallTile))
         ) {

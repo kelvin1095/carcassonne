@@ -17,6 +17,7 @@ import { isRiverBuildingPhase } from '#lib/state/deckState.ts';
 export interface TurnLifecycleHost {
     gameOver: boolean;
     endGameScoringResolved: boolean;
+    endGameTownHallPlacementActive: boolean;
     players: Player[];
     currentPlayerIndex: number;
     readonly currentPlayer: Player | null;
@@ -49,6 +50,43 @@ export interface TurnLifecycleHost {
 export class TurnLifecycle {
     constructor(private readonly host: TurnLifecycleHost) {}
 
+    private beginNextEndGameTownHallPlacement(): boolean {
+        if (!this.host.endGameTownHallPlacementActive) {
+            const firstIndex = this.host.players.findIndex(
+                (player) =>
+                    player.townHallAvailable &&
+                    this.host.selectedExpansionIds.includes('messengers-and-mayors') &&
+                    this.host.townHallTile !== null,
+            );
+            if (firstIndex < 0) return false;
+            this.host.endGameTownHallPlacementActive = true;
+            this.host.currentPlayerIndex = firstIndex;
+        } else {
+            const playerCount = this.host.players.length;
+            let nextIndex = -1;
+            for (let offset = 1; offset <= playerCount; offset++) {
+                const candidateIndex =
+                    (this.host.currentPlayerIndex + offset) % playerCount;
+                const candidate = this.host.players[candidateIndex];
+                if (candidate?.townHallAvailable) {
+                    nextIndex = candidateIndex;
+                    break;
+                }
+            }
+            if (nextIndex < 0) {
+                this.host.endGameTownHallPlacementActive = false;
+                return false;
+            }
+            this.host.currentPlayerIndex = nextIndex;
+        }
+
+        this.host.transitionTo({
+            type: 'choose-tile-source',
+            playerId: this.host.currentPlayer!.id,
+        });
+        return true;
+    }
+
     completeTurn(): void {
         const completedTileTurn = this.host.pendingMeepleTile !== null;
         this.host.pendingMeepleTile = null;
@@ -64,6 +102,7 @@ export class TurnLifecycle {
         if (completion.type === 'end-game') {
             this.host.pendingBuilderDoubleTurn = null;
             this.host.builderDoubleTurnActive = false;
+            if (this.beginNextEndGameTownHallPlacement()) return;
             this.resolveEndGameScoring();
         } else if (completion.type === 'builder-bonus') {
             this.host.transitionTo({
@@ -106,6 +145,8 @@ export class TurnLifecycle {
 
     resolveEndGameScoring(): void {
         if (this.host.gameOver || this.host.endGameScoringResolved) return;
+        if (this.host.endGameTownHallPlacementActive) return;
+        if (this.beginNextEndGameTownHallPlacement()) return;
 
         if (!this.host.isEndGameScoringEnabled()) {
             this.host.endGameScoringResolved = true;

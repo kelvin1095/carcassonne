@@ -41,6 +41,52 @@ describe('Town Hall turn source', () => {
         return game;
     }
 
+    it('forces remaining Town Halls before ending the game', () => {
+        const game = new GameState(
+            [createTile('next')],
+            createTile('start'),
+            ['messengers-and-mayors'],
+            [],
+            undefined,
+            [],
+            { townHallTile, enableEndGameScoring: false },
+        );
+        game.initializePlayers(2);
+        game.initializeDeck();
+        game.tileDeck = [];
+        game.pendingMeepleTile = {
+            tile: createTile('last'),
+            x: 0,
+            y: 1,
+            rotation: 0,
+            meeplePlacements: [],
+        };
+
+        game.completeTurn();
+
+        expect(game.endGameTownHallPlacementActive).toBe(true);
+        expect(game.turnAction).toEqual({
+            type: 'choose-tile-source',
+            playerId: game.players[0]!.id,
+        });
+        expect(game.chooseTileSource('draw')).toBe(false);
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        game.skipMeeple();
+
+        expect(game.turnAction).toEqual({
+            type: 'choose-tile-source',
+            playerId: game.players[1]!.id,
+        });
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.placeNextTile(2, 0).placed).toBe(true);
+        game.skipMeeple();
+
+        expect(game.gameOver).toBe(true);
+        expect(game.endGameTownHallPlacementActive).toBe(false);
+        expect(game.players.every((player) => !player.townHallAvailable)).toBe(true);
+    });
+
     it('places a Town Hall without consuming the deck or triggering a Builder', () => {
         const start = createTile('road-start', {
             edges: { east: 'road' },

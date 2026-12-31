@@ -147,6 +147,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
     if (from.type === to.type) {
         return (
             from.type === 'draw-or-place-tile' ||
+            from.type === 'choose-tile-source' ||
             from.type === 'resolve-score' ||
             from.type === 'resolve-pig' ||
             from.type === 'resolve-messenger' ||

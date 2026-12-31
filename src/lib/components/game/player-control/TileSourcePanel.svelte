@@ -6,10 +6,12 @@
         playerName,
         townHallTile,
         onSelect,
+        allowDraw = true,
     }: {
         playerName: string;
         townHallTile: TileDefinition;
         onSelect: (source: 'draw' | 'townHall') => void;
+        allowDraw?: boolean;
     } = $props();
 </script>
 
@@ -18,7 +20,9 @@
         <div class="source-copy">
             <p class="body-title">Choose this turn's tile</p>
             <p class="body-muted">
-                {playerName} may draw the next land tile or place their Town Hall instead.
+                {allowDraw
+                    ? `${playerName} may draw the next land tile or place their Town Hall instead.`
+                    : `${playerName} must place their remaining Town Hall.`}
             </p>
         </div>
         <div class="town-hall-preview">
@@ -32,9 +36,11 @@
     <button type="button" class="secondary-action" onclick={() => onSelect('townHall')}>
         Place Town Hall
     </button>
-    <button type="button" class="primary-action" onclick={() => onSelect('draw')}>
-        Draw land tile
-    </button>
+    {#if allowDraw}
+        <button type="button" class="primary-action" onclick={() => onSelect('draw')}>
+            Draw land tile
+        </button>
+    {/if}
 </footer>
 
 <style>

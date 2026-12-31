@@ -353,6 +353,7 @@
             <TileSourcePanel
                 playerName={activeControlPlayer?.name ?? 'Player'}
                 townHallTile={game.townHallTile}
+                allowDraw={!game.endGameTownHallPlacementActive}
                 onSelect={(source) => game.chooseTileSource(source)}
             />
         {:else if activeControlPanelMode === 'placing-tile'}

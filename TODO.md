@@ -31,37 +31,6 @@
 - Implement the Abbot expansion (pending scanned tiles for garden art).
 - See [Expansion support](./doc/expansion-support.md) for implemented expansions.
 
-### Messengers & Mayors
-
-- Force remaining Town Hall placement after the land-tile deck is exhausted and delay game end
-  until all player Town Halls have been placed.
-- Prevent unrelated road/city components from being re-scored when a Town Hall is placed beside
-  them. This is a separate bug from the normal Town Hall completion rule: placing a Town Hall
-  does complete a road or city when it occupies that feature's open edge, and the edge-specific
-  logic in `getFeatureComponent()` must continue to treat that boundary as closed.
-    - In `getFeatureComponentsForTile()`, the broad Town Hall branch currently checks only whether
-      a road/city component feature is on an orthogonally adjacent tile. It does not verify that
-      the component itself has an open edge facing the Town Hall. A Town Hall placed beside a
-      tile on a field edge can therefore include that tile's unrelated road/city component.
-    - Also ensure only components touched by the placement are scored. The `placedTile` itself
-      does not have road/city features, so the affected-component query must use exact edge
-      connections from the component feature to the Town Hall cell rather than tile adjacency alone.
-    - The re-inclusion case matters because `resolvePostPlacementScoring()` processes every
-      completed component and applies goods, coat-of-arms/city, and pig effects. An already
-      completed city that is merely adjacent to the Town Hall on another edge could therefore be
-      re-awarded by a later Town Hall placement. This must not happen even when the city was
-      completed earlier and is no longer newly affected.
-    - Example: a city or road on tile A is already complete and has a field edge facing a Town
-      Hall on tile B. The Town Hall closes no city/road boundary because the shared edge is
-      field-to-Town Hall. The placement must not include the city/road component in the
-      post-placement scoring pass.
-    - Example: a city on tile A has an open city edge on its east side, and the Town Hall is
-      placed immediately east of it. That exact city edge now meets the Town Hall boundary and
-      the city should be considered complete and score normally.
-    - Add a focused test with both cases: one where the Town Hall touches a non-feature field edge
-      and must not re-score the adjacent completed city/road, and one where it touches the exact
-      open city/road edge and must complete and score the component.
-
 ### Jousts & Crests
 
 - Tournament Tile

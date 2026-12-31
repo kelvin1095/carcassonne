@@ -273,8 +273,18 @@ export function getFeatureComponentsForTile(
                 )) ||
             (hasTownHallEdge &&
                 (component.type === 'road' || component.type === 'city') &&
-                component.features.some(({ x, y }) =>
-                    newCells.some((cell) => Math.abs(x - cell.x) + Math.abs(y - cell.y) === 1),
+                component.features.some(
+                    ({ x, y, feature }) =>
+                        feature.edges.some((edge) => {
+                            const neighbour = getBoundaryNeighbour(edge);
+                            return (
+                                neighbour &&
+                                newCells.some(
+                                    (cell) =>
+                                        cell.x === x + neighbour.x && cell.y === y + neighbour.y,
+                                )
+                            );
+                        }),
                 )),
     );
 }

@@ -39,6 +39,54 @@ function roadTile(id: string, edges: ('east' | 'west')[], x: number, y: number):
     return { tile, x, y, rotation: 0, meeplePlacements: [] };
 }
 
+function cityTile(
+    id: string,
+    edges: ('north' | 'east' | 'south' | 'west')[],
+    x: number,
+    y: number,
+): PlacedTile {
+    const tile: SingleTileDefinition = {
+        id,
+        image: '',
+        category: 'regular',
+        edges: {
+            ...fieldEdges,
+            ...Object.fromEntries(edges.map((edge) => [edge, 'city'])),
+        },
+        features: [
+            {
+                id: 'city',
+                type: 'city',
+                edges,
+                anchor: { x: 0.5, y: 0.5 },
+            },
+        ],
+    };
+
+    return { tile, x, y, rotation: 0, meeplePlacements: [] };
+}
+
+function townHallAt(x: number, y: number): PlacedTile {
+    return {
+        tile: {
+            id: 'town-hall',
+            image: '',
+            category: 'townHall',
+            edges: {
+                north: 'townHall',
+                east: 'townHall',
+                south: 'townHall',
+                west: 'townHall',
+            },
+            features: [],
+        },
+        x,
+        y,
+        rotation: 0,
+        meeplePlacements: [],
+    };
+}
+
 describe('feature components', () => {
     it('returns null when the requested tile or feature is absent', () => {
         const tile = roadTile('road', ['east'], 0, 0);
@@ -83,6 +131,26 @@ describe('feature components', () => {
         expect(component?.complete).toBe(true);
         expect(component?.features).toHaveLength(1);
         expect(getFeatureComponentsForTile([road, townHall], townHall)).toContainEqual(component);
+    });
+
+    it('does not include an already completed city on a town hall field edge', () => {
+        const city = cityTile('city-field', [], 0, 0);
+        const townHall = townHallAt(1, 0);
+
+        const component = getFeatureComponent([city, townHall], 0, 0, 'city');
+
+        expect(component?.complete).toBe(true);
+        expect(getFeatureComponentsForTile([city, townHall], townHall)).not.toContainEqual(component);
+    });
+
+    it('completes and includes a city on the exact town hall edge', () => {
+        const city = cityTile('city-edge', ['east'], 0, 0);
+        const townHall = townHallAt(1, 0);
+
+        const component = getFeatureComponent([city, townHall], 0, 0, 'city');
+
+        expect(component?.complete).toBe(true);
+        expect(getFeatureComponentsForTile([city, townHall], townHall)).toContainEqual(component);
     });
 
     it('returns one component for a road connected across multiple tiles', () => {
