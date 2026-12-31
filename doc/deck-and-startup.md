@@ -6,21 +6,23 @@
 calls `getExpansionTileSetup()` to choose the starting tile, opening tiles, regular deck, opening
 choice, and Tower deck.
 
-The setup route then constructs `GameState`, initializes players, and initializes the deck:
+The setup route constructs `GameState` and initializes the players and deck through the setup boundary:
 
 ```text
 GameSetup
   -> getExpansionTileSetup()
   -> new GameState(...)
-  -> initializePlayers()
-  -> initializeDeck()
+  -> initializeSetup(playerCount)
   -> GamePlay
 ```
 
-`initializePlayers()` delegates player creation and supply initialization to `PlayerManager`.
-It assigns players, Meeples, scores, goods, and colors. `SetupService` validates player count and
-expansion input independently of the UI. Neither setup nor player initialization recovers or
-persists a previous game. Reloading the page creates a new setup state.
+`initializeSetup()` delegates player creation and supply initialization to `PlayerManager` and
+deck creation to `DeckManager`. It validates setup input independently of the UI before mutating
+the game. `SetupService` validates player count and expansion input.
+
+Neither setup nor player initialization recovers or persists a previous game. Reloading the page
+creates a new setup state. Snapshot recovery is handled separately by `gameSnapshot.ts` and
+`GameState.restoreSnapshot()`.
 
 ## Deck construction
 

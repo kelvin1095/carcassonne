@@ -1,4 +1,10 @@
-import type { Direction, MeeplePlacement, PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
+import type {
+    Direction,
+    MeeplePlacement,
+    PlacedTile,
+    TileDeckEntry,
+    TileDefinition,
+} from '#lib/types/tiles.ts';
 import type { MeepleType } from '#lib/types/meeple.ts';
 
 export type ExpansionId =
@@ -18,6 +24,41 @@ export type ExpansionId =
 export interface GameSetupOptions {
     playerCount: number;
     selectedExpansionIds: ExpansionId[];
+}
+
+export interface GameSnapshotSetup {
+    selectedExpansionIds: ExpansionId[];
+    options: GameStateOptions;
+}
+
+export interface GameSnapshot {
+    setup: GameSnapshotSetup;
+    tileDeck: TileDeckEntry[];
+    towerTileDeck: TileDefinition[];
+    playArea: PlayAreaState;
+    deckReady: boolean;
+    placedTiles: PlacedTile[];
+    towers: TowerState[];
+    rotation: number;
+    players: import('#lib/types/player.ts').Player[];
+    currentPlayerIndex: number;
+    turnAction: TurnAction;
+    pendingMeepleTile: PlacedTile | null;
+    pendingFairyDecision: boolean;
+    pendingHeldDragonHoard: { cellX: number; cellY: number } | null;
+    pendingMessengerDecisions: import('#lib/types/meeple.ts').PendingMessengerDecision[];
+    pendingPigDecisions: import('#lib/types/meeple.ts').PendingPigDecision[];
+    pendingEnclosureDecisions: import('#lib/types/meeple.ts').PendingEnclosureDecision[];
+    pendingBuilderDoubleTurn: { playerId: string; meepleIds: string[] } | null;
+    builderDoubleTurnActive: boolean;
+    scoreEvents: ScoreEvent[];
+    gameOver: boolean;
+    endGameScoringResolved: boolean;
+    endGameTownHallPlacementActive: boolean;
+    selectedNextTileChoice: { choiceId: string; tile: TileDefinition } | null;
+    selectedTileSource: 'draw' | 'townHall' | null;
+    includeDragonSymbolsOnNextDraw: boolean;
+    enclosureContinuation: 'place-meeple' | 'scoring';
 }
 
 export interface GameStateOptions {

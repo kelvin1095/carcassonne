@@ -43,6 +43,14 @@ export class EnclosureManager {
 
     constructor(private readonly host: EnclosureManagerHost) {}
 
+    get continuationState(): 'place-meeple' | 'scoring' {
+        return this.continuation;
+    }
+
+    restoreContinuation(continuation: 'place-meeple' | 'scoring'): void {
+        this.continuation = continuation;
+    }
+
     queueForPlacement(
         selectedMeeples: readonly Meeple[],
         continuation: 'place-meeple' | 'scoring',

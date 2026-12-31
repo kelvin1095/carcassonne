@@ -1,6 +1,6 @@
 import type { MeepleDefinition, MeepleType } from '#lib/types/meeple.ts';
 
-export const meepleDefinitions: Record<MeepleType, MeepleDefinition> = {
+export const meepleDefinitions: Readonly<Record<MeepleType, Readonly<MeepleDefinition>>> = {
     regular: {
         name: 'Regular meeple',
         expansionId: null,
@@ -148,3 +148,15 @@ export const meepleDefinitions: Record<MeepleType, MeepleDefinition> = {
         canShareOccupiedFeature: false,
     },
 };
+
+function deepFreeze<T>(value: T): T {
+    if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+        for (const nested of Object.values(value as Record<string, unknown>)) {
+            deepFreeze(nested);
+        }
+        Object.freeze(value);
+    }
+    return value;
+}
+
+deepFreeze(meepleDefinitions);

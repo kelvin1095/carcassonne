@@ -60,6 +60,9 @@ export type TurnCompletion =
 export interface TurnTransitionContext {
     currentPlayerId: string | null;
     nextTileId: string | null;
+    gameOver?: boolean;
+    dragonOnBoard?: boolean;
+    heldDragonPlayerId?: string | null;
     pendingMeepleTileId: string | null;
     pendingBuilderPlayerId: string | null;
     scoreEventIds: readonly string[];
@@ -78,7 +81,13 @@ export function isValidTurnActionPayload(
     action: TurnAction,
     context: TurnTransitionContext,
 ): boolean {
+    const gameOver = context.gameOver === true;
+    if (gameOver) {
+        return action.type === 'game-over';
+    }
     switch (action.type) {
+        case 'game-over':
+            return gameOver;
         case 'place-meeple':
         case 'place-dragon-hoard':
             return action.tileId === context.pendingMeepleTileId;
@@ -100,7 +109,8 @@ export function isValidTurnActionPayload(
             return (
                 action.mayorMeepleId === context.mayorDecision?.mayorMeepleId &&
                 action.playerId === context.mayorDecision?.playerId &&
-                action.candidateMeepleIds.length > 0 &&
+                action.candidateMeepleIds.length ===
+                    (context.mayorCandidateMeepleIds?.length ?? 0) &&
                 action.candidateMeepleIds.every((meepleId) =>
                     context.mayorCandidateMeepleIds?.includes(meepleId),
                 )
@@ -114,12 +124,18 @@ export function isValidTurnActionPayload(
         case 'place-fairy':
             return (
                 action.meepleIds.length > 0 &&
+                action.meepleIds.length === context.fairyTargetMeepleIds.length &&
                 action.meepleIds.every((meepleId) =>
                     context.fairyTargetMeepleIds.includes(meepleId),
                 )
             );
         case 'redeploy-held-dragon':
-            return action.playerId === context.currentPlayerId;
+            return (
+                action.playerId === context.currentPlayerId &&
+                action.playerId === context.heldDragonPlayerId
+            );
+        case 'orient-dragon':
+            return context.dragonOnBoard === true;
         case 'choose-tile-source':
             return (
                 action.playerId === context.currentPlayerId && context.townHallAvailable === true

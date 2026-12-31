@@ -19,8 +19,7 @@
             tileSetup.towerTiles,
             { ...(tileSetup.townHallTile ? { townHallTile: tileSetup.townHallTile } : {}) },
         );
-        newGame.initializePlayers(options.playerCount);
-        newGame.initializeDeck();
+        newGame.initializeSetup(options.playerCount);
         game = newGame;
     }
 </script>

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
+import type { ExpansionId } from '#lib/types/game.ts';
+import type { TileDefinition } from '#lib/types/tiles.ts';
 import { GameState } from './game.svelte.ts';
 import { createTile } from '../game/__tests__/factories.ts';
 
@@ -15,6 +17,36 @@ describe('setup validation', () => {
         expect(
             () => new GameState([], createTile('start'), ['dragon-and-fairy', 'dragon-and-fairy']),
         ).toThrow(/Duplicate expansion IDs/);
+    });
+
+    it('initializes players and deck through one setup command', () => {
+        const game = new GameState([createTile('next')], createTile('start'));
+
+        game.initializeSetup(3);
+
+        expect(game.players).toHaveLength(3);
+        expect(game.deckReady).toBe(true);
+        expect(game.currentPlayer?.id).toBe('player_1');
+    });
+
+    it('uses constructor expansion state as the only expansion setup source', () => {
+        const expansionIds: ExpansionId[] = ['dragon-and-fairy'];
+        const game = new GameState([], createTile('start'), expansionIds);
+        expansionIds.push('towers-and-thieves');
+
+        game.initializeSetup(2);
+
+        expect(game.selectedExpansionIds).toEqual(['dragon-and-fairy']);
+        expect(
+            game.players.every((player) => player.meeples.some(({ type }) => type === 'regular')),
+        ).toBe(true);
+    });
+
+    it('rejects unsupported expansion IDs at runtime', () => {
+        const invalidExpansionIds = ['unknown-expansion'] as never[];
+        expect(
+            () => new GameState([], createTile('start'), invalidExpansionIds as never[]),
+        ).toThrow(/Unsupported expansion ID/);
     });
 });
 

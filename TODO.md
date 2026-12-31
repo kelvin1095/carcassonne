@@ -14,17 +14,17 @@ coordination at the same time.
 
 ## 1. Local-game hardening
 
-- Validate setup inputs and player counts independently of the UI.
-- Validate placement coordinates, Meeple targets, turn actions, payload IDs, and tile ownership at
-  the domain boundary.
-- Introduce a plain, serializable game snapshot separate from Svelte reactive state.
-- Keep public state mutation behind `GameState` commands.
-- Make setup data and immutable catalog values difficult to mutate accidentally.
-- Separate setup, board and deck, turn and interruption, and expansion orchestration responsibilities.
+Completed local-hardening work includes setup and player-count validation, domain-boundary turn
+action validation, a plain serializable snapshot codec, immutable catalog values, and focused
+snapshot/state tests.
+
+Remaining local-hardening work:
+
+- Validate placement coordinates, Meeple targets, tile ownership, and turn payload IDs at every
+  public domain boundary.
 - Move clockwise turn ordering and active-control-player calculations into shared helpers.
-- Keep pure game rules in `src/lib/game/` and reactive UI orchestration in `src/lib/state/`.
 - Add focused browser tests for tile placement, Meeple placement, and one blocking interruption.
-- Add snapshot round-trip and state recovery tests.
+- Add browser-level snapshot round-trip and recovery tests.
 
 ## 2. UI, mobile, and accessibility
 

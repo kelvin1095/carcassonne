@@ -33,7 +33,7 @@ not calculate turn order or apply scores.
 
 The setup route calls `getExpansionTileSetup()` to choose the starting tile, opening river tiles,
 regular deck, and Tower tiles. It constructs `GameState`, initializes players, and initializes
-the deck.
+the deck through `initializeSetup()`.
 
 ## Main game flow
 
@@ -41,8 +41,7 @@ the deck.
 GameSetup
   -> getExpansionTileSetup()
   -> GameState
-  -> initializePlayers()
-  -> initializeDeck()
+  -> initializeSetup(playerCount)
   -> GamePlay
 
 draw or place tile
@@ -82,6 +81,7 @@ The state modules have separate jobs:
 - `dragonFairyManager.svelte.ts`, `towerThiefManager.svelte.ts`, and `playerManager.ts`
   isolate their respective live-game concerns.
 - `setupService.ts` validates setup inputs and owns setup validation rules.
+- `gameSnapshot.ts` copies, validates, and deserializes plain game snapshots.
 
 `TowerThiefManager` owns Tower and Thief acknowledgement sequencing, including stolen draws,
 enclosure/Meeple continuation, score presentation, and return-to-draw behavior.

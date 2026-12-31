@@ -8,6 +8,7 @@ import type {
     TowerState,
     TurnAction,
     GameStateOptions,
+    GameSnapshot,
 } from '#lib/types/game.ts';
 import {
     type PlacedTile,
@@ -17,6 +18,7 @@ import {
     type FeatureType,
     type Direction,
     type MeeplePlacementTarget,
+    type MeeplePlacement,
 } from '#lib/types/tiles.ts';
 import { shuffleTiles } from '#lib/game/deck.ts';
 import type { Player } from '#lib/types/player.ts';
@@ -26,6 +28,9 @@ import type {
     PendingEnclosureDecision,
     PendingMessengerDecision,
     PendingPigDecision,
+    PendingMayorDecision,
+    PendingScarecrowDecision,
+    Meeple,
 } from '#lib/types/meeple.ts';
 import { getDisplayPlacedTiles } from '#lib/game/scorePresentation.ts';
 import { type MayorReplacementTarget } from '#lib/game/mayor.ts';
@@ -46,6 +51,7 @@ import { ScoringPresentationManager } from '#lib/state/scoringPresentationManage
 import { TilePlacementManager } from '#lib/state/tilePlacementManager.svelte.ts';
 import { SetupService } from '#lib/state/setupService.ts';
 import { PlayerManager } from '#lib/state/playerManager.ts';
+import { copyGameSnapshot, parseGameSnapshot } from '#lib/state/gameSnapshot.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -179,6 +185,7 @@ export class GameState {
         private readonly towerTiles: TileDefinition[] = [],
         private readonly options: GameStateOptions = {},
     ) {
+        this.selectedExpansionIds = [...selectedExpansionIds];
         this.setupService.validateExpansionIds(selectedExpansionIds);
         this.placedTiles = [
             {
@@ -280,10 +287,107 @@ export class GameState {
         this.beginCurrentPlayerTurn();
     }
 
+    /** Initializes a setup atomically through the domain boundary. */
+    initializeSetup(playerCount: number): void {
+        this.setupService.validateSetupPlayerCount(playerCount);
+        this.initializePlayers(playerCount);
+        this.initializeDeck();
+    }
+
     /** Initializes numbered players and their starting sets of meeples. */
     initializePlayers(playerCount: number): void {
         this.setupService.validatePlayerCount(playerCount);
         this.playerManager.initialize(playerCount, this.selectedExpansionIds);
+    }
+
+    /** Creates a plain, serializable copy of the active game state. */
+    createSnapshot(): GameSnapshot {
+        const snapshot: GameSnapshot = {
+            setup: {
+                selectedExpansionIds: [...this.selectedExpansionIds],
+                options: { ...this.options },
+            },
+            tileDeck: this.tileDeck,
+            towerTileDeck: this.towerTileDeck,
+            playArea: this.playArea,
+            deckReady: this.deckReady,
+            placedTiles: this.placedTiles,
+            towers: this.towers,
+            rotation: this.rotation,
+            players: this.players,
+            currentPlayerIndex: this.currentPlayerIndex,
+            turnAction: this.currentTurnAction,
+            pendingMeepleTile: this.pendingMeepleTile,
+            pendingFairyDecision: this.pendingFairyDecision,
+            pendingHeldDragonHoard: this.pendingHeldDragonHoard,
+            pendingMessengerDecisions: this.pendingMessengerDecisions,
+            pendingPigDecisions: this.pendingPigDecisions,
+            pendingEnclosureDecisions: this.pendingEnclosureDecisions,
+            pendingBuilderDoubleTurn: this.pendingBuilderDoubleTurn,
+            builderDoubleTurnActive: this.builderDoubleTurnActive,
+            scoreEvents: this.scoreEvents,
+            gameOver: this.gameOver,
+            endGameScoringResolved: this.endGameScoringResolved,
+            endGameTownHallPlacementActive: this.endGameTownHallPlacementActive,
+            selectedNextTileChoice: this.deckManager.selectedChoice,
+            selectedTileSource: this.deckManager.selectedSource,
+            includeDragonSymbolsOnNextDraw: this.deckManager.includeDragonSymbolsOnNextDraw,
+            enclosureContinuation: this.enclosureManager.continuationState,
+        };
+        return copyGameSnapshot(snapshot);
+    }
+
+    /** Restores and validates an unknown snapshot value. */
+    restoreSnapshot(snapshot: unknown): void {
+        const plain = parseGameSnapshot(snapshot);
+
+        const snapshotExpansions = plain.setup.selectedExpansionIds;
+        if (
+            snapshotExpansions.length !== this.selectedExpansionIds.length ||
+            snapshotExpansions.some(
+                (expansionId, index) => expansionId !== this.selectedExpansionIds[index],
+            )
+        ) {
+            throw new Error('Snapshot expansion IDs do not match this GameState');
+        }
+        this.setupService.validateExpansionIds(snapshotExpansions);
+
+        const snapshotOptions = plain.setup.options;
+        if (
+            snapshotOptions.repeatDrawDeck !== this.options.repeatDrawDeck ||
+            snapshotOptions.enableEndGameScoring !== this.options.enableEndGameScoring ||
+            snapshotOptions.townHallTile?.id !== this.options.townHallTile?.id
+        ) {
+            throw new Error('Snapshot options do not match this GameState');
+        }
+        this.tileDeck = plain.tileDeck;
+        this.towerTileDeck = plain.towerTileDeck;
+        this.playArea = plain.playArea;
+        this.deckReady = plain.deckReady;
+        this.placedTiles = plain.placedTiles;
+        this.towers = plain.towers;
+        this.rotation = plain.rotation;
+        this.players = plain.players;
+        this.currentPlayerIndex = plain.currentPlayerIndex;
+        this.currentTurnAction = plain.turnAction;
+        this.pendingMeepleTile = plain.pendingMeepleTile;
+        this.pendingFairyDecision = plain.pendingFairyDecision;
+        this.pendingHeldDragonHoard = plain.pendingHeldDragonHoard;
+        this.pendingMessengerDecisions = plain.pendingMessengerDecisions;
+        this.pendingPigDecisions = plain.pendingPigDecisions;
+        this.pendingEnclosureDecisions = plain.pendingEnclosureDecisions;
+        this.pendingBuilderDoubleTurn = plain.pendingBuilderDoubleTurn;
+        this.builderDoubleTurnActive = plain.builderDoubleTurnActive;
+        this.scoreEvents = plain.scoreEvents;
+        this.gameOver = plain.gameOver;
+        this.endGameScoringResolved = plain.endGameScoringResolved;
+        this.endGameTownHallPlacementActive = plain.endGameTownHallPlacementActive;
+        this.deckManager.restoreState(
+            plain.selectedNextTileChoice,
+            plain.selectedTileSource,
+            plain.includeDragonSymbolsOnNextDraw,
+        );
+        this.enclosureManager.restoreContinuation(plain.enclosureContinuation);
     }
 
     /** Advances to the next player, wrapping to the first player after the last. */
@@ -486,6 +590,12 @@ export class GameState {
         const context = {
             currentPlayerId: this.currentPlayer?.id ?? null,
             nextTileId: this.nextTile?.id ?? null,
+            gameOver: this.gameOver,
+            dragonOnBoard: this.playArea.dragon.type === 'board',
+            heldDragonPlayerId:
+                this.playArea.dragon.type === 'held-by-player'
+                    ? this.playArea.dragon.playerId
+                    : null,
             pendingMeepleTileId: this.pendingMeepleTile?.tile.id ?? null,
             pendingBuilderPlayerId: this.pendingBuilderDoubleTurn?.playerId ?? null,
             townHallAvailable:

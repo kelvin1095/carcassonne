@@ -43,6 +43,16 @@ export class DeckManager {
 
     constructor(private readonly host: DeckManagerHost) {}
 
+    restoreState(
+        selectedChoice: { choiceId: string; tile: TileDefinition } | null,
+        selectedSource: 'draw' | 'townHall' | null,
+        includeDragonSymbolsOnNextDraw: boolean,
+    ): void {
+        this.selectedChoice = selectedChoice;
+        this.selectedSource = selectedSource;
+        this.includeDragonSymbolsOnNextDraw = includeDragonSymbolsOnNextDraw;
+    }
+
     initialize(
         openingTiles: TileDefinition[],
         baseTiles: TileDefinition[],
