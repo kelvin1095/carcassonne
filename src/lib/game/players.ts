@@ -22,6 +22,7 @@ export function initializePlayers(
             id: playerId,
             name: `Player ${index + 1}`,
             color: PLAYER_COLORS[index],
+            townHallAvailable: selectedExpansionIds.includes('messengers-and-mayors'),
             score: 0,
             meeples,
             goods: {

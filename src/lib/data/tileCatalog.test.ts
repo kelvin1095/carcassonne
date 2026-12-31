@@ -5,7 +5,7 @@ import { innsAndCathedralsTiles } from './innsAndCathedralsTiles.ts';
 import { tradersAndBuildersTiles } from './tradersAndBuildersTiles.ts';
 import { dragonAndFairyTiles } from './dragonAndFairyTiles.ts';
 import { towersAndThievesTiles } from './towersAndThievesTiles.ts';
-import { messengersAndMayorsTiles } from './messengersAndMayorsTiles.ts';
+import { messengersAndMayorsTiles, townHallTile } from './messengersAndMayorsTiles.ts';
 import type {
     Direction,
     FeatureConnection,
@@ -38,6 +38,7 @@ const catalogs = [
     ['dragon and fairy', dragonAndFairyTiles],
     ['towers and thieves', towersAndThievesTiles],
     ['messengers and mayors', messengersAndMayorsTiles],
+    ['town hall', [townHallTile]],
 ] as const;
 
 function getSegments(tile: TileDefinition): TileSegment[] {
@@ -55,7 +56,7 @@ describe.each(catalogs)('%s tile catalog', (_, tiles) => {
             getSegments(tile).flatMap((segment) =>
                 directions.flatMap((direction) => {
                     const edgeType = segment.edges[direction];
-                    if (edgeType === 'field') return [];
+                    if (edgeType === 'field' || edgeType === 'townHall') return [];
 
                     const hasMatchingFeature = segment.features.some(
                         (feature) =>

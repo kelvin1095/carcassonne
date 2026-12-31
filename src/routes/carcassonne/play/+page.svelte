@@ -17,6 +17,7 @@
             tileSetup.openingTiles,
             tileSetup.openingEndChoice,
             tileSetup.towerTiles,
+            { ...(tileSetup.townHallTile ? { townHallTile: tileSetup.townHallTile } : {}) },
         );
         newGame.initializePlayers(options.playerCount);
         newGame.initializeDeck();

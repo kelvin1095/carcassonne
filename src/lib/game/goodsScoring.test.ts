@@ -9,6 +9,7 @@ function player(id: string, goods: Player['goods']): Player {
         id,
         name: id,
         color: '',
+        townHallAvailable: false,
         score: 0,
         meeples: [],
         goods,

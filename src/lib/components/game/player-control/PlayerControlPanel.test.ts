@@ -4,6 +4,7 @@ import { createPlacedTile, createTile } from '#lib/game/__tests__/factories.ts';
 import { GameState } from '#lib/state/game.svelte.ts';
 import PlayerControlPanel from './PlayerControlPanel.svelte';
 import ThiefTowerFloorSelectionPanel from './ThiefTowerFloorSelectionPanel.svelte';
+import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 
 function renderPanel(game: GameState, showControlPanel = true) {
     return render(PlayerControlPanel, {
@@ -28,6 +29,28 @@ function expectScoreStepActive(html: string) {
 }
 
 describe('player control shell', () => {
+    it('offers the Town Hall source before tile placement', () => {
+        const game = new GameState(
+            [createTile('next')],
+            createTile('start'),
+            ['messengers-and-mayors'],
+            [],
+            undefined,
+            [],
+            { townHallTile },
+        );
+        game.initializePlayers(1);
+        game.initializeDeck();
+
+        const html = renderPanel(game);
+
+        expect(game.turnAction.type).toBe('choose-tile-source');
+        expect(html).toContain('Choose this turn');
+        expect(html).toContain('Place Town Hall');
+        expect(html).toContain('Draw land tile');
+        expect(html).not.toContain('Drag to place');
+    });
+
     it('keeps the visibility control associated with the panel in both states', () => {
         const tile = createTile('start');
         const game = new GameState([], tile, []);

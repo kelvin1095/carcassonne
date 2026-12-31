@@ -4,6 +4,7 @@ import {
     getExpansionTileSetup,
     getStartingMeepleTypes,
 } from './expansionRules.ts';
+import { initializePlayers } from './players.ts';
 
 describe('expansion meeple rules', () => {
     it('adds expansion-specific regular meeples', () => {
@@ -43,6 +44,17 @@ describe('expansion meeple rules', () => {
         expect(canPlaceMeepleOnFeatureType([], 'city')).toBe(true);
         expect(canPlaceMeepleOnFeatureType([], 'road')).toBe(true);
     });
+
+    it('gives one town hall supply tile only to selected-expansion players', () => {
+        expect(
+            initializePlayers(2, ['messengers-and-mayors']).every(
+                ({ townHallAvailable }) => townHallAvailable,
+            ),
+        ).toBe(true);
+        expect(initializePlayers(2, []).every(({ townHallAvailable }) => !townHallAvailable)).toBe(
+            true,
+        );
+    });
 });
 
 describe('expansion tile setup', () => {
@@ -55,6 +67,15 @@ describe('expansion tile setup', () => {
         expect(setup.regularTiles.every(({ category }) => category === 'regular')).toBe(true);
         expect(setup.regularTiles).not.toContain(setup.startingTile);
         expect(setup.towerTiles).toEqual([]);
+        expect(setup.townHallTile).toBeUndefined();
+    });
+
+    it('keeps the Messengers & Mayors town hall outside the draw deck', () => {
+        const setup = getExpansionTileSetup(['messengers-and-mayors']);
+
+        expect(setup.townHallTile?.category).toBe('townHall');
+        expect(setup.townHallTile?.features).toEqual([]);
+        expect(setup.regularTiles).not.toContain(setup.townHallTile);
     });
 
     it('creates a river opening and two Dragon & Fairy end choices', () => {

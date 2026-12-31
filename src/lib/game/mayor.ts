@@ -27,8 +27,6 @@ function getPlacedMeeples(players: Player[]): Map<string, { playerId: string; ty
 /** Checks whether every orthogonal board cell around a Meeple segment is occupied. */
 export function isMayorPlacementEnclosed(
     placedTiles: readonly PlacedTile[],
-    tileX: number,
-    tileY: number,
     cellX: number,
     cellY: number,
 ): boolean {
@@ -52,20 +50,8 @@ export function getMayorsActivatedByTilePlacement({
             const owner = ownerByMeepleId.get(placement.meepleId);
             if (
                 owner?.type !== 'mayor' ||
-                isMayorPlacementEnclosed(
-                    beforePlacedTiles,
-                    tile.x,
-                    tile.y,
-                    placement.cellX,
-                    placement.cellY,
-                ) ||
-                !isMayorPlacementEnclosed(
-                    placedTiles,
-                    tile.x,
-                    tile.y,
-                    placement.cellX,
-                    placement.cellY,
-                )
+                isMayorPlacementEnclosed(beforePlacedTiles, placement.cellX, placement.cellY) ||
+                !isMayorPlacementEnclosed(placedTiles, placement.cellX, placement.cellY)
             ) {
                 return [];
             }
@@ -91,10 +77,7 @@ export function getMayorDecisionForPlacement({
 
     for (const tile of placedTiles) {
         const placement = tile.meeplePlacements.find(({ meepleId }) => meepleId === mayorMeepleId);
-        if (
-            placement &&
-            isMayorPlacementEnclosed(placedTiles, tile.x, tile.y, placement.cellX, placement.cellY)
-        ) {
+        if (placement && isMayorPlacementEnclosed(placedTiles, placement.cellX, placement.cellY)) {
             return { mayorMeepleId, playerId: owner.playerId };
         }
     }

@@ -72,6 +72,7 @@ import { DrawPhaseCoordinator } from '#lib/state/drawPhaseCoordinator.ts';
 import {
     getNextTile,
     getNextTileChoice,
+    isRiverBuildingPhase,
     removePlacedDeckEntry,
     selectTileChoice,
 } from '#lib/state/deckState.ts';
@@ -92,6 +93,7 @@ import {
 import { TOWER_FLOOR_LIMIT } from '#lib/game/config.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
 import { applyMessengerResolution } from '#lib/game/messenger.ts';
+import { resolveTownHallCrisis } from '#lib/game/townHall.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -124,6 +126,8 @@ export class GameState {
     private selectedNextTileChoice = $state<{ choiceId: string; tile: TileDefinition } | null>(
         null,
     );
+    private selectedTileSource = $state<'draw' | 'townHall' | null>(null);
+    private includeDragonSymbolsOnNextDraw = true;
     private readonly turnLifecycle = new TurnLifecycle(this);
     private readonly drawPhaseCoordinator = new DrawPhaseCoordinator(this);
 
@@ -189,6 +193,11 @@ export class GameState {
         return calculateEndGameWatchmanPoints(this.scorecardTile);
     }
 
+    /** Returns the expansion's player-owned town hall tile, if configured. */
+    get townHallTile(): TileDefinition | null {
+        return this.options.townHallTile ?? null;
+    }
+
     /** Returns the player whose turn is active, or null before players are initialized. */
     get currentPlayer(): Player | null {
         return this.players[this.currentPlayerIndex] ?? null;
@@ -230,11 +239,13 @@ export class GameState {
 
     /** Returns the next undrawn tile, or null when the deck is empty. */
     get nextTile(): TileDefinition | null {
+        if (this.selectedTileSource === 'townHall') return this.townHallTile;
         return getNextTile(this.tileDeck, this.selectedNextTileChoice);
     }
 
     /** Returns the pending tile choice when the Dragon & Fairy river end is next. */
     get nextTileChoice(): TileChoiceDefinition | null {
+        if (this.selectedTileSource === 'townHall') return null;
         return getNextTileChoice(this.tileDeck, this.selectedNextTileChoice);
     }
 
@@ -248,6 +259,31 @@ export class GameState {
         this.selectedNextTileChoice = selectedChoice;
         this.rotation = 0;
         this.resolveDrawEffects();
+        return true;
+    }
+
+    /** Selects the ordinary draw or the active player's Town Hall for this turn. */
+    chooseTileSource(source: 'draw' | 'townHall'): boolean {
+        const action = this.turnAction;
+        const player = this.currentPlayer;
+        if (
+            this.gameOver ||
+            action.type !== 'choose-tile-source' ||
+            action.playerId !== player?.id ||
+            (source === 'townHall' && isRiverBuildingPhase(this.tileDeck)) ||
+            (source === 'townHall' && (!player?.townHallAvailable || !this.townHallTile))
+        ) {
+            return false;
+        }
+
+        this.selectedTileSource = source;
+        this.selectedNextTileChoice = null;
+        this.rotation = 0;
+        this.transitionTo({ type: 'draw-or-place-tile' });
+        if (source === 'draw') {
+            this.resolveDrawInterrupt(this.includeDragonSymbolsOnNextDraw);
+            this.includeDragonSymbolsOnNextDraw = true;
+        }
         return true;
     }
 
@@ -356,8 +392,7 @@ export class GameState {
             this.dragon = { ...this.pendingHeldDragonHoard, direction };
             this.dragonPlayerId = null;
             this.pendingHeldDragonHoard = null;
-            this.transitionTo({ type: 'draw-or-place-tile' });
-            this.resolveDrawInterrupt(false);
+            this.beginTilePlacement(false);
             return true;
         }
 
@@ -406,8 +441,9 @@ export class GameState {
         );
         this.towerTileDeck = shuffleTiles(this.towerTiles);
         this.selectedNextTileChoice = null;
+        this.selectedTileSource = null;
         this.deckReady = true;
-        this.resolveDrawEffects();
+        this.beginCurrentPlayerTurn();
     }
 
     /** Initializes numbered players and their starting sets of meeples. */
@@ -932,6 +968,8 @@ export class GameState {
 
         const nextTile = this.nextTile;
         if (!nextTile) return { placed: false };
+        const isTownHall = nextTile.category === 'townHall';
+        if (isTownHall && !this.currentPlayer?.townHallAvailable) return { placed: false };
 
         const beforePlacedTiles = this.placedTiles;
         const workflow = resolveTilePlacementWorkflow({
@@ -953,7 +991,23 @@ export class GameState {
         this.towerFloorTokensRemaining = workflow.towerFloorTokensRemaining;
         this.towers = workflow.towers;
         this.pendingBuilderDoubleTurn = workflow.pendingBuilderDoubleTurn;
-        this.removePlacedTileFromDeck();
+        if (isTownHall) {
+            const crisis = resolveTownHallCrisis({
+                placedTiles: this.placedTiles,
+                placedTile: workflow.result.placedTile,
+                players: this.players,
+                fairyMeepleId: this.fairyMeepleId,
+            });
+            this.placedTiles = crisis.placedTiles;
+            this.fairyMeepleId = crisis.fairyMeepleId;
+            this.players = this.players.map((player) =>
+                player.id === this.currentPlayer?.id
+                    ? { ...player, townHallAvailable: false }
+                    : player,
+            );
+        } else {
+            this.removePlacedTileFromDeck();
+        }
         this.selectedNextTileChoice = null;
         this.rotation = 0;
         this.pendingMeepleTile = workflow.result.placedTile;
@@ -1230,6 +1284,13 @@ export class GameState {
         this.turnLifecycle.beginCurrentPlayerTurn();
     }
 
+    /** Clears a completed turn's source selection before the next turn starts. */
+    clearTileSource(): void {
+        this.selectedTileSource = null;
+        this.includeDragonSymbolsOnNextDraw = true;
+        this.rotation = 0;
+    }
+
     /** Sweeps once and transfers an off-board dragon to the fairy owner when interrupted. */
     private applyDragonSweep(): boolean {
         if (!this.dragon) return false;
@@ -1263,6 +1324,11 @@ export class GameState {
             nextTileId: this.nextTile?.id ?? null,
             pendingMeepleTileId: this.pendingMeepleTile?.tile.id ?? null,
             pendingBuilderPlayerId: this.pendingBuilderDoubleTurn?.playerId ?? null,
+            townHallAvailable:
+                this.currentPlayer?.townHallAvailable === true &&
+                this.selectedExpansionIds.includes('messengers-and-mayors') &&
+                this.townHallTile !== null &&
+                !isRiverBuildingPhase(this.tileDeck),
             scoreEventIds: this.scoreEvents.map(({ id }) => id),
             messengerDecision,
             pigDecisionIds: this.pendingPigDecisions.map(({ pigMeepleId }) => pigMeepleId),
@@ -1287,6 +1353,28 @@ export class GameState {
             );
         }
         this.currentTurnAction = action;
+    }
+
+    /** Starts tile source selection, or resumes a draw that was already selected. */
+    private beginTilePlacement(includeDragonSymbols = true): void {
+        this.includeDragonSymbolsOnNextDraw = includeDragonSymbols;
+        if (
+            this.selectedTileSource === null &&
+            this.currentPlayer?.townHallAvailable &&
+            this.townHallTile &&
+            !isRiverBuildingPhase(this.tileDeck)
+        ) {
+            this.transitionTo({
+                type: 'choose-tile-source',
+                playerId: this.currentPlayer.id,
+            });
+            return;
+        }
+
+        this.transitionTo({ type: 'draw-or-place-tile' });
+        if (this.selectedTileSource !== 'townHall') {
+            this.resolveDrawInterrupt(includeDragonSymbols);
+        }
     }
 
     private getMayorReplacementTargetsWithoutAction(

@@ -17,6 +17,24 @@ describe('turn transitions', () => {
         ).toBe(true);
     });
 
+    it('validates and exits the Town Hall source interrupt', () => {
+        const action = { type: 'choose-tile-source' as const, playerId: 'player-1' };
+        const context = {
+            currentPlayerId: 'player-1',
+            townHallAvailable: true,
+            nextTileId: 'next',
+            pendingMeepleTileId: null,
+            pendingBuilderPlayerId: null,
+            scoreEventIds: [],
+            pigDecisionIds: [],
+            fairyTargetMeepleIds: [],
+        };
+
+        expect(isValidTurnActionPayload(action, context)).toBe(true);
+        expect(isValidTurnActionPayload({ ...action, playerId: 'player-2' }, context)).toBe(false);
+        expect(isValidTurnTransition(action, { type: 'draw-or-place-tile' })).toBe(true);
+    });
+
     it('rejects transitions that bypass blocking actions', () => {
         expect(
             isValidTurnTransition(

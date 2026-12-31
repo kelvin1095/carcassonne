@@ -201,7 +201,7 @@ describe('feature scoring', () => {
             { tile: secondTile, feature: splitFeature },
         ]);
 
-        expect(calculateCompletedFeatureScore(city)).toBe(8);
+        expect(calculateCompletedFeatureScore([firstTile, secondTile], city)).toBe(8);
         expect(calculateIncompleteFeatureScore([firstTile, secondTile], city)).toBe(4);
     });
 
@@ -238,7 +238,12 @@ describe('feature scoring', () => {
             { tile: otherTile, feature: connectingSegment },
         ]);
 
-        expect(calculateCompletedFeatureScore(road)).toBe(2);
+        expect(
+            calculateCompletedFeatureScore(
+                road.features.map(({ tile }) => tile),
+                road,
+            ),
+        ).toBe(2);
         expect(calculateIncompleteFeatureScore([sharedTile, otherTile], road)).toBe(2);
     });
 
@@ -271,8 +276,18 @@ describe('feature scoring', () => {
             },
         ]);
 
-        expect(calculateCompletedFeatureScore(city)).toBe(3);
-        expect(calculateCompletedFeatureScore(road)).toBe(2);
+        expect(
+            calculateCompletedFeatureScore(
+                city.features.map(({ tile }) => tile),
+                city,
+            ),
+        ).toBe(3);
+        expect(
+            calculateCompletedFeatureScore(
+                road.features.map(({ tile }) => tile),
+                road,
+            ),
+        ).toBe(2);
     });
 
     it('scores an unfinished inn road by its tiles', () => {
@@ -358,6 +373,7 @@ describe('feature scoring', () => {
                 id: 'one',
                 name: 'One',
                 color: '',
+                townHallAvailable: false,
                 score: 1,
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [{ id: 'regular-1', playerId: 'one', type: 'regular' }],
@@ -366,6 +382,7 @@ describe('feature scoring', () => {
                 id: 'two',
                 name: 'Two',
                 color: '',
+                townHallAvailable: false,
                 score: 2,
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [
@@ -419,6 +436,7 @@ describe('feature scoring', () => {
                     id: 'large-owner',
                     name: 'Large owner',
                     color: '',
+                    townHallAvailable: false,
                     score: 0,
                     goods: { chicken: 0, wheat: 0, cloth: 0 },
                     meeples: [{ id: 'large-1', playerId: 'large-owner', type: 'large' }],
@@ -427,6 +445,7 @@ describe('feature scoring', () => {
                     id: 'regular-owner',
                     name: 'Regular owner',
                     color: '',
+                    townHallAvailable: false,
                     score: 0,
                     goods: { chicken: 0, wheat: 0, cloth: 0 },
                     meeples: regularTiles.map((_, index) => ({
@@ -490,7 +509,12 @@ describe('feature scoring', () => {
             },
         ]);
 
-        expect(calculateCompletedFeatureScore(field)).toBeNull();
+        expect(
+            calculateCompletedFeatureScore(
+                field.features.map(({ tile }) => tile),
+                field,
+            ),
+        ).toBeNull();
         expect(calculateIncompleteFeatureScore([tile], field)).toBeNull();
     });
 
@@ -514,7 +538,24 @@ describe('feature scoring', () => {
         ]);
 
         expect(calculateIncompleteFeatureScore([monasteryTile, ...neighbors], monastery)).toBe(4);
-        expect(calculateCompletedFeatureScore({ ...monastery, complete: true })).toBe(9);
+        neighbors[0]!.tile.category = 'townHall';
+        expect(calculateIncompleteFeatureScore([monasteryTile, ...neighbors], monastery)).toBe(3);
+        const board = Array.from({ length: 9 }, (_, index) =>
+            placedTile(`monastery-${index}`, index),
+        );
+        board.forEach((tile, index) => {
+            tile.x = (index % 3) - 1;
+            tile.y = Math.floor(index / 3) - 1;
+        });
+        board[4]!.tile.features = [monastery.features[0]!.feature];
+        const completeMonastery = {
+            ...monastery,
+            complete: true,
+            features: [{ ...monastery.features[0]!, tile: board[4]!, x: 0, y: 0 }],
+        };
+        expect(calculateCompletedFeatureScore(board, completeMonastery)).toBe(9);
+        board[0]!.tile.category = 'townHall';
+        expect(calculateCompletedFeatureScore(board, completeMonastery)).toBe(8);
     });
 
     it('leaves scores unchanged when a feature has no eligible meeple', () => {
@@ -533,6 +574,7 @@ describe('feature scoring', () => {
                 id: 'owner',
                 name: 'Owner',
                 color: '',
+                townHallAvailable: false,
                 score: 4,
                 goods: { chicken: 0, wheat: 0, cloth: 0 },
                 meeples: [{ id: 'builder', playerId: 'owner', type: 'builder' }],

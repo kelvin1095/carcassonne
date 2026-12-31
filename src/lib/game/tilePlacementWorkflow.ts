@@ -67,11 +67,10 @@ export function resolveTilePlacementWorkflow({
                   floorsAdded: towerResult.floorsAdded ?? 0,
               }
             : null;
-    const builderResult = resolveTriggeredBuilderDoubleTurn(
-        currentPlayer,
-        nextPlacedTiles,
-        placedTile,
-    );
+    const builderResult =
+        placedTile.tile.category === 'townHall'
+            ? null
+            : resolveTriggeredBuilderDoubleTurn(currentPlayer, nextPlacedTiles, placedTile);
 
     return {
         result,

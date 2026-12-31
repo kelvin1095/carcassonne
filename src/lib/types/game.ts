@@ -23,6 +23,7 @@ export interface GameSetupOptions {
 export interface GameStateOptions {
     repeatDrawDeck?: boolean;
     enableEndGameScoring?: boolean;
+    townHallTile?: TileDefinition;
 }
 
 export interface PlacementRequest {
@@ -92,6 +93,7 @@ export interface FairyPlacementTarget {
 }
 
 export type TurnAction =
+    | { readonly type: 'choose-tile-source'; readonly playerId: string }
     | { readonly type: 'draw-or-place-tile' }
     | { readonly type: 'place-meeple'; readonly tileId: string }
     | { readonly type: 'resolve-score'; readonly eventId: string }

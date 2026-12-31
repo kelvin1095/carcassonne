@@ -1,5 +1,18 @@
 import type { TileDefinition } from '#lib/types/tiles.ts';
 
+export const townHallTile: TileDefinition = {
+    id: 'messengersAndMayors_townHall',
+    image: '/messengersAndMayors/Messengers_And_Mayors_C31_Tile_A.jpeg',
+    category: 'townHall',
+    edges: {
+        north: 'townHall',
+        east: 'townHall',
+        south: 'townHall',
+        west: 'townHall',
+    },
+    features: [],
+};
+
 export const messengersAndMayorsTiles: TileDefinition[] = [
     {
         id: 'messengersAndMayors_001',

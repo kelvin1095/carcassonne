@@ -19,6 +19,7 @@ export type TurnInterruptContext =
           dragonPlayerId: string | null;
           nextTile: TileDefinition | null;
           dragonIsPlaced: boolean;
+          townHallAvailable: boolean;
       }
     | {
           phase: 'post-placement';
@@ -49,6 +50,7 @@ export function resolveTurnInterrupt(context: TurnInterruptContext): TurnInterru
                 dragonPlayerId: context.dragonPlayerId,
                 nextTile: context.nextTile,
                 dragonIsPlaced: context.dragonIsPlaced,
+                townHallAvailable: context.townHallAvailable,
             }),
         };
     }

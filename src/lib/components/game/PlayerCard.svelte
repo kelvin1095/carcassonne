@@ -8,12 +8,14 @@
         meepleCounts,
         showGoods = false,
         holdsDragon = false,
+        showTownHall = false,
     }: {
         player: Player;
         active: boolean;
         meepleCounts: { type: MeepleType; count: number }[];
         showGoods?: boolean;
         holdsDragon?: boolean;
+        showTownHall?: boolean;
     } = $props();
 </script>
 
@@ -65,6 +67,15 @@
         <span class="held-dragon">
             <img src="/meeple/dragon.svg" alt="" aria-hidden="true" />
             Holding dragon
+        </span>
+    {/if}
+    {#if showTownHall}
+        <span
+            class="town-hall-supply"
+            aria-label={`${player.townHallAvailable ? 1 : 0} Town Hall available`}
+        >
+            <strong>{player.townHallAvailable ? 1 : 0}</strong>
+            Town Hall in supply
         </span>
     {/if}
     <div class="meeple-counts" aria-label="Available pieces">
@@ -172,6 +183,10 @@
         align-items: center;
         gap: 5px;
         color: #e3bd70;
+        font-size: 0.72rem;
+    }
+    .town-hall-supply {
+        color: #b6c8ba;
         font-size: 0.72rem;
     }
     .held-dragon img {

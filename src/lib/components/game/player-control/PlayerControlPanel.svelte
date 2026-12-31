@@ -12,6 +12,7 @@
     import ScarecrowDecisionPanel from './ScarecrowDecisionPanel.svelte';
     import ScoreResolutionPanel from './ScoreResolutionPanel.svelte';
     import TilePlacementPanel from './TilePlacementPanel.svelte';
+    import TileSourcePanel from './TileSourcePanel.svelte';
     import ThiefTowerFloorSelectionPanel from './ThiefTowerFloorSelectionPanel.svelte';
     import TowerEffectConfirmPanel from './TowerEffectConfirmPanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
@@ -27,6 +28,7 @@
         | 'builder-double-turn-confirm'
         | 'tower-floor-selection'
         | 'tower-effect-confirm'
+        | 'tile-source'
         | 'pig-decision'
         | 'mayor-replacement'
         | 'scarecrow-decision'
@@ -124,6 +126,8 @@
 
     function resolveActiveControlPanelMode(): ControlPanelMode {
         switch (turnAction.type) {
+            case 'choose-tile-source':
+                return 'tile-source';
             case 'confirm-dragon-symbol':
                 return 'dragon-symbol-confirm';
             case 'resolve-score':
@@ -165,6 +169,8 @@
         switch (activeControlPanelMode) {
             case 'dragon-symbol-confirm':
                 return 'Dragon symbol drawn';
+            case 'tile-source':
+                return 'Choose tile source';
             case 'dragon':
                 return 'Dragon placement';
             case 'fairy':
@@ -342,6 +348,12 @@
                 floorsToAdd={turnAction.floorsToAdd}
                 towerTargets={game.getThiefTowerFloorTargets()}
                 onConfirm={(towerKeys) => game.confirmThiefTowerFloorSelection(towerKeys)}
+            />
+        {:else if activeControlPanelMode === 'tile-source' && game.townHallTile}
+            <TileSourcePanel
+                playerName={activeControlPlayer?.name ?? 'Player'}
+                townHallTile={game.townHallTile}
+                onSelect={(source) => game.chooseTileSource(source)}
             />
         {:else if activeControlPanelMode === 'placing-tile'}
             <TilePlacementPanel

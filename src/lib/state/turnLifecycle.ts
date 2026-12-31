@@ -12,6 +12,7 @@ import type {
 import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileDefinition, TileDeckEntry } from '#lib/types/tiles.ts';
+import { isRiverBuildingPhase } from '#lib/state/deckState.ts';
 
 export interface TurnLifecycleHost {
     gameOver: boolean;
@@ -20,6 +21,7 @@ export interface TurnLifecycleHost {
     currentPlayerIndex: number;
     readonly currentPlayer: Player | null;
     readonly nextTile: TileDefinition | null;
+    readonly townHallTile: TileDefinition | null;
     placedTiles: PlacedTile[];
     pendingMeepleTile: PlacedTile | null;
     pendingFairyDecision: boolean;
@@ -38,6 +40,7 @@ export interface TurnLifecycleHost {
     tileDeck: TileDeckEntry[];
     getFairyPlacementTargets(): FairyPlacementTarget[];
     isEndGameScoringEnabled(): boolean;
+    clearTileSource(): void;
     resolveDrawInterrupt(includeDragonSymbols?: boolean): void;
     transitionTo(action: TurnAction): void;
 }
@@ -49,6 +52,7 @@ export class TurnLifecycle {
     completeTurn(): void {
         const completedTileTurn = this.host.pendingMeepleTile !== null;
         this.host.pendingMeepleTile = null;
+        this.host.clearTileSource();
         if (this.host.players.length === 0) return;
 
         const completion = resolveTurnCompletion({
@@ -140,6 +144,11 @@ export class TurnLifecycle {
             dragonPlayerId: this.host.dragonPlayerId,
             nextTile: this.host.nextTile,
             dragonIsPlaced: this.host.dragon !== null,
+            townHallAvailable:
+                this.host.currentPlayer?.townHallAvailable === true &&
+                this.host.selectedExpansionIds.includes('messengers-and-mayors') &&
+                this.host.townHallTile !== null &&
+                !isRiverBuildingPhase(this.host.tileDeck),
         });
         if (interrupt?.kind !== 'turn-action') return;
         const action = interrupt.action;

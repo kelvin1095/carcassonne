@@ -8,6 +8,7 @@ function player(id: string): Player {
         id,
         name: id,
         color: '',
+        townHallAvailable: false,
         score: 0,
         goods: { chicken: 0, wheat: 0, cloth: 0 },
         meeples: [

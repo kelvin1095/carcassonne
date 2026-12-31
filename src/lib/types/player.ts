@@ -7,6 +7,7 @@ export interface Player {
     name: string;
     color: string;
     meeples: Meeple[];
+    townHallAvailable: boolean;
     score: number;
     goods: Record<GoodsType, number>;
 }

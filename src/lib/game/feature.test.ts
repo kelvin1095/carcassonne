@@ -57,6 +57,34 @@ describe('feature components', () => {
         expect(component?.features).toHaveLength(2);
     });
 
+    it('closes a road at a town hall edge and includes it in affected components', () => {
+        const road = roadTile('road', ['east'], 0, 0);
+        const townHall: PlacedTile = {
+            tile: {
+                id: 'town-hall',
+                image: '',
+                category: 'townHall',
+                edges: {
+                    north: 'townHall',
+                    east: 'townHall',
+                    south: 'townHall',
+                    west: 'townHall',
+                },
+                features: [],
+            },
+            x: 1,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [],
+        };
+
+        const component = getFeatureComponent([road, townHall], 0, 0, 'road');
+
+        expect(component?.complete).toBe(true);
+        expect(component?.features).toHaveLength(1);
+        expect(getFeatureComponentsForTile([road, townHall], townHall)).toContainEqual(component);
+    });
+
     it('returns one component for a road connected across multiple tiles', () => {
         const first = roadTile('first', ['east'], 0, 0);
         const second = roadTile('second', ['west'], 1, 0);

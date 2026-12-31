@@ -91,6 +91,17 @@ The Abbot expansion is not implemented. Abbot is separate from the implemented F
   completed-road scoring, its owner may return it or move it to an incomplete road at an eligible
   junction or an adjacent incomplete city. Multiple Messenger decisions resolve clockwise from
   the active player. A Messenger moved to a city returns when that city scores.
+- **Town Hall:** Before drawing, a player with their Town Hall available may place it instead.
+  Its edges match any adjacent edge, close roads and cities without joining their features, and
+  count as occupied but scoreless cells for monasteries. Adjacent Mayors are returned without
+  activating their ability, and hall placement does not trigger a Builder bonus or consume the
+  draw deck.
+
+Town Halls are unavailable while River opening tiles are being built. They become available
+again on the first ordinary land-tile turn after the River phase.
+
+Forced Town Hall placement after the ordinary deck is exhausted and final game-end gating remain
+unimplemented.
 
 ## Partial support
 

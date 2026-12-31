@@ -1,5 +1,9 @@
 import type { FeatureConnection, FeatureType, PlacedTile, TileFeature } from '#lib/types/tiles.ts';
-import { getOccupiedTileCells, getRotatedTileSegments } from '#lib/game/placement.ts';
+import {
+    getOccupiedTileCells,
+    getPlacedTileSegmentIndex,
+    getRotatedTileSegments,
+} from '#lib/game/placement.ts';
 
 export interface PlacedFeature {
     tile: PlacedTile;
@@ -20,6 +24,7 @@ interface FeatureIndex {
     featuresByCell: Map<string, PlacedFeature[]>;
     featuresByTile: Map<PlacedTile, PlacedFeature[]>;
     occupiedCells: Set<string>;
+    segmentsByCell: ReturnType<typeof getPlacedTileSegmentIndex>['segmentsByCell'];
 }
 
 /** Builds a stable identifier for a feature segment on the board. */
@@ -104,7 +109,24 @@ function createFeatureIndex(placedTiles: PlacedTile[]): FeatureIndex {
                 getOccupiedTileCells(tile).map(({ x, y }) => `${x},${y}`),
             ),
         ),
+        segmentsByCell: getPlacedTileSegmentIndex(placedTiles).segmentsByCell,
     };
+}
+
+function isTownHallBoundary(
+    index: FeatureIndex,
+    x: number,
+    y: number,
+    offsetX: number,
+    offsetY: number,
+): boolean {
+    const neighbour = index.segmentsByCell.get(`${x + offsetX},${y + offsetY}`);
+    if (!neighbour) return false;
+
+    if (offsetX === 1) return neighbour.edges.west === 'townHall';
+    if (offsetX === -1) return neighbour.edges.east === 'townHall';
+    if (offsetY === 1) return neighbour.edges.north === 'townHall';
+    return neighbour.edges.south === 'townHall';
 }
 
 function getFeatureComponentFromIndex(
@@ -131,20 +153,23 @@ function getFeatureComponentFromIndex(
             const neighbourFeatures = index.featuresByCell.get(
                 `${current.x + neighbourOffset.x},${current.y + neighbourOffset.y}`,
             );
-
-            if (!neighbourFeatures) {
-                open = true;
-                continue;
-            }
-
-            const matchingFeatures = neighbourFeatures.filter(
+            const matchingFeatures = (neighbourFeatures ?? []).filter(
                 ({ feature }) =>
                     feature.type === current.feature.type &&
                     feature.edges.includes(neighbourOffset.opposite),
             );
 
             if (matchingFeatures.length === 0) {
-                open = true;
+                const closesAtTownHall =
+                    (current.feature.type === 'road' || current.feature.type === 'city') &&
+                    isTownHallBoundary(
+                        index,
+                        current.x,
+                        current.y,
+                        neighbourOffset.x,
+                        neighbourOffset.y,
+                    );
+                if (!closesAtTownHall) open = true;
                 continue;
             }
 
@@ -233,6 +258,9 @@ export function getFeatureComponentsForTile(
     placedTile: PlacedTile,
 ): FeatureComponent[] {
     const newCells = getOccupiedTileCells(placedTile);
+    const hasTownHallEdge = getRotatedTileSegments(placedTile.tile, placedTile.rotation).some(
+        ({ edges }) => Object.values(edges).includes('townHall'),
+    );
 
     return getAllFeatureComponents(placedTiles).filter(
         (component) =>
@@ -242,6 +270,11 @@ export function getFeatureComponentsForTile(
             (component.type === 'monastery' &&
                 component.features.some(({ x, y }) =>
                     newCells.some((cell) => Math.abs(x - cell.x) <= 1 && Math.abs(y - cell.y) <= 1),
+                )) ||
+            (hasTownHallEdge &&
+                (component.type === 'road' || component.type === 'city') &&
+                component.features.some(({ x, y }) =>
+                    newCells.some((cell) => Math.abs(x - cell.x) + Math.abs(y - cell.y) === 1),
                 )),
     );
 }

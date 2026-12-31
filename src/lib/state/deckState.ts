@@ -6,6 +6,16 @@ export interface SelectedTileChoice {
     tile: TileDefinition;
 }
 
+/** Reports whether the first remaining deck entry belongs to the River building phase. */
+export function isRiverBuildingPhase(deck: readonly TileDeckEntry[]): boolean {
+    const entry = deck[0];
+    if (!entry) return false;
+    if (isTileChoiceDefinition(entry)) {
+        return entry.choices.some(({ category }) => category === 'river');
+    }
+    return entry.category === 'river';
+}
+
 export function getNextTile(
     deck: readonly TileDeckEntry[],
     selectedChoice: SelectedTileChoice | null,

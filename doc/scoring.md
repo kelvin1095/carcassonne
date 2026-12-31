@@ -30,7 +30,7 @@ When a tile placement completes one or more features:
 
 - A road scores one point per distinct tile in the connected component.
 - A city scores two points per distinct tile and coat of arms.
-- A monastery scores nine points.
+- A monastery scores one point for its own tile and each occupied adjacent non-Town-Hall tile.
 - Inns and Cathedrals modify road and city totals as implemented.
 
 The tied players with the highest Meeple weight receive the full component score. Builder and Pig
@@ -62,7 +62,8 @@ At game end:
 - Each unfinished city scores one point per distinct tile and coat of arms.
 - A cathedral does not apply its completed-city multiplier to an unfinished city.
 - Each unfinished monastery scores one point for the monastery tile and each occupied adjacent
-  tile, for a maximum of nine.
+  non-Town-Hall tile, for a maximum of nine. A Town Hall counts toward monastery completion but
+  contributes zero points.
 
 Fields are not scored as ordinary features. Instead, each farmer field is associated with the
 completed cities it touches.

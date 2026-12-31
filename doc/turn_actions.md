@@ -18,6 +18,7 @@ read-only; transitions can only be made through the internal
 ```text
 Select active player
   -> redeploy a held Dragon, if applicable
+  -> draw a land tile or place the player's available Town Hall
   -> confirm the Dragon symbol on the next tile, if applicable
   -> perform the first Dragon sweep
   -> orient the Dragon
@@ -30,6 +31,7 @@ Select active player
 Relevant actions:
 
 ```text
+choose-tile-source
 redeploy-held-dragon
 confirm-dragon-symbol
 orient-dragon { sweep: 'first' }
@@ -39,6 +41,9 @@ draw-or-place-tile
 ```
 
 The held Dragon must be redeployed before a Dragon-symbol tile is activated.
+When the active player still has a Town Hall, the source choice is resolved before any
+draw-time Dragon or Thief effects. Choosing the Town Hall bypasses those effects and does not
+consume the draw deck.
 A Fairy interruption ends the sweep sequence and leaves the Dragon with the
 Fairy's owner.
 
@@ -61,6 +66,7 @@ returning to `draw-or-place-tile`, after which the Thief tile is placed.
 ```text
 draw-or-place-tile
   -> place the tile and remove it from the deck
+  -> consume the player's Town Hall instead when it was selected
   -> confirm a tower-foundation floor, if applicable
   -> resolve newly enclosed Mayor and Scarecrow abilities, if applicable
   -> place-meeple
@@ -157,6 +163,7 @@ tile beside the scorecard, or 5 points when there is no scorecard tile.
 
 Payloads identify the decision currently being resolved:
 
+- `playerId` on `choose-tile-source` identifies the player making the pre-draw decision.
 - `eventId` selects the active score event.
 - `decisionId` identifies the active Pig by its Meeple ID.
 - `mayorMeepleId` identifies the Mayor currently resolving its replacement ability.

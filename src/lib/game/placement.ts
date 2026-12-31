@@ -192,6 +192,10 @@ function getRotatedFeatureConnections(
     return rotatedEdges;
 }
 
+function edgesConnect(first: EdgeType, second: EdgeType): boolean {
+    return first === 'townHall' || second === 'townHall' || first === second;
+}
+
 /** Checks all external and internal segment edges for matching feature types. */
 export function edgesMatch(
     tile: TileDefinition,
@@ -220,11 +224,17 @@ export function edgesMatch(
             const internalNeighbour = proposedAt.get(`${neighbourX},${neighbourY}`);
 
             if (internalNeighbour) {
-                return segment.edges[direction] === internalNeighbour.edges[offset.opposite];
+                return edgesConnect(
+                    segment.edges[direction],
+                    internalNeighbour.edges[offset.opposite],
+                );
             }
 
             const neighbour = index.segmentsByCell.get(`${x + neighbourX},${y + neighbourY}`);
-            return !neighbour || segment.edges[direction] === neighbour.edges[offset.opposite];
+            return (
+                !neighbour ||
+                edgesConnect(segment.edges[direction], neighbour.edges[offset.opposite])
+            );
         }),
     );
 }

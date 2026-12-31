@@ -66,7 +66,7 @@ export function resolvePostPlacementScoring({
     let mayPlaceFairy = false;
 
     for (const component of completedFeatureComponents) {
-        const score = calculateCompletedFeatureScore(component);
+        const score = calculateCompletedFeatureScore(placedTiles, component);
         if (score !== null) {
             const beforeScores = new Map(
                 scoredPlayers.map(({ id, score: playerScore }) => [id, playerScore]),

@@ -164,7 +164,9 @@
                 {meeplePlacementTargets}
                 {selectedMeepleTargetKey}
                 {dragPosition}
-                previewTileDefinition={game.nextTile}
+                previewTileDefinition={turnAction.type === 'draw-or-place-tile'
+                    ? game.nextTile
+                    : null}
                 previewRotation={game.rotation}
                 dragon={game.dragon}
                 fairyMeepleId={game.fairyMeepleId}
@@ -225,6 +227,9 @@
                                 (!activeControlPlayer && index === game.currentPlayerIndex)}
                             meepleCounts={game.getAvailableMeepleCounts(player)}
                             showGoods={game.selectedExpansionIds.includes('traders-and-builders')}
+                            showTownHall={game.selectedExpansionIds.includes(
+                                'messengers-and-mayors',
+                            )}
                             holdsDragon={game.playArea.dragon.type === 'held-by-player' &&
                                 game.playArea.dragon.playerId === player.id}
                         />
@@ -233,7 +238,7 @@
             </section>
         </aside>
 
-        {#if dragPosition && game.nextTile}
+        {#if dragPosition && turnAction.type === 'draw-or-place-tile' && game.nextTile}
             <div
                 class="drag-preview"
                 style={`

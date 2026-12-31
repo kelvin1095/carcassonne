@@ -56,6 +56,41 @@ describe('tile placement', () => {
         expect(canPlaceTile({ tile: candidate, x: 2, y: 0, rotation: 0 }, placedTiles)).toBe(false);
     });
 
+    it.each(['field', 'road', 'city', 'river'] as const)(
+        'allows a town hall beside a %s edge in either placement order',
+        (edgeType) => {
+            const townHall = createTile('town-hall', {
+                north: 'townHall',
+                east: 'townHall',
+                south: 'townHall',
+                west: 'townHall',
+            });
+            const normal = createTile('normal', { east: edgeType, west: edgeType });
+
+            expect(
+                canPlaceTile({ tile: townHall, x: 1, y: 0, rotation: 0 }, [
+                    place({ ...normal, edges: { ...normal.edges, east: edgeType } }, 0, 0),
+                ]),
+            ).toBe(true);
+            expect(
+                canPlaceTile({ tile: normal, x: 1, y: 0, rotation: 0 }, [place(townHall, 0, 0)]),
+            ).toBe(true);
+        },
+    );
+
+    it('still rejects overlapping or disconnected town halls', () => {
+        const existing = place(createTile('existing'), 0, 0);
+        const townHall = createTile('town-hall', {
+            north: 'townHall',
+            east: 'townHall',
+            south: 'townHall',
+            west: 'townHall',
+        });
+
+        expect(canPlaceTile({ tile: townHall, x: 0, y: 0, rotation: 0 }, [existing])).toBe(false);
+        expect(canPlaceTile({ tile: townHall, x: 2, y: 0, rotation: 0 }, [existing])).toBe(false);
+    });
+
     it('rotates composite segments and their dimensions together', () => {
         const composite: TileDefinition = {
             id: 'composite',

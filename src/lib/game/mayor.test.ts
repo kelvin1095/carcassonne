@@ -44,8 +44,8 @@ function enclosedCityBoard(): PlacedTile[] {
 describe('Mayor rules', () => {
     it('requires all four orthogonal board cells to be occupied', () => {
         const board = enclosedCityBoard();
-        expect(isMayorPlacementEnclosed(board.slice(0, 4), 0, 0, 0, 0)).toBe(false);
-        expect(isMayorPlacementEnclosed(board, 0, 0, 0, 0)).toBe(true);
+        expect(isMayorPlacementEnclosed(board.slice(0, 4), 0, 0)).toBe(false);
+        expect(isMayorPlacementEnclosed(board, 0, 0)).toBe(true);
     });
 
     it('counts neighboring segments of a composite tile as occupied', () => {
@@ -92,7 +92,7 @@ describe('Mayor rules', () => {
             createPlacedTile(createTile('west'), -1, 0),
         ];
 
-        expect(isMayorPlacementEnclosed(board, 0, 0, 0, 0)).toBe(true);
+        expect(isMayorPlacementEnclosed(board, 0, 0)).toBe(true);
     });
 
     it('activates when an opponent places the final enclosing tile', () => {

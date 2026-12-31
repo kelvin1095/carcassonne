@@ -22,10 +22,27 @@ describe('turn interrupt coordinator', () => {
                 dragonPlayerId: 'player-1',
                 nextTile: tile('thief', { type: 'thief', watchmanPoints: 3 }),
                 dragonIsPlaced: true,
+                townHallAvailable: false,
             }),
         ).toEqual({
             kind: 'turn-action',
             action: { type: 'redeploy-held-dragon', playerId: 'player-1' },
+        });
+    });
+
+    it('offers the Town Hall before draw-time interrupts', () => {
+        expect(
+            resolveTurnInterrupt({
+                phase: 'turn-start',
+                currentPlayerId: 'player-1',
+                dragonPlayerId: null,
+                nextTile: tile('thief', { type: 'thief', watchmanPoints: 3 }),
+                dragonIsPlaced: true,
+                townHallAvailable: true,
+            }),
+        ).toEqual({
+            kind: 'turn-action',
+            action: { type: 'choose-tile-source', playerId: 'player-1' },
         });
     });
 

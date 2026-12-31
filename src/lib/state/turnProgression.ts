@@ -70,6 +70,7 @@ export interface TurnTransitionContext {
     mayorCandidateMeepleIds?: readonly string[];
     scarecrowDecision?: PendingScarecrowDecision | null;
     scarecrowCanReplace?: boolean;
+    townHallAvailable?: boolean;
 }
 
 /** Validates IDs and references carried by a blocking turn action. */
@@ -119,6 +120,10 @@ export function isValidTurnActionPayload(
             );
         case 'redeploy-held-dragon':
             return action.playerId === context.currentPlayerId;
+        case 'choose-tile-source':
+            return (
+                action.playerId === context.currentPlayerId && context.townHallAvailable === true
+            );
         case 'confirm-dragon-symbol':
             return action.tileId === context.nextTileId;
         case 'confirm-tower-effect':
@@ -154,6 +159,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
     switch (from.type) {
         case 'draw-or-place-tile':
             return [
+                'choose-tile-source',
                 'place-meeple',
                 'resolve-mayor',
                 'resolve-scarecrow',
@@ -163,8 +169,11 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'select-thief-tower-floors',
                 'game-over',
             ].includes(to.type);
+        case 'choose-tile-source':
+            return to.type === 'draw-or-place-tile';
         case 'place-meeple':
             return [
+                'choose-tile-source',
                 'draw-or-place-tile',
                 'resolve-mayor',
                 'resolve-scarecrow',
@@ -181,6 +190,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             ].includes(to.type);
         case 'resolve-score':
             return [
+                'choose-tile-source',
                 'resolve-score',
                 'resolve-messenger',
                 'draw-or-place-tile',
@@ -194,6 +204,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             ].includes(to.type);
         case 'resolve-mayor':
             return [
+                'choose-tile-source',
                 'resolve-mayor',
                 'resolve-scarecrow',
                 'place-meeple',
@@ -210,6 +221,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             ].includes(to.type);
         case 'resolve-scarecrow':
             return [
+                'choose-tile-source',
                 'resolve-mayor',
                 'resolve-scarecrow',
                 'place-meeple',
@@ -226,6 +238,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             ].includes(to.type);
         case 'resolve-pig':
             return [
+                'choose-tile-source',
                 'resolve-pig',
                 'resolve-score',
                 'draw-or-place-tile',
@@ -238,6 +251,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             ].includes(to.type);
         case 'resolve-messenger':
             return [
+                'choose-tile-source',
                 'resolve-messenger',
                 'resolve-score',
                 'resolve-pig',
@@ -251,6 +265,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             ].includes(to.type);
         case 'place-fairy':
             return [
+                'choose-tile-source',
                 'draw-or-place-tile',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
@@ -259,13 +274,19 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'game-over',
             ].includes(to.type);
         case 'redeploy-held-dragon':
-            return ['draw-or-place-tile', 'confirm-tower-effect', 'game-over'].includes(to.type);
+            return [
+                'choose-tile-source',
+                'draw-or-place-tile',
+                'confirm-tower-effect',
+                'game-over',
+            ].includes(to.type);
         case 'confirm-dragon-symbol':
             return ['orient-dragon', 'confirm-dragon-symbol', 'draw-or-place-tile'].includes(
                 to.type,
             );
         case 'confirm-tower-effect':
             return [
+                'choose-tile-source',
                 'resolve-mayor',
                 'resolve-scarecrow',
                 'place-meeple',
@@ -279,6 +300,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
             return ['orient-dragon', 'draw-or-place-tile', 'game-over'].includes(to.type);
         case 'place-dragon-hoard':
             return [
+                'choose-tile-source',
                 'draw-or-place-tile',
                 'redeploy-held-dragon',
                 'confirm-dragon-symbol',
@@ -286,7 +308,12 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'game-over',
             ].includes(to.type);
         case 'confirm-builder-double-turn':
-            return ['draw-or-place-tile', 'redeploy-held-dragon', 'game-over'].includes(to.type);
+            return [
+                'choose-tile-source',
+                'draw-or-place-tile',
+                'redeploy-held-dragon',
+                'game-over',
+            ].includes(to.type);
         case 'game-over':
             return false;
     }
@@ -317,14 +344,19 @@ export function resolveTurnStartAction({
     dragonPlayerId,
     nextTile,
     dragonIsPlaced,
+    townHallAvailable,
 }: {
     currentPlayerId: string | null;
     dragonPlayerId: string | null;
     nextTile: TileDefinition | null;
     dragonIsPlaced: boolean;
+    townHallAvailable: boolean;
 }): TurnAction {
     if (dragonPlayerId && dragonPlayerId === currentPlayerId) {
         return { type: 'redeploy-held-dragon', playerId: dragonPlayerId };
+    }
+    if (townHallAvailable && currentPlayerId && nextTile) {
+        return { type: 'choose-tile-source', playerId: currentPlayerId };
     }
     if (nextTile?.effect === 'dragon' && dragonIsPlaced) {
         return { type: 'confirm-dragon-symbol', tileId: nextTile.id };

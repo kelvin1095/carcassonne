@@ -9,6 +9,7 @@ import type {
 } from '#lib/types/tiles.ts';
 import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
 import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
+import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 
 function scarecrowFieldTile(id: string): SingleTileDefinition {
     return createTile(id, {
@@ -23,6 +24,151 @@ function scarecrowFieldTile(id: string): SingleTileDefinition {
         ],
     });
 }
+
+describe('Town Hall turn source', () => {
+    function townHallGame(startingTile = createTile('start')) {
+        const game = new GameState(
+            [createTile('next')],
+            startingTile,
+            ['messengers-and-mayors', 'traders-and-builders'],
+            [],
+            undefined,
+            [],
+            { townHallTile },
+        );
+        game.initializePlayers(1);
+        game.initializeDeck();
+        return game;
+    }
+
+    it('places a Town Hall without consuming the deck or triggering a Builder', () => {
+        const start = createTile('road-start', {
+            edges: { east: 'road' },
+            features: [
+                {
+                    id: 'road_1',
+                    type: 'road',
+                    edges: ['east'],
+                    anchor: { x: 0.5, y: 0.5 },
+                    adjacentCityIds: [],
+                    junctionRoadIds: [],
+                },
+            ],
+        });
+        const game = townHallGame(start);
+        const player = game.currentPlayer!;
+        const builder = player.meeples.find(({ type }) => type === 'builder')!;
+        const mayor = player.meeples.find(({ type }) => type === 'mayor')!;
+        game.placedTiles[0]!.meeplePlacements.push(
+            { meepleId: builder.id, featureId: 'road_1', cellX: 0, cellY: 0 },
+            { meepleId: mayor.id, featureId: 'road_1', cellX: 0, cellY: 0 },
+        );
+        const deck = [...game.tileDeck];
+
+        expect(game.turnAction).toEqual({
+            type: 'choose-tile-source',
+            playerId: player.id,
+        });
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.nextTile).toBe(townHallTile);
+        expect(game.placeNextTile(0, 0).placed).toBe(false);
+        expect(game.currentPlayer?.townHallAvailable).toBe(true);
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.tileDeck).toEqual(deck);
+        expect(game.currentPlayer?.townHallAvailable).toBe(false);
+        expect(game.pendingBuilderDoubleTurn).toBeNull();
+        expect(game.placedTiles[0]!.meeplePlacements).not.toEqual(
+            expect.arrayContaining([expect.objectContaining({ meepleId: mayor.id })]),
+        );
+        expect(game.placedTiles[0]!.meeplePlacements).toEqual(
+            expect.arrayContaining([expect.objectContaining({ meepleId: builder.id })]),
+        );
+    });
+
+    it('bypasses draw effects only when the Town Hall is selected', () => {
+        const symbol = { ...createTile('dragon-symbol'), effect: 'dragon' as const };
+        const game = townHallGame();
+        game.tileDeck = [symbol];
+        game.dragon = { cellX: 0, cellY: 0, direction: 'north' };
+
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.turnAction.type).toBe('draw-or-place-tile');
+        expect(game.nextTile).toBe(townHallTile);
+
+        const drawGame = townHallGame();
+        drawGame.tileDeck = [symbol];
+        drawGame.dragon = { cellX: 0, cellY: 0, direction: 'north' };
+        expect(drawGame.chooseTileSource('draw')).toBe(true);
+        expect(drawGame.turnAction.type).toBe('confirm-dragon-symbol');
+    });
+
+    it('disables the Town Hall source during River building', () => {
+        const riverStart = createTile('river-start', {
+            edges: { west: 'river', east: 'river' },
+        });
+        riverStart.category = 'river';
+        riverStart.role = 'riverStart';
+        const riverOpening = createTile('river-opening', {
+            edges: { north: 'river', south: 'river' },
+        });
+        riverOpening.category = 'river';
+        const regular = createTile('regular');
+
+        const game = new GameState(
+            [regular],
+            riverStart,
+            ['river', 'messengers-and-mayors'],
+            [riverOpening],
+            undefined,
+            [],
+            { townHallTile },
+        );
+        game.initializePlayers(1);
+        game.initializeDeck();
+
+        expect(game.tileDeck[0]).toEqual(riverOpening);
+        expect(game.turnAction.type).toBe('draw-or-place-tile');
+        expect(game.chooseTileSource('townHall')).toBe(false);
+        expect(game.nextTile).toEqual(riverOpening);
+    });
+
+    it('allows a Watchman target but no target on the Town Hall itself', () => {
+        const start = createTile('tower-start', {
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState(
+            [createTile('next')],
+            start,
+            ['messengers-and-mayors', 'towers-and-thieves'],
+            [],
+            undefined,
+            [],
+            { townHallTile },
+        );
+        game.initializePlayers(1);
+        game.initializeDeck();
+
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        const targets = game.getMeeplePlacementTargets();
+
+        expect(targets).toContainEqual({
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+        });
+        expect(targets.every(({ tileX }) => tileX !== 1)).toBe(true);
+    });
+});
 
 function getPendingMeeplePlacementTarget(game: GameState, featureId: string) {
     const pendingTile = game.pendingMeepleTile;

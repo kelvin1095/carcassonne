@@ -7,7 +7,7 @@ import { innsAndCathedralsTiles } from '#lib/data/innsAndCathedralsTiles.ts';
 import { tradersAndBuildersTiles } from '#lib/data/tradersAndBuildersTiles.ts';
 import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
 import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
-import { messengersAndMayorsTiles } from '#lib/data/messengersAndMayorsTiles.ts';
+import { messengersAndMayorsTiles, townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
 
 export interface ExpansionTileSetup {
@@ -16,6 +16,7 @@ export interface ExpansionTileSetup {
     regularTiles: TileDefinition[];
     towerTiles: TileDefinition[];
     openingEndChoice?: TileChoiceDefinition;
+    townHallTile?: TileDefinition;
 }
 
 /** Returns the meeple types each player starts with for the selected expansions. */
@@ -128,6 +129,7 @@ export function getExpansionTileSetup(
         regularTiles,
         towerTiles,
         ...(openingEndChoice ? { openingEndChoice } : {}),
+        ...(selected.has('messengers-and-mayors') ? { townHallTile } : {}),
     };
 }
 

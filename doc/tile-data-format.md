@@ -9,7 +9,7 @@
 interface TileDefinition {
     id: string;
     image: string;
-    category: 'start' | 'regular' | 'river' | 'prize' | 'tower' | 'tournament';
+    category: 'start' | 'regular' | 'river' | 'prize' | 'tower' | 'tournament' | 'townHall';
     role?: 'start' | 'riverStart' | 'riverEnd';
     effect?:
         | 'dragon'
@@ -51,8 +51,13 @@ A regular one-cell tile declares four edge types and its features:
 }
 ```
 
-The edge values are `city`, `road`, `river`, or `field`. Placement rejects overlapping cells,
-disconnected cells, and mismatched neighboring edges.
+The edge values are `city`, `road`, `river`, `field`, or `townHall`. Placement rejects overlapping
+cells, disconnected cells, and mismatched neighboring edges.
+
+The `townHall` category identifies a player-owned tile kept outside the draw deck. Every Town Hall
+edge is declared as `townHall`; it matches any neighboring edge without creating a corresponding
+feature connection. Town Hall tiles declare no features, so they do not join road, city, or field
+components.
 
 ## Composite tiles
 

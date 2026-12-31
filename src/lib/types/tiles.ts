@@ -1,5 +1,5 @@
 export type Direction = 'north' | 'east' | 'south' | 'west';
-export type EdgeType = 'city' | 'road' | 'river' | 'field';
+export type EdgeType = 'city' | 'road' | 'river' | 'field' | 'townHall';
 
 export type FeatureEdge =
     | 'north-west'
@@ -11,9 +11,10 @@ export type FeatureEdge =
     | 'west-north'
     | 'west-south';
 
-export type FeatureType = EdgeType | 'monastery' | 'dragonHoard' | 'tower';
+export type FeatureType = Exclude<EdgeType, 'townHall'> | 'monastery' | 'dragonHoard' | 'tower';
 
-export type TileCategory = 'start' | 'regular' | 'river' | 'prize' | 'tower' | 'tournament';
+export type TileCategory =
+    'start' | 'regular' | 'river' | 'prize' | 'tower' | 'tournament' | 'townHall';
 
 export type TileRole = 'start' | 'riverStart' | 'riverEnd';
 
