@@ -11,6 +11,7 @@ import { createScoreEvent, getMeeplePlacementSnapshots } from '#lib/game/scorePr
 import type { ScoreEvent, TowerState, TurnAction } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
+import type { TileDeckEntry } from '#lib/types/tiles.ts';
 
 export interface TowerThiefManagerHost {
     gameOver: boolean;
@@ -25,6 +26,12 @@ export interface TowerThiefManagerHost {
     readonly pendingMeepleTile: PlacedTile | null;
     towerFloorTokensRemaining: number;
     towerTileDeck: TileDefinition[];
+    tileDeck: TileDeckEntry[];
+    rotation: number;
+    clearNextTileChoice(): void;
+    resolveEndGameScoring(): void;
+    resolveDrawEffects(): void;
+    continueEnclosureInterrupt(): boolean;
     transitionTo(action: TurnAction): void;
 }
 
@@ -68,7 +75,7 @@ export class TowerThiefManager {
         return true;
     }
 
-    getThiefTargets(): TowerState[] {
+    getThiefTowerFloorTargets(): TowerState[] {
         if (this.host.turnAction.type !== 'select-thief-tower-floors') return [];
         const keys = new Set(this.host.turnAction.towerKeys);
         return getThiefTowerFloorTargets({
@@ -77,7 +84,7 @@ export class TowerThiefManager {
         }).filter((tower) => keys.has(getTowerKey(tower)));
     }
 
-    confirmThiefSelection(selectedTowerKeys: readonly string[]): boolean {
+    confirmThiefTowerFloorSelection(selectedTowerKeys: readonly string[]): boolean {
         const action = this.host.turnAction;
         const tile = this.host.nextTile;
         if (
@@ -163,6 +170,56 @@ export class TowerThiefManager {
     replaceDraw(tile: TileDefinition): boolean {
         this.host.scorecardTile = tile;
         this.host.towerTileDeck = this.host.towerTileDeck.slice(1);
+        return true;
+    }
+
+    confirmEffect(): boolean {
+        const action = this.host.turnAction;
+        if (
+            this.host.gameOver ||
+            action.type !== 'confirm-tower-effect' ||
+            (action.kind === 'foundation'
+                ? action.tileId !== this.host.pendingMeepleTile?.tile.id
+                : action.tileId !== this.host.nextTile?.id)
+        ) {
+            return false;
+        }
+
+        if (action.kind === 'thief' && action.replaceDraw) {
+            const tile = this.host.nextTile;
+            if (!tile || typeof tile.effect !== 'object' || tile.effect.type !== 'thief') {
+                return false;
+            }
+            this.host.scorecardTile = tile;
+            this.host.tileDeck = this.host.tileDeck.slice(1);
+            this.host.clearNextTileChoice();
+            this.host.rotation = 0;
+            const towerTile = this.host.towerTileDeck[0];
+            if (towerTile) {
+                this.host.towerTileDeck = this.host.towerTileDeck.slice(1);
+                this.host.tileDeck = [towerTile, ...this.host.tileDeck];
+            }
+            if (!this.host.nextTile) {
+                this.host.resolveEndGameScoring();
+                return true;
+            }
+            this.host.transitionTo({ type: 'draw-or-place-tile' });
+            this.host.resolveDrawEffects();
+        } else if (action.kind === 'foundation' && this.host.pendingMeepleTile) {
+            if (!this.host.continueEnclosureInterrupt()) {
+                this.host.transitionTo({
+                    type: 'place-meeple',
+                    tileId: this.host.pendingMeepleTile.tile.id,
+                });
+            }
+        } else if (this.host.scoreEvents[0]) {
+            this.host.transitionTo({
+                type: 'resolve-score',
+                eventId: this.host.scoreEvents[0].id,
+            });
+        } else {
+            this.host.transitionTo({ type: 'draw-or-place-tile' });
+        }
         return true;
     }
 }

@@ -28,7 +28,7 @@ export interface PostPlacementManagerHost {
 export class PostPlacementManager {
     constructor(private readonly host: PostPlacementManagerHost) {}
 
-    resolveCompletedFeatures(placedTile: PlacedTile): void {
+    resolvePostPlacementScoring(placedTile: PlacedTile): void {
         const result = resolvePostPlacementScoring({
             players: this.host.players,
             placedTiles: this.host.placedTiles,

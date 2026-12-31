@@ -83,6 +83,11 @@ The state modules have separate jobs:
   isolate their respective live-game concerns.
 - `setupService.ts` validates setup inputs and owns setup validation rules.
 
+`TowerThiefManager` owns Tower and Thief acknowledgement sequencing, including stolen draws,
+enclosure/Meeple continuation, score presentation, and return-to-draw behavior.
+`TurnLifecycle` owns Builder double-turn confirmation because it is turn sequencing rather than
+a separate Builder domain manager.
+
 `TurnAction` is the single description of the blocking operation the UI may perform. See
 [Turn actions](./turn_actions.md) for the canonical action order and invariants.
 

@@ -24,7 +24,7 @@ export interface MeepleManagerHost {
     pendingBuilderDoubleTurn: { playerId: string; meepleIds: string[] } | null;
     towers: TowerState[];
     syncTowerMeepleOccupancy(): void;
-    resolveCompletedFeatureComponents(placedTile: PlacedTile): void;
+    resolvePostPlacementScoring(placedTile: PlacedTile): void;
     advanceTurn(): void;
 }
 
@@ -38,16 +38,19 @@ export class MeepleManager {
         return canPlaceMeepleOnFeatureType(this.host.selectedExpansionIds, featureType);
     }
 
-    hasChoice(reference: MeeplePlacementTarget): boolean {
+    hasMeeplePlacementChoice(reference: MeeplePlacementTarget): boolean {
         const context = this.getContext(reference);
         return context !== null && context.options.primary.length > 0;
     }
 
-    getTargets(): MeeplePlacementTarget[] {
-        return this.getChoices().map(({ target }) => target);
+    getMeeplePlacementTargets(): MeeplePlacementTarget[] {
+        return this.getMeeplePlacementChoices().map(({ target }) => target);
     }
 
-    getChoices(): { target: MeeplePlacementTarget; options: MeeplePlacementOptions }[] {
+    getMeeplePlacementChoices(): {
+        target: MeeplePlacementTarget;
+        options: MeeplePlacementOptions;
+    }[] {
         const pendingTile = this.host.pendingMeepleTile;
         const currentPlayer = this.host.currentPlayer;
         if (
@@ -69,7 +72,7 @@ export class MeepleManager {
         });
     }
 
-    getOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
+    getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
         return this.getContext(target)?.options ?? { primary: [], additional: [] };
     }
 
@@ -98,7 +101,7 @@ export class MeepleManager {
             this.enclosure.queueForPlacement(selectedMeeples, 'scoring');
             if (this.enclosure.continue()) return true;
         }
-        this.host.resolveCompletedFeatureComponents(pendingTile);
+        this.host.resolvePostPlacementScoring(pendingTile);
         this.host.advanceTurn();
         return true;
     }
@@ -108,7 +111,7 @@ export class MeepleManager {
         if (this.host.gameOver || this.host.turnAction.type !== 'place-meeple' || !pendingTile) {
             return;
         }
-        this.host.resolveCompletedFeatureComponents(pendingTile);
+        this.host.resolvePostPlacementScoring(pendingTile);
         this.host.advanceTurn();
     }
 
@@ -128,7 +131,7 @@ export class MeepleManager {
         ) {
             return null;
         }
-        const choice = getMeeplePlacementChoice(target, this.getChoices());
+        const choice = getMeeplePlacementChoice(target, this.getMeeplePlacementChoices());
         if (!choice) return null;
         return {
             availableMeeples: getAvailableMeeplesForPlacement(

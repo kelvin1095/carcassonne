@@ -33,7 +33,7 @@ import { type ScarecrowResolution } from '#lib/game/scarecrow.ts';
 import { isValidTurnTransition, isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
 import { TurnLifecycle } from '#lib/state/turnLifecycle.ts';
 import { DrawPhaseCoordinator } from '#lib/state/drawPhaseCoordinator.ts';
-import { isRiverBuildingPhase, removePlacedDeckEntry } from '#lib/state/deckState.ts';
+import { isRiverBuildingPhase, removePlacedDeckEntry } from '#lib/game/deck.ts';
 import { resolveTowerPlacement } from '#lib/game/tower.ts';
 import { TOWER_FLOOR_LIMIT } from '#lib/game/config.ts';
 import { DeckManager } from '#lib/state/deckManager.svelte.ts';
@@ -216,7 +216,7 @@ export class GameState {
 
     /** Selects the ordinary draw or the active player's Town Hall for this turn. */
     chooseTileSource(source: 'draw' | 'townHall'): boolean {
-        return this.deckManager.chooseSource(source);
+        return this.deckManager.chooseTileSource(source);
     }
 
     /** Reports whether the selected expansion rules permit a base feature type. */
@@ -226,12 +226,12 @@ export class GameState {
 
     /** Checks whether at least one meeple type can be placed on a pending feature. */
     hasMeeplePlacementChoice(reference: MeeplePlacementTarget): boolean {
-        return this.meepleManager.hasChoice(reference);
+        return this.meepleManager.hasMeeplePlacementChoice(reference);
     }
 
     /** Returns every legal board target for the current Meeple placement action. */
     getMeeplePlacementTargets(): MeeplePlacementTarget[] {
-        return this.meepleManager.getTargets();
+        return this.meepleManager.getMeeplePlacementTargets();
     }
 
     /** Calculates all legal targets and their meeple options in one board traversal. */
@@ -239,7 +239,7 @@ export class GameState {
         target: MeeplePlacementTarget;
         options: MeeplePlacementOptions;
     }[] {
-        return this.meepleManager.getChoices();
+        return this.meepleManager.getMeeplePlacementChoices();
     }
 
     /** Returns the valid absolute board directions for the pending dragon placement. */
@@ -249,12 +249,12 @@ export class GameState {
 
     /** Returns all board cells where the held dragon may be redeployed. */
     getHeldDragonHoardChoices(): { x: number; y: number }[] {
-        return this.dragonFairyManager.getHeldHoardChoices();
+        return this.dragonFairyManager.getHeldDragonHoardChoices();
     }
 
     /** Selects the hoard for a dragon currently held by a player. */
     chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
-        return this.dragonFairyManager.chooseHeldHoard(cellX, cellY);
+        return this.dragonFairyManager.chooseHeldDragonHoard(cellX, cellY);
     }
 
     /** Orients a hoard or sweep destination, triggering the next dragon action when needed. */
@@ -293,78 +293,22 @@ export class GameState {
 
     /** Confirms the builder double turn and starts its second tile placement. */
     confirmBuilderDoubleTurn(): boolean {
-        if (
-            this.gameOver ||
-            this.turnAction.type !== 'confirm-builder-double-turn' ||
-            this.turnAction.playerId !== this.pendingBuilderDoubleTurn?.playerId ||
-            this.pendingBuilderDoubleTurn?.playerId !== this.currentPlayer?.id
-        ) {
-            return false;
-        }
-
-        this.pendingBuilderDoubleTurn = null;
-        this.builderDoubleTurnActive = true;
-        this.beginCurrentPlayerTurn();
-        return true;
+        return this.turnLifecycle.confirmBuilderDoubleTurn();
     }
 
     /** Acknowledges an automatic tower effect and continues to its next turn phase. */
     confirmTowerEffect(): boolean {
-        const action = this.turnAction;
-        if (
-            this.gameOver ||
-            action.type !== 'confirm-tower-effect' ||
-            (action.kind === 'foundation'
-                ? action.tileId !== this.pendingMeepleTile?.tile.id
-                : action.tileId !== this.nextTile?.id)
-        ) {
-            return false;
-        }
-
-        if (action.kind === 'thief' && action.replaceDraw) {
-            const tile = this.nextTile;
-            if (!tile || typeof tile.effect !== 'object' || tile.effect.type !== 'thief') {
-                return false;
-            }
-
-            this.scorecardTile = tile;
-            this.tileDeck = this.tileDeck.slice(1);
-            this.deckManager.selectedChoice = null;
-            this.rotation = 0;
-
-            const towerTile = this.towerTileDeck[0];
-            if (towerTile) {
-                this.towerTileDeck = this.towerTileDeck.slice(1);
-                this.tileDeck = [towerTile, ...this.tileDeck];
-            }
-
-            if (!this.nextTile) {
-                this.resolveEndGameScoring();
-                return true;
-            }
-
-            this.transitionTo({ type: 'draw-or-place-tile' });
-            this.resolveDrawEffects();
-        } else if (action.kind === 'foundation' && this.pendingMeepleTile) {
-            if (!this.enclosureManager.continue()) {
-                this.transitionTo({ type: 'place-meeple', tileId: this.pendingMeepleTile.tile.id });
-            }
-        } else if (this.scoreEvents[0]) {
-            this.transitionTo({ type: 'resolve-score', eventId: this.scoreEvents[0].id });
-        } else {
-            this.transitionTo({ type: 'draw-or-place-tile' });
-        }
-        return true;
+        return this.towerThiefManager.confirmEffect();
     }
 
     /** Returns the valid tower choices for the active thief floor selection. */
     getThiefTowerFloorTargets(): TowerState[] {
-        return this.towerThiefManager.getThiefTargets();
+        return this.towerThiefManager.getThiefTowerFloorTargets();
     }
 
     /** Applies a validated thief floor selection and proceeds to Watchman resolution. */
     confirmThiefTowerFloorSelection(selectedTowerKeys: readonly string[]): boolean {
-        return this.towerThiefManager.confirmThiefSelection(selectedTowerKeys);
+        return this.towerThiefManager.confirmThiefTowerFloorSelection(selectedTowerKeys);
     }
 
     /** Places a meeple on a feature of the tile just placed. */
@@ -386,7 +330,7 @@ export class GameState {
 
     /** Returns available primary and additional meeple choices for a feature. */
     getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
-        return this.meepleManager.getOptions(target);
+        return this.meepleManager.getMeeplePlacementOptions(target);
     }
 
     /** Validates a requested meeple combination and resolves the meeples to place. */
@@ -397,17 +341,17 @@ export class GameState {
 
     /** Lists the legal regular Meeples for the active Mayor interrupt. */
     getMayorReplacementTargets(): MayorReplacementTarget[] {
-        return this.enclosureManager.getMayorTargets();
+        return this.enclosureManager.getMayorReplacementTargets();
     }
 
     /** Replaces one opponent regular Meeple and continues through the Mayor queue. */
     resolveMayorReplacement(targetMeepleId: string): boolean {
-        return this.enclosureManager.resolveMayor(targetMeepleId);
+        return this.enclosureManager.resolveMayorReplacement(targetMeepleId);
     }
 
     /** Declines the current Mayor replacement and continues through the queue. */
     skipMayorReplacement(): boolean {
-        return this.enclosureManager.skipMayor();
+        return this.enclosureManager.skipMayorReplacement();
     }
 
     /** Resolves the active Scarecrow choice and continues the shared enclosure queue. */
@@ -485,14 +429,22 @@ export class GameState {
         this.resolveDrawInterrupt();
     }
 
+    clearNextTileChoice(): void {
+        this.deckManager.selectedChoice = null;
+    }
+
+    continueEnclosureInterrupt(): boolean {
+        return this.enclosureManager.continue();
+    }
+
     /** Completes Watchman scoring and queues the thief effect acknowledgement. */
     resolveThiefEffect(tile: TileDefinition, watchmanPoints: number, floorsAdded: number): void {
         this.towerThiefManager.resolveThiefEffect(tile, watchmanPoints, floorsAdded);
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
-    resolveCompletedFeatureComponents(placedTile: PlacedTile): void {
-        this.postPlacementManager.resolveCompletedFeatures(placedTile);
+    resolvePostPlacementScoring(placedTile: PlacedTile): void {
+        this.postPlacementManager.resolvePostPlacementScoring(placedTile);
     }
 
     /** Advances to the next blocking action or completes the current turn. */
@@ -520,7 +472,7 @@ export class GameState {
 
     /** Clears a completed turn's source selection before the next turn starts. */
     clearTileSource(): void {
-        this.deckManager.clearSource();
+        this.deckManager.clearTileSource();
         this.rotation = 0;
     }
 

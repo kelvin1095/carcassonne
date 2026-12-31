@@ -44,19 +44,19 @@ export class DragonFairyManager {
         });
     }
 
-    getHeldHoardChoices(): { x: number; y: number }[] {
+    getHeldDragonHoardChoices(): { x: number; y: number }[] {
         return this.host.turnAction.type === 'redeploy-held-dragon'
             ? getAllDragonHoardCells(this.host.placedTiles)
             : [];
     }
 
-    chooseHeldHoard(cellX: number, cellY: number): boolean {
+    chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
         if (
             this.host.gameOver ||
             this.host.turnAction.type !== 'redeploy-held-dragon' ||
             this.host.turnAction.playerId !== this.host.currentPlayer?.id ||
             this.host.dragonPlayerId !== this.host.currentPlayer?.id ||
-            !this.getHeldHoardChoices().some(({ x, y }) => x === cellX && y === cellY)
+            !this.getHeldDragonHoardChoices().some(({ x, y }) => x === cellX && y === cellY)
         ) {
             return false;
         }

@@ -1,4 +1,4 @@
-import { resolveFinalScoring } from './finalScoring.ts';
+import { resolveFinalScoring } from '#lib/game/endGameScoring.ts';
 import { resolveTurnInterrupt } from './turnInterruptCoordinator.ts';
 import { resolveTurnCompletion } from './turnProgression.ts';
 import type {
@@ -12,10 +12,11 @@ import type {
 import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileDefinition, TileDeckEntry } from '#lib/types/tiles.ts';
-import { isRiverBuildingPhase } from '#lib/state/deckState.ts';
+import { isRiverBuildingPhase } from '#lib/game/deck.ts';
 
 export interface TurnLifecycleHost {
     gameOver: boolean;
+    readonly turnAction: TurnAction;
     endGameScoringResolved: boolean;
     endGameTownHallPlacementActive: boolean;
     players: Player[];
@@ -49,6 +50,23 @@ export interface TurnLifecycleHost {
 /** Coordinates turn completion and post-placement priority for one state host. */
 export class TurnLifecycle {
     constructor(private readonly host: TurnLifecycleHost) {}
+
+    confirmBuilderDoubleTurn(): boolean {
+        if (this.host.gameOver || this.host.turnAction.type !== 'confirm-builder-double-turn') {
+            return false;
+        }
+        const action = this.host.turnAction;
+        if (
+            action.playerId !== this.host.pendingBuilderDoubleTurn?.playerId ||
+            this.host.pendingBuilderDoubleTurn?.playerId !== this.host.currentPlayer?.id
+        ) {
+            return false;
+        }
+        this.host.pendingBuilderDoubleTurn = null;
+        this.host.builderDoubleTurnActive = true;
+        this.beginCurrentPlayerTurn();
+        return true;
+    }
 
     private beginNextEndGameTownHallPlacement(): boolean {
         if (!this.host.endGameTownHallPlacementActive) {

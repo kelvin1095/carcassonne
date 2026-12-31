@@ -203,6 +203,9 @@ coordinated by `src/lib/state/drawPhaseCoordinator.ts`. Immediate tile
 placement follow-up is orchestrated by
 `src/lib/state/tilePlacementManager.svelte.ts`; `src/lib/game/tilePlacementWorkflow.ts`
 is the pure placement worker.
+Tower and Thief acknowledgement sequencing is owned by
+`src/lib/state/towerThiefManager.svelte.ts`. Builder double-turn confirmation remains in
+`src/lib/state/turnLifecycle.ts`.
 
 ### Rule modules
 

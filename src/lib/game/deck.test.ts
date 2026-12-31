@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createExpansionDeck, shuffleTiles } from './deck.ts';
+import {
+    createExpansionDeck,
+    getNextTile,
+    getNextTileChoice,
+    isRiverBuildingPhase,
+    removePlacedDeckEntry,
+    selectTileChoice,
+    shuffleTiles,
+} from './deck.ts';
 import type { TileChoiceDefinition, TileDefinition } from '#lib/types/tiles.ts';
 
 function tile(id: string, role?: 'riverEnd'): TileDefinition {
@@ -59,5 +67,51 @@ describe('createExpansionDeck', () => {
         expect(deck[0]).toBe(opening);
         expect(deck[1]).toBe(choice);
         expect(deck[2]).toBe(regular);
+    });
+});
+
+describe('deck state', () => {
+    it('detects fixed river tiles and river-choice entries', () => {
+        const river = { ...tile('river'), category: 'river' as const };
+        const riverChoice: TileChoiceDefinition = {
+            kind: 'choice',
+            id: 'river-choice',
+            label: 'River end',
+            choices: [
+                { ...tile('river-a'), category: 'river' },
+                { ...tile('river-b'), category: 'river' },
+            ],
+        };
+
+        expect(isRiverBuildingPhase([river, tile('regular')])).toBe(true);
+        expect(isRiverBuildingPhase([riverChoice, tile('regular')])).toBe(true);
+        expect(isRiverBuildingPhase([tile('regular')])).toBe(false);
+        expect(isRiverBuildingPhase([])).toBe(false);
+    });
+
+    it('requires a choice entry to be selected before it becomes a tile', () => {
+        const choice: TileChoiceDefinition = {
+            kind: 'choice',
+            id: 'river-choice',
+            label: 'River end',
+            choices: [tile('a'), tile('b')],
+        };
+
+        expect(getNextTile([choice], null)).toBeNull();
+        expect(getNextTileChoice([choice], null)).toBe(choice);
+        expect(selectTileChoice([choice], null, 'b')).toEqual({
+            choiceId: 'river-choice',
+            tile: tile('b'),
+        });
+        expect(selectTileChoice([choice], { choiceId: 'river-choice', tile: tile('b') }, 'a')).toBe(
+            null,
+        );
+    });
+
+    it('preserves repeatable decks and removes ordinary drawn entries', () => {
+        const regular = tile('regular');
+
+        expect(removePlacedDeckEntry([regular], true)).toEqual([regular]);
+        expect(removePlacedDeckEntry([regular], false)).toEqual([]);
     });
 });

@@ -1,6 +1,12 @@
-import { createExpansionDeck } from '#lib/game/deck.ts';
+import {
+    createExpansionDeck,
+    getNextTile,
+    getNextTileChoice,
+    isRiverBuildingPhase,
+    removePlacedDeckEntry,
+    selectTileChoice,
+} from '#lib/game/deck.ts';
 import { hasValidTilePlacement } from '#lib/game/tilePlacement.ts';
-import { isRiverBuildingPhase, removePlacedDeckEntry, selectTileChoice } from './deckState.ts';
 import type { FairyPlacementTarget } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
 import type {
@@ -55,19 +61,14 @@ export class DeckManager {
     }
 
     get nextTile(): TileDefinition | null {
-        if (this.selectedSource === 'townHall') return this.host.townHallTile;
-        const entry = this.host.tileDeck[0];
-        if (!entry) return null;
-        if (!('choices' in entry)) return entry;
-        return this.selectedChoice?.choiceId === entry.id ? this.selectedChoice.tile : null;
+        return this.selectedSource === 'townHall'
+            ? this.host.townHallTile
+            : getNextTile(this.host.tileDeck, this.selectedChoice);
     }
 
     get nextTileChoice(): TileChoiceDefinition | null {
         if (this.selectedSource === 'townHall') return null;
-        const entry = this.host.tileDeck[0];
-        return entry && 'choices' in entry && this.selectedChoice?.choiceId !== entry.id
-            ? entry
-            : null;
+        return getNextTileChoice(this.host.tileDeck, this.selectedChoice);
     }
 
     chooseNextTileChoice(tileId: string): boolean {
@@ -82,7 +83,7 @@ export class DeckManager {
         return true;
     }
 
-    chooseSource(source: 'draw' | 'townHall'): boolean {
+    chooseTileSource(source: 'draw' | 'townHall'): boolean {
         const action = this.host.turnAction;
         const player = this.host.currentPlayer;
         if (
@@ -107,13 +108,7 @@ export class DeckManager {
         return true;
     }
 
-    removePlacedTile(): void {
-        this.host.tileDeck = this.host.repeatDrawDeck
-            ? [...this.host.tileDeck]
-            : removePlacedDeckEntry(this.host.tileDeck, false);
-    }
-
-    clearSource(): void {
+    clearTileSource(): void {
         this.selectedSource = null;
         this.includeDragonSymbolsOnNextDraw = true;
     }

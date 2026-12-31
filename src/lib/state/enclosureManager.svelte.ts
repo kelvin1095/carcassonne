@@ -33,7 +33,7 @@ export interface EnclosureManagerHost {
     fairyMeepleId: string | null;
     currentPlayerIndex: number;
     syncTowerMeepleOccupancy(): void;
-    resolveCompletedFeatureComponents(placedTile: PlacedTile): void;
+    resolvePostPlacementScoring(placedTile: PlacedTile): void;
     advanceTurn(): void;
     transitionTo(action: TurnAction): void;
 }
@@ -156,7 +156,7 @@ export class EnclosureManager {
         const pendingTile = this.host.pendingMeepleTile;
         if (!pendingTile) return false;
         if (this.continuation === 'scoring') {
-            this.host.resolveCompletedFeatureComponents(pendingTile);
+            this.host.resolvePostPlacementScoring(pendingTile);
             this.host.advanceTurn();
             return true;
         }
@@ -164,7 +164,7 @@ export class EnclosureManager {
         return true;
     }
 
-    getMayorTargets(): MayorReplacementTarget[] {
+    getMayorReplacementTargets(): MayorReplacementTarget[] {
         const decision = this.host.pendingEnclosureDecisions[0];
         if (decision?.type !== 'mayor' || this.host.turnAction.type !== 'resolve-mayor') {
             return [];
@@ -178,7 +178,7 @@ export class EnclosureManager {
         });
     }
 
-    resolveMayor(targetMeepleId: string): boolean {
+    resolveMayorReplacement(targetMeepleId: string): boolean {
         const action = this.host.turnAction;
         const decision = this.host.pendingEnclosureDecisions[0];
         if (
@@ -208,7 +208,7 @@ export class EnclosureManager {
         return true;
     }
 
-    skipMayor(): boolean {
+    skipMayorReplacement(): boolean {
         const decision = this.host.pendingEnclosureDecisions[0];
         if (
             this.host.gameOver ||
