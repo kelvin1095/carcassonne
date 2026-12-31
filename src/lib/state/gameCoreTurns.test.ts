@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
-import { roadTile } from './gameTestHelpers.ts';
+import { roadTile } from './__test__/gameTestHelpers.ts';
 
 describe('core game turns', () => {
     it('initializes a repeatable draw deck and exposes an empty current player before setup', () => {

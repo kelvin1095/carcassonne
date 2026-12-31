@@ -7,7 +7,11 @@ import type {
     TileDefinition,
 } from '#lib/types/tiles.ts';
 import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
-import { getPendingMeeplePlacementTarget, mayorCityTile, roadTile } from './gameTestHelpers.ts';
+import {
+    getPendingMeeplePlacementTarget,
+    mayorCityTile,
+    roadTile,
+} from './__test__/gameTestHelpers.ts';
 
 describe('dragon and fairy game turns', () => {
     it('detaches the Fairy when replacing the Meeple carrying it', () => {

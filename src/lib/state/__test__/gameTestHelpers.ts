@@ -1,5 +1,5 @@
-import { GameState } from './game.svelte.ts';
-import { createTile } from '../game/__tests__/factories.ts';
+import { GameState } from '../game.svelte.ts';
+import { createTile } from '../../game/__tests__/factories.ts';
 import type { SingleTileDefinition } from '#lib/types/tiles.ts';
 
 export function scarecrowFieldTile(id: string): SingleTileDefinition {

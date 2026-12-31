@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
-import { getPendingMeeplePlacementTarget, goodsCityTiles, roadTile } from './gameTestHelpers.ts';
+import {
+    getPendingMeeplePlacementTarget,
+    goodsCityTiles,
+    roadTile,
+} from './__test__/gameTestHelpers.ts';
 
 describe('builder and goods game turns', () => {
     it('places a Meeple using a complete placement target', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
 import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
-import { getPendingMeeplePlacementTarget, scarecrowFieldTile } from './gameTestHelpers.ts';
+import { getPendingMeeplePlacementTarget, scarecrowFieldTile } from './__test__/gameTestHelpers.ts';
 
 describe('shared play area', () => {
     it('stores the Dragon, Fairy, tower floors, and stolen tile in one location', () => {
