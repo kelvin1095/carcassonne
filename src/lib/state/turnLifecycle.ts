@@ -65,8 +65,7 @@ export class TurnLifecycle {
             const playerCount = this.host.players.length;
             let nextIndex = -1;
             for (let offset = 1; offset <= playerCount; offset++) {
-                const candidateIndex =
-                    (this.host.currentPlayerIndex + offset) % playerCount;
+                const candidateIndex = (this.host.currentPlayerIndex + offset) % playerCount;
                 const candidate = this.host.players[candidateIndex];
                 if (candidate?.townHallAvailable) {
                     nextIndex = candidateIndex;

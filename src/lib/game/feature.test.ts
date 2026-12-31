@@ -140,7 +140,9 @@ describe('feature components', () => {
         const component = getFeatureComponent([city, townHall], 0, 0, 'city');
 
         expect(component?.complete).toBe(true);
-        expect(getFeatureComponentsForTile([city, townHall], townHall)).not.toContainEqual(component);
+        expect(getFeatureComponentsForTile([city, townHall], townHall)).not.toContainEqual(
+            component,
+        );
     });
 
     it('completes and includes a city on the exact town hall edge', () => {
