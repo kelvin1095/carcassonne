@@ -31,6 +31,10 @@ persist a previous game. Reloading the page creates a new setup state.
 When an opening-end choice exists, it is placed after the opening tiles. Otherwise, River-end
 tiles are placed after the shuffled opening tiles and before regular tiles.
 
+When Dragon & Fairy uses the two-outlet River start, the plain River lake end remains among the
+opening tiles and the selected Dragon & Fairy end is the last opening choice. These two end tiles
+close the two River outlets; they do not represent a duplicate lake end.
+
 Shuffle functions copy the supplied array and do not mutate the catalog.
 
 ## Starting and regular tiles

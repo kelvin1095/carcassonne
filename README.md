@@ -57,16 +57,17 @@ npm run dev -- --open
 
 ## Available scripts
 
-| Command               | Description                                    |
-| --------------------- | ---------------------------------------------- |
-| `npm run dev`         | Start the Vite development server              |
-| `npm run build`       | Create a production build                      |
-| `npm run preview`     | Preview the production build locally           |
-| `npm run check`       | Run Svelte and TypeScript checks               |
-| `npm run check:watch` | Run Svelte and TypeScript checks in watch mode |
-| `npm run lint`        | Check formatting with Prettier                 |
-| `npm run format`      | Format the project with Prettier               |
-| `npm test`            | Run the unit test suite once                   |
+| Command                        | Description                                    |
+| ------------------------------ | ---------------------------------------------- |
+| `npm run dev`                  | Start the Vite development server              |
+| `npm run build`                | Create a production build                      |
+| `npm run preview`              | Preview the production build locally           |
+| `npm run check`                | Run Svelte and TypeScript checks               |
+| `npm run check:watch`          | Run Svelte and TypeScript checks in watch mode |
+| `npm run lint`                 | Check formatting with Prettier                 |
+| `npm run format`               | Format the project with Prettier               |
+| `npm run test`                 | Run the unit test suite once                   |
+| `npm run test:unit -- --watch` | Run the unit suite in watch mode               |
 
 ## Project structure
 
@@ -108,6 +109,9 @@ Project conventions:
 - [Scoring](./doc/scoring.md)
 - [Testing](./doc/testing.md)
 - [Expansion support](./doc/expansion-support.md)
+
+Documentation files under `doc/` use lower-case, kebab-case names. The root `README.md` and
+`TODO.md` keep their standard GitHub-style capitalization.
 
 Run the type and Svelte checks while changing game logic or components:
 

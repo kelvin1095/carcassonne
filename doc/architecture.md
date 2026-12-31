@@ -106,6 +106,6 @@ source catalog automatically.
 
 The tile setup currently activates the base game and River, and has implemented paths for Farmers,
 Inns & Cathedrals, Traders & Builders, Dragon & Fairy, Towers & Thieves, and Messengers & Mayors.
-Catalog entries exist for additional expansions, but setup and rule support remain incomplete. `TODO.md` is the
-implementation checklist. See [Expansion support](./expansion-support.md) for the implemented
-expansion behavior.
+Catalog entries exist for additional expansions, but setup and rule support remain incomplete.
+[TODO.md](../TODO.md) is the implementation checklist. See
+[Expansion support](./expansion-support.md) for the implemented expansion behavior.

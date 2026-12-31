@@ -18,6 +18,10 @@ The following expansions have implemented setup and game-rule paths:
 - River-end placement
 - Optional Dragon & Fairy river-end choices
 
+The Dragon & Fairy River start has two River outlets. One outlet follows the original
+River lake tile; the other follows the selected Dragon & Fairy River-end choice. The lake
+tile and the chosen end tile therefore both end an outlet, with no extra lake tile added.
+
 ### The Farmers
 
 - Farmer Meeples on fields
