@@ -7,7 +7,6 @@ import {
     selectTileChoice,
 } from '#lib/game/deck.ts';
 import { hasValidTilePlacement } from '#lib/game/tilePlacement.ts';
-import type { FairyPlacementTarget } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
 import type {
     PlacedTile,

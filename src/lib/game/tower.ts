@@ -5,8 +5,6 @@ import { getPlacedFeatures } from '#lib/game/feature.ts';
 import { getMeepleOwner } from '#lib/game/fairy.ts';
 import { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT, WATCHMAN_BASE_POINTS } from '#lib/game/config.ts';
 
-export { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT, WATCHMAN_BASE_POINTS };
-
 export interface TowerPlacementResult {
     floorTokensRemaining: number;
     towers: TowerState[];

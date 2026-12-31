@@ -476,11 +476,6 @@ export class GameState {
         this.rotation = 0;
     }
 
-    /** Sweeps once and transfers an off-board dragon to the fairy owner when interrupted. */
-    private applyDragonSweep(): boolean {
-        return this.dragonFairyManager.applySweep();
-    }
-
     /** Centralizes all blocking-action transitions made by the turn state. */
     transitionTo(action: TurnAction): void {
         const enclosureDecision = this.pendingEnclosureDecisions[0] ?? null;

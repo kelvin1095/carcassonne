@@ -7,9 +7,8 @@ import {
     resolveThiefTowerFloors,
     resolveThiefWatchmen,
     isCellInTowerRange,
-    TOWER_FLOOR_LIMIT,
-    TOWER_HEIGHT_LIMIT,
 } from './tower.ts';
+import { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT } from '#lib/game/config.ts';
 import type { TileFeature } from '#lib/types/tiles.ts';
 import type { TowerPlacementResult } from './tower.ts';
 

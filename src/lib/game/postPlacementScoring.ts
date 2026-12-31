@@ -1,14 +1,14 @@
 import type { FeatureComponent } from '#lib/game/feature.ts';
 import { getCompletedFeatureComponentsForTile } from '#lib/game/feature.ts';
+import { calculateCompletedFeatureScore } from '#lib/game/featureScoring.ts';
 import {
     awardFeaturePoints,
-    awardFairyBonus,
-    awardCompletedCityGoods,
-    calculateCompletedFeatureScore,
     getFeatureScoringPlayerIds,
     returnCompletedFeatureMeeples,
-    scoreTriggeredPigs,
-} from '#lib/game/scoring.ts';
+} from '#lib/game/majorityScoring.ts';
+import { awardCompletedCityGoods } from '#lib/game/goodsScoring.ts';
+import { awardFairyBonus } from '#lib/game/fairy.ts';
+import { scoreTriggeredPigs } from '#lib/game/pigScoring.ts';
 import { createScoreEvent, getMeeplePlacementSnapshots } from '#lib/game/scorePresentation.ts';
 import type { ExpansionId, ScoreEvent } from '#lib/types/game.ts';
 import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
