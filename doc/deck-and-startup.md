@@ -17,8 +17,10 @@ GameSetup
   -> GamePlay
 ```
 
-`initializePlayers()` assigns players, Meeples, scores, goods, and colors. It does not recover or
-persist a previous game. Reloading the page creates a new setup state.
+`initializePlayers()` delegates player creation and supply initialization to `PlayerManager`.
+It assigns players, Meeples, scores, goods, and colors. `SetupService` validates player count and
+expansion input independently of the UI. Neither setup nor player initialization recovers or
+persists a previous game. Reloading the page creates a new setup state.
 
 ## Deck construction
 

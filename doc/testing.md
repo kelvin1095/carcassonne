@@ -35,6 +35,7 @@ Add a focused test for:
 
 - A new turn transition or blocking action.
 - A payload or trust-boundary rejection.
+- Invalid player counts or duplicate expansion setup IDs.
 - A placement, rotation, or composite-tile edge case.
 - A completed or unfinished scoring branch.
 - A tied majority or expansion-Meeple weight.

@@ -1,0 +1,143 @@
+import { meepleDefinitions } from '#lib/data/meeples.ts';
+import {
+    applyMeeplePlacement,
+    calculateMeeplePlacementChoices,
+    getAvailableMeeplesForPlacement,
+    getMeeplePlacementChoice,
+    resolveMeeplePlacement,
+} from '#lib/game/meeplePlacement.ts';
+import { canPlaceMeepleOnFeatureType } from '#lib/game/expansionRules.ts';
+import type { ExpansionId, TowerState, TurnAction } from '#lib/types/game.ts';
+import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
+import type { Player } from '#lib/types/player.ts';
+import type { MeeplePlacementTarget, PlacedTile } from '#lib/types/tiles.ts';
+import type { EnclosureManager } from './enclosureManager.svelte.ts';
+
+export interface MeepleManagerHost {
+    gameOver: boolean;
+    turnAction: TurnAction;
+    placedTiles: PlacedTile[];
+    pendingMeepleTile: PlacedTile | null;
+    players: Player[];
+    currentPlayer: Player | null;
+    selectedExpansionIds: ExpansionId[];
+    pendingBuilderDoubleTurn: { playerId: string; meepleIds: string[] } | null;
+    towers: TowerState[];
+    syncTowerMeepleOccupancy(): void;
+    resolveCompletedFeatureComponents(placedTile: PlacedTile): void;
+    advanceTurn(): void;
+}
+
+export class MeepleManager {
+    constructor(
+        private readonly host: MeepleManagerHost,
+        private readonly enclosure: EnclosureManager,
+    ) {}
+
+    canPlaceFeature(featureType: import('#lib/types/tiles.ts').FeatureType): boolean {
+        return canPlaceMeepleOnFeatureType(this.host.selectedExpansionIds, featureType);
+    }
+
+    hasChoice(reference: MeeplePlacementTarget): boolean {
+        const context = this.getContext(reference);
+        return context !== null && context.options.primary.length > 0;
+    }
+
+    getTargets(): MeeplePlacementTarget[] {
+        return this.getChoices().map(({ target }) => target);
+    }
+
+    getChoices(): { target: MeeplePlacementTarget; options: MeeplePlacementOptions }[] {
+        const pendingTile = this.host.pendingMeepleTile;
+        const currentPlayer = this.host.currentPlayer;
+        if (
+            this.host.gameOver ||
+            this.host.turnAction.type !== 'place-meeple' ||
+            this.host.turnAction.tileId !== pendingTile?.tile.id ||
+            !pendingTile ||
+            !currentPlayer
+        ) {
+            return [];
+        }
+        return calculateMeeplePlacementChoices({
+            placedTiles: this.host.placedTiles,
+            pendingTile,
+            currentPlayer,
+            selectedExpansionIds: this.host.selectedExpansionIds,
+            reservedMeepleIds: this.host.pendingBuilderDoubleTurn?.meepleIds,
+            towers: this.host.towers,
+        });
+    }
+
+    getOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
+        return this.getContext(target)?.options ?? { primary: [], additional: [] };
+    }
+
+    place(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
+        const pendingTile = this.host.pendingMeepleTile;
+        const context = this.getContext(target);
+        if (!pendingTile || !context) return false;
+        const selectedMeeples = resolveMeeplePlacement(
+            meepleTypes,
+            context.options,
+            context.availableMeeples,
+        );
+        if (!selectedMeeples) return false;
+        const farmer = selectedMeeples.find(({ type }) => meepleDefinitions[type].canBePigFarmer);
+        if (selectedMeeples.some(({ type }) => type === 'pig') && !farmer) return false;
+
+        this.host.placedTiles = applyMeeplePlacement({
+            placedTiles: this.host.placedTiles,
+            pendingTile,
+            target: context.target,
+            selectedMeeples,
+            farmer,
+        });
+        this.host.syncTowerMeepleOccupancy();
+        if (this.host.selectedExpansionIds.includes('messengers-and-mayors')) {
+            this.enclosure.queueForPlacement(selectedMeeples, 'scoring');
+            if (this.enclosure.continue()) return true;
+        }
+        this.host.resolveCompletedFeatureComponents(pendingTile);
+        this.host.advanceTurn();
+        return true;
+    }
+
+    skip(): void {
+        const pendingTile = this.host.pendingMeepleTile;
+        if (this.host.gameOver || this.host.turnAction.type !== 'place-meeple' || !pendingTile) {
+            return;
+        }
+        this.host.resolveCompletedFeatureComponents(pendingTile);
+        this.host.advanceTurn();
+    }
+
+    private getContext(target: MeeplePlacementTarget): {
+        availableMeeples: ReturnType<typeof getAvailableMeeplesForPlacement>;
+        target: MeeplePlacementTarget;
+        options: MeeplePlacementOptions;
+    } | null {
+        const pendingTile = this.host.pendingMeepleTile;
+        const currentPlayer = this.host.currentPlayer;
+        if (
+            this.host.gameOver ||
+            this.host.turnAction.type !== 'place-meeple' ||
+            this.host.turnAction.tileId !== pendingTile?.tile.id ||
+            !pendingTile ||
+            !currentPlayer
+        ) {
+            return null;
+        }
+        const choice = getMeeplePlacementChoice(target, this.getChoices());
+        if (!choice) return null;
+        return {
+            availableMeeples: getAvailableMeeplesForPlacement(
+                currentPlayer,
+                this.host.placedTiles,
+                this.host.pendingBuilderDoubleTurn?.meepleIds,
+            ),
+            target: choice.target,
+            options: choice.options,
+        };
+    }
+}

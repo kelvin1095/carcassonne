@@ -11,6 +11,21 @@ import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
 import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
 import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 
+describe('setup validation', () => {
+    it('rejects player counts outside the supported range', () => {
+        const game = new GameState([], createTile('start'));
+        expect(() => game.initializePlayers(0)).toThrow(RangeError);
+        expect(() => game.initializePlayers(7)).toThrow(RangeError);
+        expect(() => game.initializePlayers(3)).not.toThrow();
+    });
+
+    it('rejects duplicate expansion IDs', () => {
+        expect(
+            () => new GameState([], createTile('start'), ['dragon-and-fairy', 'dragon-and-fairy']),
+        ).toThrow(/Duplicate expansion IDs/);
+    });
+});
+
 function scarecrowFieldTile(id: string): SingleTileDefinition {
     return createTile(id, {
         features: [

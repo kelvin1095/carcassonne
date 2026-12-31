@@ -54,9 +54,10 @@ draw or place tile
   -> turn completion
 ```
 
-`TilePlacementWorkflow` combines tile validation, Tower foundation changes, and Builder
-triggers. It does not choose the next blocking UI action. `GameState` owns that action and invokes
-rule modules.
+`TilePlacementManager` owns `placeNextTile()` orchestration: validation, Town Hall handling,
+placement workflow application, deck removal, Tower and enclosure follow-up, and Builder state.
+`tilePlacementWorkflow.ts` remains the worker that combines board placement with expansion effects.
+It does not choose the next blocking UI action.
 
 ## State and turn coordination
 
@@ -65,14 +66,22 @@ active turn, pending Meeple decisions, Dragon and Tower state, score events, and
 Neutral or temporarily unplaced objects use `playArea`: the Dragon's location, Fairy location,
 remaining tower floor inventory, and any stolen Thief scorecard tile.
 
-The turn modules have separate jobs:
+The state modules have separate jobs:
 
 - `turnLifecycle.ts` coordinates turn completion, post-placement decisions, and end-game scoring.
 - `turnProgression.ts` validates turn transitions and payloads.
 - `turnInterruptCoordinator.ts` orders turn-start, draw, and post-placement interrupts.
 - `drawPhaseCoordinator.ts` resolves Dragon and Thief draw effects.
 - `scoringQueueState.ts` advances through score and Pig decision queues.
-- `deckState.ts` handles the next tile, tile choices, and deck removal.
+- `deckManager.svelte.ts` owns tile-source, choice, and deck interactions.
+- `tilePlacementManager.svelte.ts` owns successful tile-placement follow-up.
+- `meepleManager.svelte.ts` owns Meeple targets and placement.
+- `enclosureManager.svelte.ts` owns Mayor and Scarecrow queue continuation.
+- `postPlacementManager.svelte.ts` owns completed-feature, Pig, Messenger, and Fairy eligibility work.
+- `scoringPresentationManager.svelte.ts` owns score-event presentation.
+- `dragonFairyManager.svelte.ts`, `towerThiefManager.svelte.ts`, and `playerManager.ts`
+  isolate their respective live-game concerns.
+- `setupService.ts` validates setup inputs and owns setup validation rules.
 
 `TurnAction` is the single description of the blocking operation the UI may perform. See
 [Turn actions](./turn_actions.md) for the canonical action order and invariants.

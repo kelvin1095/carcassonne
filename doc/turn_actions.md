@@ -200,7 +200,9 @@ mutating the game.
 Turn completion and post-placement priority are coordinated by
 `src/lib/state/turnLifecycle.ts`. Draw-time Dragon and Thief interrupts are
 coordinated by `src/lib/state/drawPhaseCoordinator.ts`. Immediate tile
-placement effects are assembled by `src/lib/game/tilePlacementWorkflow.ts`.
+placement follow-up is orchestrated by
+`src/lib/state/tilePlacementManager.svelte.ts`; `src/lib/game/tilePlacementWorkflow.ts`
+is the pure placement worker.
 
 ### Rule modules
 

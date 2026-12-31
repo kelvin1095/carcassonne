@@ -56,8 +56,9 @@ data         Catalogs and static setup data
 
 - Keep rule calculations pure where practical. Return updated arrays or result objects instead of
   mutating caller-owned input.
-- Make `GameState` orchestrate phases, expansion rules, and UI-facing state. Put reusable calculations
-  in focused game modules.
+- Make `GameState` expose UI-facing commands and delegate live gameplay to focused state managers.
+  Keep reusable calculations in pure game modules. `setupService.ts` and `playerManager.ts`
+  are setup and player-data services rather than reactive turn coordinators.
 - Name turn-state values after what is pending, not after the UI panel that renders them.
 - Resolve one workflow concept in one shared place; do not duplicate expansion checks across callers.
 - When changing an API, update every caller and test in the same change.
