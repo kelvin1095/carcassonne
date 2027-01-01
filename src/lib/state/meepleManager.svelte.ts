@@ -1,4 +1,5 @@
 import { meepleDefinitions } from '#lib/data/meeples.ts';
+import { WATCHMAN_REPLACEMENT_POINTS } from '#lib/game/config.ts';
 import {
     applyMeeplePlacement,
     calculateMeeplePlacementChoices,
@@ -23,6 +24,7 @@ export interface MeepleManagerHost {
     selectedExpansionIds: ExpansionId[];
     pendingBuilderDoubleTurn: { playerId: string; meepleIds: string[] } | null;
     towers: TowerState[];
+    fairyMeepleId?: string | null;
     syncTowerMeepleOccupancy(): void;
     resolvePostPlacementScoring(placedTile: PlacedTile): void;
     advanceTurn(): void;
@@ -89,13 +91,43 @@ export class MeepleManager {
         const farmer = selectedMeeples.find(({ type }) => meepleDefinitions[type].canBePigFarmer);
         if (selectedMeeples.some(({ type }) => type === 'pig') && !farmer) return false;
 
+        const replacedTower = this.host.towers.find(
+            (tower) =>
+                tower.tileX === target.tileX &&
+                tower.tileY === target.tileY &&
+                tower.featureId === target.featureId &&
+                tower.cellX === target.cellX &&
+                tower.cellY === target.cellY,
+        );
+        const oldWatchman = replacedTower
+            ? this.host.placedTiles
+                  .find((tile) => tile.x === target.tileX && tile.y === target.tileY)
+                  ?.meeplePlacements.find(
+                      (placement) =>
+                          placement.featureId === target.featureId &&
+                          placement.cellX === target.cellX &&
+                          placement.cellY === target.cellY,
+                  )
+            : undefined;
+
         this.host.placedTiles = applyMeeplePlacement({
             placedTiles: this.host.placedTiles,
             pendingTile,
             target: context.target,
             selectedMeeples,
             farmer,
+            replaceExistingPlacement: replacedTower !== undefined,
         });
+        if (oldWatchman) {
+            this.host.players = this.host.players.map((player) =>
+                player.meeples.some(({ id }) => id === oldWatchman.meepleId)
+                    ? { ...player, score: player.score + WATCHMAN_REPLACEMENT_POINTS }
+                    : player,
+            );
+            if (this.host.fairyMeepleId === oldWatchman.meepleId) {
+                this.host.fairyMeepleId = null;
+            }
+        }
         this.host.syncTowerMeepleOccupancy();
         if (this.host.selectedExpansionIds.includes('messengers-and-mayors')) {
             this.enclosure.queueForPlacement(selectedMeeples, 'scoring');

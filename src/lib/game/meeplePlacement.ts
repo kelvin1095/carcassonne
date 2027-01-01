@@ -126,12 +126,14 @@ export function applyMeeplePlacement({
     target,
     selectedMeeples,
     farmer,
+    replaceExistingPlacement = false,
 }: {
     placedTiles: readonly PlacedTile[];
     pendingTile: PlacedTile;
     target: MeeplePlacementTarget;
     selectedMeeples: readonly Meeple[];
     farmer: Meeple | undefined;
+    replaceExistingPlacement?: boolean;
 }): PlacedTile[] {
     const feature = getTileFeatures(pendingTile.tile).find(({ id }) => id === target.featureId);
 
@@ -140,7 +142,13 @@ export function applyMeeplePlacement({
             ? {
                   ...tile,
                   meeplePlacements: [
-                      ...tile.meeplePlacements,
+                      ...tile.meeplePlacements.filter(
+                          (placement) =>
+                              !replaceExistingPlacement ||
+                              placement.featureId !== target.featureId ||
+                              placement.cellX !== target.cellX ||
+                              placement.cellY !== target.cellY,
+                      ),
                       ...selectedMeeples.map(({ id, type }) => ({
                           meepleId: id,
                           featureId: target.featureId,
@@ -201,13 +209,6 @@ export function calculateMeeplePlacementChoices({
 
     if (selectedExpansionIds.includes('towers-and-thieves')) {
         const pendingCells = getOccupiedTileCells(pendingTile);
-        const occupiedTowerKeys = new Set(
-            placedTiles.flatMap((tile) =>
-                tile.meeplePlacements.map(
-                    (placement) => `${tile.x},${tile.y}:${placement.featureId}`,
-                ),
-            ),
-        );
         const count = availableMeeples.filter(({ type }) => type === 'regular').length;
 
         for (const tower of towers) {
@@ -216,8 +217,6 @@ export function calculateMeeplePlacementChoices({
                 count === 0 ||
                 tower.height <= 0 ||
                 tower.height > TOWER_HEIGHT_LIMIT ||
-                tower.meepleId ||
-                occupiedTowerKeys.has(towerKey) ||
                 !pendingCells.some((cell) => isCellInTowerRange(tower, cell))
             ) {
                 continue;

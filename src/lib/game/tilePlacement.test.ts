@@ -62,6 +62,20 @@ describe('placeTile', () => {
             });
         },
     );
+
+    it.each([
+        [0.5, 0],
+        [0, 0.5],
+        [Number.NaN, 0],
+        [0, Number.POSITIVE_INFINITY],
+    ])('rejects invalid board coordinates (%s, %s)', (x, y) => {
+        const existing = createPlacedTile(createTile('existing'));
+        const candidate = createTile('candidate');
+
+        expect(placeTile({ tile: candidate, x, y, rotation: 0 }, [existing])).toEqual({
+            placed: false,
+        });
+    });
 });
 
 describe('hasValidTilePlacement', () => {

@@ -25,6 +25,24 @@ export function getTowerKey(tower: TowerState): string {
     return `${tower.tileX},${tower.tileY}:${tower.featureId}`;
 }
 
+/** Synchronizes tower Watchman IDs with the authoritative board placements. */
+export function syncTowerMeepleOccupancy(
+    towers: readonly TowerState[],
+    placedTiles: readonly PlacedTile[],
+): TowerState[] {
+    return towers.map((tower) => {
+        const placement = placedTiles
+            .find((tile) => tile.x === tower.tileX && tile.y === tower.tileY)
+            ?.meeplePlacements.find(
+                ({ featureId, cellX, cellY }) =>
+                    featureId === tower.featureId && cellX === tower.cellX && cellY === tower.cellY,
+            );
+        return placement
+            ? { ...tower, meepleId: placement.meepleId }
+            : { ...tower, meepleId: undefined };
+    });
+}
+
 /** Calculates the end-game points awarded for each remaining Watchman. */
 export function calculateEndGameWatchmanPoints(scorecardTile: PlacedTile['tile'] | null): number {
     const effect = scorecardTile?.effect;

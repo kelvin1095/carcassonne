@@ -102,11 +102,12 @@ confirm-tower-effect {
 ```
 
 Tower-range Watchman selection is not a separate interrupt. During
-`place-meeple`, the player may target an unoccupied tower when any cell of the
+`place-meeple`, the player may target a tower, occupied or unoccupied, when any cell of the
 newly placed tile is zero through `height` cells away on the same row or
 column. Zero distance covers placement on a newly placed tower foundation.
 Intermediate gaps are allowed, and Magic Portal access does not bypass tower
-range.
+range. Replacing an occupied tower removes its former Watchman and awards the
+former owner 2 points. The Fairy leaves a Watchman it carries.
 
 ### 3. Present scoring
 

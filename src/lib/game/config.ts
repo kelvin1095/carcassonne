@@ -21,6 +21,7 @@ export const PLAYER_COLORS = [
 export const TOWER_FLOOR_LIMIT = 20;
 export const TOWER_HEIGHT_LIMIT = 5;
 export const WATCHMAN_BASE_POINTS = 5;
+export const WATCHMAN_REPLACEMENT_POINTS = 2;
 
 export const PIG_COMPLETED_CITY_POINTS = 3;
 export const FAIRY_BONUS_POINTS = 3;

@@ -9,6 +9,7 @@ import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
 import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
 import { messengersAndMayorsTiles, townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
+import { shuffleTiles } from '#lib/game/deck.ts';
 
 export interface ExpansionTileSetup {
     startingTile: TileDefinition;
@@ -94,7 +95,7 @@ export function getExpansionTileSetup(
         }
     }
 
-    const regularTiles = [
+    let regularTiles = [
         ...baseGameTiles,
         ...(selected.has('inns-and-cathedrals') ? innsAndCathedralsTiles : []),
         ...(selected.has('traders-and-builders') ? tradersAndBuildersTiles : []),
@@ -102,6 +103,9 @@ export function getExpansionTileSetup(
         ...(selected.has('towers-and-thieves') ? towersAndThievesTiles : []),
         ...(selected.has('messengers-and-mayors') ? messengersAndMayorsTiles : []),
     ].filter(({ category }) => category === 'regular');
+    if (selected.has('dragon-and-fairy')) {
+        regularTiles = shuffleTiles(regularTiles).slice(5);
+    }
     const towerTiles = selected.has('towers-and-thieves')
         ? towersAndThievesTiles.filter(({ category }) => category === 'tower')
         : [];

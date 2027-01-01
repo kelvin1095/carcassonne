@@ -166,16 +166,16 @@ The metadata is stored on each road feature; it is not inferred from unrelated f
 
 ## Tower, Thief, and Watchman interactions
 
-| Piece / trigger                     | Tower or Thief effect                                                                                         | Interactions                                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Tower foundation                    | Consumes one of twenty shared floor tokens and creates or grows a Tower                                       | One floor per distinct tower foundation on the placed tile                        |
-| New Watchman placement              | A regular Meeple may be placed on an unoccupied Tower at or within the Tower height in the same row or column | Intermediate gaps are allowed; Magic Portal placement does not bypass Tower range |
-| Thief draw                          | Adds one floor to every eligible unoccupied Tower, subject to inventory and a five-height limit               | Towers with Watchmen or occupied feature records do not grow                      |
-| No Watchmen                         | The Thief becomes the scorecard and a replacement Tower or regular tile is drawn                              | If no replacement is available, the game proceeds to final scoring                |
-| Watchmen present                    | Their owners score the Thief tile value plus the previous scorecard value, as applicable                      | The Watchmen and their carried Fairy are returned                                 |
-| Remaining Watchman at final scoring | Five points plus the current scorecard Thief value                                                            | Five points if no scorecard tile remains                                          |
-| Dragon                              | Removes a Watchman in a swept occupied cell                                                                   | A Fairy-bearing Watchman protects that follower and holds the Dragon              |
-| Magic portal                        | No direct Tower-range change                                                                                  | No portal destination at or beyond a Dragon-hoard cell                            |
+| Piece / trigger                     | Tower or Thief effect                                                                             | Interactions                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Tower foundation                    | Consumes one of twenty shared floor tokens and creates or grows a Tower                           | One floor per distinct tower foundation on the placed tile                                              |
+| New Watchman placement              | A regular Meeple may be placed on a Tower at or within the Tower height in the same row or column | An occupied Tower replaces its Watchman; the former owner scores 2 points, and an attached Fairy leaves |
+| Thief draw                          | Adds one floor to every eligible unoccupied Tower, subject to inventory and a five-height limit   | Towers with Watchmen or occupied feature records do not grow                                            |
+| No Watchmen                         | The Thief becomes the scorecard and a replacement Tower or regular tile is drawn                  | If no replacement is available, the game proceeds to final scoring                                      |
+| Watchmen present                    | Their owners score the Thief tile value plus the previous scorecard value, as applicable          | The Watchmen and their carried Fairy are returned                                                       |
+| Remaining Watchman at final scoring | Five points plus the current scorecard Thief value                                                | Five points if no scorecard tile remains                                                                |
+| Dragon                              | Removes a Watchman in a swept occupied cell                                                       | A Fairy-bearing Watchman protects that follower and holds the Dragon                                    |
+| Magic portal                        | No direct Tower-range change                                                                      | No portal destination at or beyond a Dragon-hoard cell                                                  |
 
 Tower selection is blocking if floor inventory is smaller than the number of
 eligible Towers; the player selects exactly the required distinct Towers.

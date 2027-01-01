@@ -82,6 +82,7 @@ The state modules have separate jobs:
   isolate their respective live-game concerns.
 - `setupService.ts` validates setup inputs and owns setup validation rules.
 - `gameSnapshot.ts` copies, validates, and deserializes plain game snapshots.
+  Snapshot restore rejects conflicting Tower occupancy and synchronizes it with placed Meeples.
 
 `TowerThiefManager` owns Tower and Thief acknowledgement sequencing, including stolen draws,
 enclosure/Meeple continuation, score presentation, and return-to-draw behavior.

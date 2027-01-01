@@ -179,6 +179,67 @@ describe('tower and thieves game turns', () => {
         expect(game.placedTiles[2]?.meeplePlacements).toEqual([]);
     });
 
+    it('captures an existing Watchman on the board and updates occupancy', () => {
+        const startingTile = createTile('tower-start', {
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const pendingTile = createTile('pending', { edges: { west: 'field' } });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(2);
+
+        const oldWatchman = game.players[0]!.meeples[0]!;
+        const newWatchman = game.players[1]!.meeples[0]!;
+        game.placedTiles[0]!.meeplePlacements = [
+            { meepleId: oldWatchman.id, featureId: 'tower_1', cellX: 0, cellY: 0 },
+        ];
+        game.towers = [
+            {
+                tileX: 0,
+                tileY: 0,
+                cellX: 0,
+                cellY: 0,
+                featureId: 'tower_1',
+                height: 1,
+                meepleId: oldWatchman.id,
+            },
+        ];
+        game.fairyMeepleId = oldWatchman.id;
+        game.currentPlayerIndex = 1;
+        game.tileDeck = [pendingTile, createTile('spare')];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        expect(game.placedTiles[0]?.meeplePlacements).toHaveLength(1);
+        const target = game
+            .getMeeplePlacementTargets()
+            .find(({ tileX, featureId }) => tileX === 0 && featureId === 'tower_1');
+        expect(target).toBeDefined();
+        expect(game.placeMeeple(target!, ['regular'])).toBe(true);
+
+        expect(game.players[0]?.score).toBe(2);
+        expect(game.fairyMeepleId).toBeNull();
+        expect(game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toContainEqual(
+            {
+                meepleId: newWatchman.id,
+                featureId: 'tower_1',
+                cellX: 0,
+                cellY: 0,
+            },
+        );
+        expect(
+            game.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements),
+        ).not.toContainEqual(expect.objectContaining({ meepleId: oldWatchman.id }));
+        expect(game.placedTiles[1]?.meeplePlacements).toEqual([]);
+        expect(game.towers[0]?.meepleId).toBe(newWatchman.id);
+    });
+
     it('grows towers and scores watchmen before placing a drawn thief tile', () => {
         const startingTile = createTile('start', {
             edges: { east: 'field' },

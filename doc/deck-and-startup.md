@@ -46,6 +46,9 @@ Shuffle functions copy the supplied array and do not mutate the catalog.
 Without selected expansions, the starting tile is the base start tile and the deck contains the
 base regular tiles.
 
+With Dragon & Fairy, five regular land tiles are removed from the shuffled regular deck before
+play.
+
 When The River is selected:
 
 - The starting tile is a River start tile.

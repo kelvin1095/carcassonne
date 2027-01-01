@@ -65,6 +65,66 @@ describe('game snapshot codec', () => {
         expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot player state/);
     });
 
+    it('rejects a tile with a null feature', () => {
+        const game = new GameState([], createTile('start'));
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        snapshot.placedTiles[0]!.tile.features = [null] as never;
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(InvalidGameSnapshotError);
+    });
+
+    it('rejects duplicate Meeple placements and missing Meeple references', () => {
+        const game = new GameState([], createTile('start'));
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        const meeple = snapshot.players[0]!.meeples[0]!;
+        snapshot.placedTiles[0]!.meeplePlacements = [
+            { meepleId: meeple.id, featureId: 'missing', cellX: 0, cellY: 0 },
+        ];
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot reference state/);
+
+        snapshot.placedTiles[0]!.meeplePlacements = [
+            { meepleId: 'missing-meeple', featureId: 'missing', cellX: 0, cellY: 0 },
+        ];
+        expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot reference state/);
+    });
+
+    it('rejects Tower occupancy that disagrees with its board placement', () => {
+        const startingTile = createTile('start', {
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        const watchman = snapshot.players[0]!.meeples[0]!;
+        const otherWatchman = snapshot.players[1]!.meeples[0]!;
+        snapshot.placedTiles[0]!.meeplePlacements = [
+            { meepleId: watchman.id, featureId: 'tower_1', cellX: 0, cellY: 0 },
+        ];
+        snapshot.towers = [
+            {
+                tileX: 0,
+                tileY: 0,
+                cellX: 0,
+                cellY: 0,
+                featureId: 'tower_1',
+                height: 1,
+                meepleId: otherWatchman.id,
+            },
+        ];
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot reference state/);
+    });
+
     it('rejects malformed pending decisions', () => {
         const game = new GameState([], createTile('start'));
         game.initializeSetup(2);

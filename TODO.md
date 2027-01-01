@@ -20,8 +20,7 @@ snapshot/state tests.
 
 Remaining local-hardening work:
 
-- Validate placement coordinates, Meeple targets, tile ownership, and turn payload IDs at every
-  public domain boundary.
+- Validate Meeple targets, tile ownership, and turn payload IDs at every public domain boundary.
 - Move clockwise turn ordering and active-control-player calculations into shared helpers.
 - Add focused browser tests for tile placement, Meeple placement, and one blocking interruption.
 - Add browser-level snapshot round-trip and recovery tests.

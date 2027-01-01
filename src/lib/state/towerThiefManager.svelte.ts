@@ -6,6 +6,7 @@ import {
     resolveThiefTowerFloors,
     resolveThiefWatchmen,
     resolveTowerFloorAddition,
+    syncTowerMeepleOccupancy,
 } from '#lib/game/tower.ts';
 import { createScoreEvent, getMeeplePlacementSnapshots } from '#lib/game/scorePresentation.ts';
 import type { ScoreEvent, TowerState, TurnAction } from '#lib/types/game.ts';
@@ -43,19 +44,7 @@ export class TowerThiefManager {
     }
 
     syncMeepleOccupancy(): void {
-        this.host.towers = this.host.towers.map((tower) => {
-            const placement = this.host.placedTiles
-                .find((tile) => tile.x === tower.tileX && tile.y === tower.tileY)
-                ?.meeplePlacements.find(
-                    ({ featureId, cellX, cellY }) =>
-                        featureId === tower.featureId &&
-                        cellX === tower.cellX &&
-                        cellY === tower.cellY,
-                );
-            return placement
-                ? { ...tower, meepleId: placement.meepleId }
-                : { ...tower, meepleId: undefined };
-        });
+        this.host.towers = syncTowerMeepleOccupancy(this.host.towers, this.host.placedTiles);
     }
 
     addFloor(tileX: number, tileY: number, featureId: string): boolean {
@@ -165,12 +154,6 @@ export class TowerThiefManager {
             floorsAdded,
             replaceDraw: false,
         });
-    }
-
-    replaceDraw(tile: TileDefinition): boolean {
-        this.host.scorecardTile = tile;
-        this.host.towerTileDeck = this.host.towerTileDeck.slice(1);
-        return true;
     }
 
     confirmEffect(): boolean {

@@ -288,5 +288,177 @@ export function riverTileConnects(
         }
     }
 
-    return riverConnections === 1;
+    if (riverConnections !== 1) return false;
+
+    const getRiverSegments = (tiles: readonly PlacedTile[]): Map<string, RotatedTileSegment> => {
+        const riverSegments = new Map<string, RotatedTileSegment>();
+        for (const placedTile of tiles) {
+            for (const segment of getRotatedTileSegments(placedTile.tile, placedTile.rotation)) {
+                if (!directions.some((direction) => segment.edges[direction] === 'river')) continue;
+                riverSegments.set(`${placedTile.x + segment.x},${placedTile.y + segment.y}`, {
+                    ...segment,
+                    x: placedTile.x + segment.x,
+                    y: placedTile.y + segment.y,
+                });
+            }
+        }
+        return riverSegments;
+    };
+
+    const existingRiverSegments = getRiverSegments(placedTiles);
+    const proposedRiverSegments = new Map<string, RotatedTileSegment>();
+    for (const segment of proposedSegments) {
+        if (!directions.some((direction) => segment.edges[direction] === 'river')) continue;
+        proposedRiverSegments.set(`${x + segment.x},${y + segment.y}`, {
+            ...segment,
+            x: x + segment.x,
+            y: y + segment.y,
+        });
+    }
+
+    const getNeighbours = (key: string, segments: Map<string, RotatedTileSegment>): string[] => {
+        const segment = segments.get(key);
+        if (!segment) return [];
+        return directions.flatMap((direction) => {
+            if (segment.edges[direction] !== 'river') return [];
+            const offset = offsets[direction];
+            const neighbourKey = `${segment.x + offset.x},${segment.y + offset.y}`;
+            const neighbour = segments.get(neighbourKey);
+            return neighbour?.edges[offset.opposite] === 'river' ? [neighbourKey] : [];
+        });
+    };
+
+    const bfs = (
+        sourceKeys: readonly string[],
+        segments: Map<string, RotatedTileSegment>,
+    ): { distances: Map<string, number>; parents: Map<string, string> } => {
+        const distances = new Map<string, number>();
+        const parents = new Map<string, string>();
+        const queue = [...sourceKeys];
+        for (const key of queue) distances.set(key, 0);
+        for (let cursor = 0; cursor < queue.length; cursor++) {
+            const key = queue[cursor]!;
+            const distance = distances.get(key) ?? 0;
+            for (const neighbour of getNeighbours(key, segments)) {
+                if (distances.has(neighbour)) continue;
+                distances.set(neighbour, distance + 1);
+                parents.set(neighbour, key);
+                queue.push(neighbour);
+            }
+        }
+        return { distances, parents };
+    };
+
+    const startTile = placedTiles.find(
+        ({ tile }) => tile.category === 'river' && tile.role === 'riverStart',
+    );
+    const sourceKeys = startTile
+        ? [...getRotatedTileSegments(startTile.tile, startTile.rotation)]
+              .filter((segment) =>
+                  directions.some((direction) => segment.edges[direction] === 'river'),
+              )
+              .map((segment) => `${startTile.x + segment.x},${startTile.y + segment.y}`)
+              .filter((key, position, keys) => keys.indexOf(key) === position)
+        : placedTiles.length > 0
+          ? [...getRotatedTileSegments(placedTiles[0]!.tile, placedTiles[0]!.rotation)]
+                .filter((segment) =>
+                    directions.some((direction) => segment.edges[direction] === 'river'),
+                )
+                .map(
+                    (segment) =>
+                        `${placedTiles[0]!.x + segment.x},${placedTiles[0]!.y + segment.y}`,
+                )
+          : [];
+    if (sourceKeys.length === 0) return false;
+
+    const existingGraph = bfs(sourceKeys, existingRiverSegments);
+    if (existingGraph.distances.size === 0) return false;
+
+    const combinedRiverSegments = new Map(existingRiverSegments);
+    for (const [key, segment] of proposedRiverSegments) combinedRiverSegments.set(key, segment);
+
+    const combinedGraph = bfs(sourceKeys, combinedRiverSegments);
+    const candidateKeys = [...proposedRiverSegments.keys()];
+    let candidateConnectedAndGrowing = false;
+    for (const candidateKey of candidateKeys) {
+        const candidate = proposedRiverSegments.get(candidateKey);
+        if (!candidate) continue;
+        for (const direction of directions) {
+            if (candidate.edges[direction] !== 'river') continue;
+            const offset = offsets[direction];
+            const neighbourKey = `${candidate.x + offset.x},${candidate.y + offset.y}`;
+            const neighbourDistance = existingGraph.distances.get(neighbourKey);
+            if (
+                neighbourDistance !== undefined &&
+                (combinedGraph.distances.get(candidateKey) ?? -1) === neighbourDistance + 1
+            ) {
+                candidateConnectedAndGrowing = true;
+            }
+        }
+    }
+    if (!candidateConnectedAndGrowing) return false;
+
+    for (const candidateKey of candidateKeys) {
+        const candidate = proposedRiverSegments.get(candidateKey);
+        if (!candidate) continue;
+        for (const incomingDirection of directions) {
+            if (candidate.edges[incomingDirection] !== 'river') continue;
+            const incomingOffset = offsets[incomingDirection];
+            const neighbourKey = `${candidate.x + incomingOffset.x},${candidate.y + incomingOffset.y}`;
+            if (!existingRiverSegments.has(neighbourKey)) continue;
+
+            const chain: string[] = [];
+            let chainKey: string | undefined = neighbourKey;
+            while (chainKey) {
+                chain.unshift(chainKey);
+                chainKey = existingGraph.parents.get(chainKey);
+            }
+            const bendDirections: number[] = [];
+            for (let index = 1; index < chain.length; index++) {
+                const [previousX, previousY] = chain[index - 1]!.split(',').map(Number);
+                const [currentX, currentY] = chain[index]!.split(',').map(Number);
+                const incomingX = currentX! - previousX!;
+                const incomingY = currentY! - previousY!;
+                let outgoingX: number | undefined;
+                let outgoingY: number | undefined;
+                if (index + 1 < chain.length) {
+                    const [nextX, nextY] = chain[index + 1]!.split(',').map(Number);
+                    outgoingX = nextX! - currentX!;
+                    outgoingY = nextY! - currentY!;
+                } else {
+                    const segment = existingRiverSegments.get(chain[index]!);
+                    if (!segment) continue;
+                    const previousKey = chain[index - 1]!;
+                    const outgoingDirection = directions.find((direction) => {
+                        if (segment.edges[direction] !== 'river') return false;
+                        const offset = offsets[direction];
+                        return `${currentX! + offset.x},${currentY! + offset.y}` !== previousKey;
+                    });
+                    if (!outgoingDirection) continue;
+                    outgoingX = offsets[outgoingDirection].x;
+                    outgoingY = offsets[outgoingDirection].y;
+                }
+                if (
+                    outgoingX !== undefined &&
+                    outgoingY !== undefined &&
+                    incomingX * outgoingX + incomingY * outgoingY === 0
+                ) {
+                    bendDirections.push(incomingX * outgoingY - incomingY * outgoingX);
+                }
+            }
+
+            for (const outgoingDirection of directions) {
+                if (outgoingDirection === incomingDirection) continue;
+                if (candidate.edges[outgoingDirection] !== 'river') continue;
+                const outgoingOffset = offsets[outgoingDirection];
+                const travelX = -incomingOffset.x;
+                const travelY = -incomingOffset.y;
+                if (travelX * outgoingOffset.x + travelY * outgoingOffset.y !== 0) continue;
+                const candidateDirection = travelX * outgoingOffset.y - travelY * outgoingOffset.x;
+                if (bendDirections.at(-1) === candidateDirection) return false;
+            }
+        }
+    }
+
+    return true;
 }

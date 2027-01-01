@@ -4,6 +4,7 @@ import {
     getExpansionTileSetup,
     getStartingMeepleTypes,
 } from './expansionRules.ts';
+import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
 import { initializePlayers } from './players.ts';
 
 describe('expansion meeple rules', () => {
@@ -58,6 +59,21 @@ describe('expansion meeple rules', () => {
 });
 
 describe('expansion tile setup', () => {
+    it('removes five random regular land tiles for Dragon & Fairy', () => {
+        const normal = getExpansionTileSetup([]);
+        const dragonAndFairy = getExpansionTileSetup(['dragon-and-fairy']);
+        const dragonRegularCount = dragonAndFairyTiles.filter(
+            ({ category }) => category === 'regular',
+        ).length;
+
+        expect(dragonAndFairy.regularTiles).toHaveLength(
+            normal.regularTiles.length + dragonRegularCount - 5,
+        );
+        expect(dragonAndFairy.regularTiles.every(({ category }) => category === 'regular')).toBe(
+            true,
+        );
+    });
+
     it('uses the base start and only base regular tiles without expansions', () => {
         const setup = getExpansionTileSetup([]);
 

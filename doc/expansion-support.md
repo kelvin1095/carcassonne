@@ -72,8 +72,9 @@ The Abbot expansion is not implemented. Abbot is separate from the implemented F
 
 - **Tower foundations:** Placing a tile with a tower foundation consumes one of twenty shared
   floor tokens and creates or updates a Tower.
-- **Tower placement:** A newly placed tile can place a Watchman on an unoccupied Tower at or within
-  the Tower's height in the same row or column.
+- **Tower placement:** A newly placed tile can place a Watchman on a Tower at or within the Tower's
+  height in the same row or column. An occupied Tower may be used to replace its current Watchman.
+  The former Watchman's owner receives 2 points, and the Fairy leaves a Watchman it carried.
 - **Thief symbols:** Drawing a Thief adds floors to eligible Towers. Towers with Watchmen score
   the Thief tile's points and return the Watchmen.
 - **Scorecard Thief:** If no Watchmen exist, the Thief tile becomes the scorecard tile and a Tower

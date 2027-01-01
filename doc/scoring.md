@@ -114,6 +114,7 @@ scored by Thief symbols or final scoring.
 Thief scoring awards the Thief tile's points and the prior scorecard tile's points, as applicable,
 to each Watchman owner and returns the Watchmen. At final scoring, each remaining Watchman scores
 five points plus the scorecard Thief value, or five points if no scorecard tile remains.
+Replacing a Watchman on an occupied Tower awards 2 points to the former Watchman owner.
 
 ## Event queue
 

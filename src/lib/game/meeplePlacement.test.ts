@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    applyMeeplePlacement,
     calculateMeeplePlacementChoices,
     getMeeplePlacementState,
     getMeeplePlacementOptions,
@@ -205,6 +206,48 @@ describe('meeple placement', () => {
         expect(resolveMeeplePlacement(['regular'], options, [])).toBeNull();
     });
 
+    it('replaces an existing tower Watchman placement', () => {
+        const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
+        const target = {
+            tileX: 0,
+            tileY: 0,
+            cellX: 0,
+            cellY: 0,
+            featureId: 'tower_1',
+        };
+        const oldWatchman = { id: 'old-watchman', playerId: 'old', type: 'regular' as const };
+        const newWatchman = { id: 'new-watchman', playerId: 'new', type: 'regular' as const };
+        const placedTiles = [
+            createPlacedTile(createTile('tower'), 0, 0, 0, [
+                {
+                    meepleId: oldWatchman.id,
+                    featureId: 'tower_1',
+                    cellX: 0,
+                    cellY: 0,
+                },
+            ]),
+            pendingTile,
+        ];
+
+        const replaced = applyMeeplePlacement({
+            placedTiles,
+            pendingTile,
+            target,
+            selectedMeeples: [newWatchman],
+            farmer: undefined,
+            replaceExistingPlacement: true,
+        });
+
+        expect(replaced[0]?.meeplePlacements).toEqual([
+            {
+                meepleId: newWatchman.id,
+                featureId: 'tower_1',
+                cellX: 0,
+                cellY: 0,
+            },
+        ]);
+    });
+
     it('offers an unoccupied tower when a newly placed cell is within range', () => {
         const pendingTile = createPlacedTile(createTile('pending'), 3, 0);
         const tower = {
@@ -230,7 +273,7 @@ describe('meeple placement', () => {
         ]);
     });
 
-    it('rejects diagonal, out-of-range, and occupied towers', () => {
+    it('rejects diagonal and out-of-range towers but offers occupied towers', () => {
         const pendingTile = createPlacedTile(createTile('pending'), 2, 2);
         const tower = {
             tileX: 0,
@@ -249,7 +292,18 @@ describe('meeple placement', () => {
             towerChoices(createPlacedTile(createTile('pending'), 2, 0), [
                 { ...tower, meepleId: 'watchman' },
             ]),
-        ).toEqual([]);
+        ).toEqual([
+            {
+                target: {
+                    tileX: 0,
+                    tileY: 0,
+                    cellX: 0,
+                    cellY: 0,
+                    featureId: 'tower_1',
+                },
+                options: { primary: [{ type: 'regular', count: 7 }], additional: [] },
+            },
+        ]);
 
         const pending = createPlacedTile(createTile('pending'), 2, 0);
         expect(
@@ -267,7 +321,18 @@ describe('meeple placement', () => {
                     pending,
                 ],
             ),
-        ).toEqual([]);
+        ).toEqual([
+            {
+                target: {
+                    tileX: 0,
+                    tileY: 0,
+                    cellX: 0,
+                    cellY: 0,
+                    featureId: 'tower_1',
+                },
+                options: { primary: [{ type: 'regular', count: 7 }], additional: [] },
+            },
+        ]);
     });
 
     it('uses every rotated cell of a pending composite tile and offers the tower once', () => {

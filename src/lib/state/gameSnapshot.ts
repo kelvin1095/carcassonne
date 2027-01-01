@@ -18,6 +18,7 @@ import type {
     PlacedTile,
     TileDefinition,
     TileDeckEntry,
+    TileFeature,
 } from '#lib/types/tiles.ts';
 import { getFairyPlacementTargets } from '#lib/game/fairy.ts';
 import { getMayorReplacementTargets } from '#lib/game/mayor.ts';
@@ -54,23 +55,187 @@ function isFiniteNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
 }
 
+function isInteger(value: unknown): value is number {
+    return isFiniteNumber(value) && Number.isInteger(value);
+}
+
+const TILE_CATEGORIES = [
+    'start',
+    'regular',
+    'river',
+    'prize',
+    'tower',
+    'tournament',
+    'townHall',
+] as const;
+const TILE_ROLES = ['start', 'riverStart', 'riverEnd'] as const;
+const EDGE_TYPES = ['city', 'road', 'river', 'field', 'townHall'] as const;
+const FEATURE_TYPES = [
+    'city',
+    'road',
+    'river',
+    'field',
+    'monastery',
+    'dragonHoard',
+    'tower',
+] as const;
+const FEATURE_CONNECTIONS = [
+    'north',
+    'east',
+    'south',
+    'west',
+    'north-west',
+    'north-east',
+    'east-north',
+    'east-south',
+    'south-west',
+    'south-east',
+    'west-north',
+    'west-south',
+] as const;
+const FEATURE_ATTRIBUTE_TYPES = [
+    'coatOfArms',
+    'inn',
+    'cathedral',
+    'wheat',
+    'cloth',
+    'chicken',
+] as const;
+
+function isUniqueStringArray(value: unknown): value is string[] {
+    return (
+        Array.isArray(value) &&
+        value.every((entry) => typeof entry === 'string') &&
+        new Set(value).size === value.length
+    );
+}
+
+function isFeature(value: unknown): value is TileFeature {
+    if (
+        !isRecord(value) ||
+        typeof value.id !== 'string' ||
+        value.id.length === 0 ||
+        !FEATURE_TYPES.includes(value.type as (typeof FEATURE_TYPES)[number]) ||
+        !Array.isArray(value.edges) ||
+        value.edges.some(
+            (edge) => !FEATURE_CONNECTIONS.includes(edge as (typeof FEATURE_CONNECTIONS)[number]),
+        ) ||
+        new Set(value.edges).size !== value.edges.length ||
+        !isRecord(value.anchor) ||
+        !isFiniteNumber(value.anchor.x) ||
+        !isFiniteNumber(value.anchor.y)
+    ) {
+        return false;
+    }
+    if (value.attributes !== undefined) {
+        if (
+            !Array.isArray(value.attributes) ||
+            value.attributes.some(
+                (attribute) =>
+                    !isRecord(attribute) ||
+                    !FEATURE_ATTRIBUTE_TYPES.includes(
+                        attribute.type as (typeof FEATURE_ATTRIBUTE_TYPES)[number],
+                    ) ||
+                    (attribute.quantity !== undefined && !isFiniteNumber(attribute.quantity)),
+            )
+        ) {
+            return false;
+        }
+    }
+    if (value.type === 'field' || value.type === 'road') {
+        if (!isUniqueStringArray(value.adjacentCityIds)) return false;
+    }
+    if (value.type === 'road' && !isUniqueStringArray(value.junctionRoadIds)) return false;
+    return true;
+}
+
+function areFeatureIdsUnique(features: unknown[]): boolean {
+    const ids = features.map((feature) =>
+        isRecord(feature) && typeof feature.id === 'string' ? feature.id : null,
+    );
+    return ids.every((id) => id !== null) && new Set(ids).size === ids.length;
+}
+
 function isTile(value: unknown): value is TileDefinition {
     if (
         !isRecord(value) ||
         typeof value.id !== 'string' ||
+        value.id.length === 0 ||
         typeof value.image !== 'string' ||
-        typeof value.category !== 'string'
+        !TILE_CATEGORIES.includes(value.category as (typeof TILE_CATEGORIES)[number])
     ) {
         return false;
     }
-    if ('segments' in value) {
-        return (
-            isFiniteNumber(value.width) &&
-            isFiniteNumber(value.height) &&
-            Array.isArray(value.segments)
-        );
+    if (
+        value.role !== undefined &&
+        !TILE_ROLES.includes(value.role as (typeof TILE_ROLES)[number])
+    ) {
+        return false;
     }
-    return isRecord(value.edges) && Array.isArray(value.features);
+    if (value.effect !== undefined) {
+        const effect = value.effect;
+        if (
+            effect !== 'dragon' &&
+            effect !== 'magicPortal' &&
+            !(isRecord(effect) && effect.type === 'thief' && isFiniteNumber(effect.watchmanPoints))
+        ) {
+            return false;
+        }
+    }
+    if ('segments' in value) {
+        if (
+            !isInteger(value.width) ||
+            value.width < 1 ||
+            !isInteger(value.height) ||
+            value.height < 1 ||
+            !Array.isArray(value.segments) ||
+            value.segments.length === 0
+        ) {
+            return false;
+        }
+        const segmentCells = new Set<string>();
+        const allFeatures: unknown[] = [];
+        for (const segment of value.segments) {
+            if (
+                !isRecord(segment) ||
+                !isInteger(segment.x) ||
+                !isInteger(segment.y) ||
+                segment.x < 0 ||
+                segment.x >= value.width ||
+                segment.y < 0 ||
+                segment.y >= value.height ||
+                !isRecord(segment.edges) ||
+                !Array.isArray(segment.features)
+            ) {
+                return false;
+            }
+            const key = `${segment.x},${segment.y}`;
+            if (segmentCells.has(key)) return false;
+            segmentCells.add(key);
+            for (const direction of ['north', 'east', 'south', 'west'] as const) {
+                if (!EDGE_TYPES.includes(segment.edges[direction] as (typeof EDGE_TYPES)[number])) {
+                    return false;
+                }
+            }
+            if (segment.features.some((feature) => !isFeature(feature))) return false;
+            allFeatures.push(...segment.features);
+        }
+        return areFeatureIdsUnique(allFeatures);
+    }
+    if (
+        !isRecord(value.edges) ||
+        !Array.isArray(value.features) ||
+        value.features.some((feature) => !isFeature(feature)) ||
+        !areFeatureIdsUnique(value.features)
+    ) {
+        return false;
+    }
+    for (const direction of ['north', 'east', 'south', 'west'] as const) {
+        if (!EDGE_TYPES.includes(value.edges[direction] as (typeof EDGE_TYPES)[number])) {
+            return false;
+        }
+    }
+    return true;
 }
 
 function isTileDeckEntry(value: unknown): value is TileDeckEntry {
@@ -89,9 +254,11 @@ function isMeeplePlacement(value: unknown): value is MeeplePlacement {
     if (!isRecord(value)) return false;
     return (
         typeof value.meepleId === 'string' &&
+        value.meepleId.length > 0 &&
         typeof value.featureId === 'string' &&
-        isFiniteNumber(value.cellX) &&
-        isFiniteNumber(value.cellY) &&
+        value.featureId.length > 0 &&
+        isInteger(value.cellX) &&
+        isInteger(value.cellY) &&
         (value.attachedMeepleId === undefined || typeof value.attachedMeepleId === 'string') &&
         (value.state === undefined || value.state === 'standing' || value.state === 'lying')
     );
@@ -101,9 +268,10 @@ function isPlacedTile(value: unknown): value is PlacedTile {
     return (
         isRecord(value) &&
         isTile(value.tile) &&
-        isFiniteNumber(value.x) &&
-        isFiniteNumber(value.y) &&
-        isFiniteNumber(value.rotation) &&
+        isInteger(value.x) &&
+        isInteger(value.y) &&
+        isInteger(value.rotation) &&
+        value.rotation % 90 === 0 &&
         Array.isArray(value.meeplePlacements) &&
         value.meeplePlacements.every(isMeeplePlacement)
     );
@@ -112,12 +280,14 @@ function isPlacedTile(value: unknown): value is PlacedTile {
 function isTower(value: unknown): value is TowerState {
     return (
         isRecord(value) &&
-        isFiniteNumber(value.tileX) &&
-        isFiniteNumber(value.tileY) &&
-        isFiniteNumber(value.cellX) &&
-        isFiniteNumber(value.cellY) &&
-        isFiniteNumber(value.height) &&
+        isInteger(value.tileX) &&
+        isInteger(value.tileY) &&
+        isInteger(value.cellX) &&
+        isInteger(value.cellY) &&
+        isInteger(value.height) &&
+        value.height >= 0 &&
         typeof value.featureId === 'string' &&
+        value.featureId.length > 0 &&
         (value.meepleId === undefined || typeof value.meepleId === 'string')
     );
 }
@@ -141,8 +311,8 @@ function isPlayArea(value: unknown): value is PlayAreaState {
         dragon.type === 'board' &&
         !(
             isRecord(dragon.state) &&
-            isFiniteNumber(dragon.state.cellX) &&
-            isFiniteNumber(dragon.state.cellY) &&
+            isInteger(dragon.state.cellX) &&
+            isInteger(dragon.state.cellY) &&
             ['north', 'east', 'south', 'west'].includes(String(dragon.state.direction))
         )
     ) {
@@ -172,7 +342,9 @@ function isMeeple(value: unknown): value is Meeple {
     return (
         isRecord(value) &&
         typeof value.id === 'string' &&
+        value.id.length > 0 &&
         typeof value.playerId === 'string' &&
+        value.playerId.length > 0 &&
         MEEPLE_TYPES.includes(value.type as (typeof MEEPLE_TYPES)[number])
     );
 }
@@ -181,16 +353,17 @@ function isPlayer(value: unknown): value is Player {
     return (
         isRecord(value) &&
         typeof value.id === 'string' &&
+        value.id.length > 0 &&
         typeof value.name === 'string' &&
         typeof value.color === 'string' &&
         typeof value.townHallAvailable === 'boolean' &&
-        isFiniteNumber(value.score) &&
+        isInteger(value.score) &&
         Array.isArray(value.meeples) &&
         value.meeples.every(isMeeple) &&
         isRecord(value.goods) &&
-        isFiniteNumber(value.goods.chicken) &&
-        isFiniteNumber(value.goods.wheat) &&
-        isFiniteNumber(value.goods.cloth)
+        isInteger(value.goods.chicken) &&
+        isInteger(value.goods.wheat) &&
+        isInteger(value.goods.cloth)
     );
 }
 
@@ -453,6 +626,127 @@ export function copyGameSnapshot(snapshot: GameSnapshot): GameSnapshot {
     }
 }
 
+function getTileFeatureIds(tile: TileDefinition): Set<string> {
+    const ids = new Set<string>();
+    if (tile.segments !== undefined) {
+        for (const segment of tile.segments) {
+            for (const feature of segment.features) ids.add(feature.id);
+        }
+    } else {
+        for (const feature of tile.features) ids.add(feature.id);
+    }
+    return ids;
+}
+
+function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
+    const playerIds = new Set<string>();
+    const meeples = new Map<string, Meeple>();
+    for (const player of snapshot.players) {
+        if (playerIds.has(player.id)) return false;
+        playerIds.add(player.id);
+        for (const meeple of player.meeples) {
+            if (meeples.has(meeple.id) || meeple.playerId !== player.id) return false;
+            meeples.set(meeple.id, meeple);
+        }
+    }
+
+    const placedMeepleIds = new Set<string>();
+    const placedCells = new Set<string>();
+    for (const placedTile of snapshot.placedTiles) {
+        const featureIds = getTileFeatureIds(placedTile.tile);
+        if (placedTile.tile.segments !== undefined) {
+            for (const segment of placedTile.tile.segments) {
+                const cell = `${placedTile.x + segment.x},${placedTile.y + segment.y}`;
+                if (placedCells.has(cell)) return false;
+                placedCells.add(cell);
+            }
+        } else {
+            const cell = `${placedTile.x},${placedTile.y}`;
+            if (placedCells.has(cell)) return false;
+            placedCells.add(cell);
+        }
+        for (const placement of placedTile.meeplePlacements) {
+            if (
+                placedMeepleIds.has(placement.meepleId) ||
+                !meeples.has(placement.meepleId) ||
+                !featureIds.has(placement.featureId) ||
+                (placement.attachedMeepleId !== undefined &&
+                    (!meeples.has(placement.attachedMeepleId) ||
+                        placement.attachedMeepleId === placement.meepleId))
+            ) {
+                return false;
+            }
+            placedMeepleIds.add(placement.meepleId);
+        }
+    }
+
+    if (snapshot.pendingMeepleTile !== null) {
+        const featureIds = getTileFeatureIds(snapshot.pendingMeepleTile.tile);
+        for (const placement of snapshot.pendingMeepleTile.meeplePlacements) {
+            if (
+                placedMeepleIds.has(placement.meepleId) ||
+                !meeples.has(placement.meepleId) ||
+                !featureIds.has(placement.featureId)
+            ) {
+                return false;
+            }
+            placedMeepleIds.add(placement.meepleId);
+        }
+    }
+
+    const towerKeys = new Set<string>();
+    for (const tower of snapshot.towers) {
+        const key = `${tower.tileX},${tower.tileY}:${tower.cellX},${tower.cellY}:${tower.featureId}`;
+        if (towerKeys.has(key) || !placedCells.has(`${tower.tileX},${tower.tileY}`)) return false;
+        towerKeys.add(key);
+
+        const placement = snapshot.placedTiles
+            .find((tile) => tile.x === tower.tileX && tile.y === tower.tileY)
+            ?.meeplePlacements.find(
+                (candidate) =>
+                    candidate.featureId === tower.featureId &&
+                    candidate.cellX === tower.cellX &&
+                    candidate.cellY === tower.cellY,
+            );
+        if (
+            tower.meepleId !== undefined &&
+            (!meeples.has(tower.meepleId) || placement?.meepleId !== tower.meepleId)
+        ) {
+            return false;
+        }
+        if (tower.meepleId === undefined && placement !== undefined) return false;
+    }
+
+    if (
+        snapshot.playArea.dragon.type === 'held-by-player' &&
+        !playerIds.has(snapshot.playArea.dragon.playerId)
+    ) {
+        return false;
+    }
+    if (
+        snapshot.playArea.fairy.type === 'carried-by-meeple' &&
+        !meeples.has(snapshot.playArea.fairy.meepleId)
+    ) {
+        return false;
+    }
+    if (
+        snapshot.pendingHeldDragonHoard !== null &&
+        (!Number.isInteger(snapshot.pendingHeldDragonHoard.cellX) ||
+            !Number.isInteger(snapshot.pendingHeldDragonHoard.cellY))
+    ) {
+        return false;
+    }
+    for (const event of snapshot.scoreEvents) {
+        if (
+            event.points.some((point) => !playerIds.has(point.playerId)) ||
+            event.returnedMeepleIds.some((id) => !meeples.has(id))
+        ) {
+            return false;
+        }
+    }
+    return true;
+}
+
 export function parseGameSnapshot(value: unknown): GameSnapshot {
     if (!isRecord(value) || !isRecord(value.setup)) {
         throw new InvalidGameSnapshotError();
@@ -463,6 +757,8 @@ export function parseGameSnapshot(value: unknown): GameSnapshot {
     if (
         !Array.isArray(snapshot.setup.selectedExpansionIds) ||
         snapshot.setup.selectedExpansionIds.some((id) => typeof id !== 'string') ||
+        new Set(snapshot.setup.selectedExpansionIds).size !==
+            snapshot.setup.selectedExpansionIds.length ||
         !isSnapshotOptions(snapshot.setup.options) ||
         !Array.isArray(snapshot.tileDeck) ||
         snapshot.tileDeck.some((entry) => !isTileDeckEntry(entry)) ||
@@ -474,7 +770,8 @@ export function parseGameSnapshot(value: unknown): GameSnapshot {
         snapshot.placedTiles.some((tile) => !isPlacedTile(tile)) ||
         !Array.isArray(snapshot.towers) ||
         snapshot.towers.some((tower) => !isTower(tower)) ||
-        !isFiniteNumber(snapshot.rotation) ||
+        !isInteger(snapshot.rotation) ||
+        snapshot.rotation % 90 !== 0 ||
         !Array.isArray(snapshot.players) ||
         !isFiniteNumber(snapshot.currentPlayerIndex) ||
         !isTurnAction(snapshot.turnAction) ||
@@ -482,8 +779,8 @@ export function parseGameSnapshot(value: unknown): GameSnapshot {
         (snapshot.pendingMeepleTile !== null && !isPlacedTile(snapshot.pendingMeepleTile)) ||
         (snapshot.pendingHeldDragonHoard !== null &&
             (!isRecord(snapshot.pendingHeldDragonHoard) ||
-                !isFiniteNumber(snapshot.pendingHeldDragonHoard.cellX) ||
-                !isFiniteNumber(snapshot.pendingHeldDragonHoard.cellY))) ||
+                !isInteger(snapshot.pendingHeldDragonHoard.cellX) ||
+                !isInteger(snapshot.pendingHeldDragonHoard.cellY))) ||
         !Array.isArray(snapshot.pendingMessengerDecisions) ||
         snapshot.pendingMessengerDecisions.some(
             (decision) => !isPendingMessengerDecision(decision),
@@ -530,6 +827,10 @@ export function parseGameSnapshot(value: unknown): GameSnapshot {
         snapshot.currentPlayerIndex >= snapshot.players.length
     ) {
         throw new InvalidGameSnapshotError('Invalid game snapshot player state');
+    }
+
+    if (!hasValidSnapshotReferences(snapshot)) {
+        throw new InvalidGameSnapshotError('Invalid game snapshot reference state');
     }
 
     if (!isRestoredTurnActionConsistent(snapshot)) {

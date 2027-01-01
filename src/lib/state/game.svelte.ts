@@ -21,6 +21,7 @@ import {
     type MeeplePlacement,
 } from '#lib/types/tiles.ts';
 import { shuffleTiles } from '#lib/game/deck.ts';
+import { syncTowerMeepleOccupancy } from '#lib/game/tower.ts';
 import type { Player } from '#lib/types/player.ts';
 import type {
     MeeplePlacementOptions,
@@ -366,6 +367,7 @@ export class GameState {
         this.deckReady = plain.deckReady;
         this.placedTiles = plain.placedTiles;
         this.towers = plain.towers;
+        this.towers = syncTowerMeepleOccupancy(this.towers, this.placedTiles);
         this.rotation = plain.rotation;
         this.players = plain.players;
         this.currentPlayerIndex = plain.currentPlayerIndex;

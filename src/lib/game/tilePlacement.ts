@@ -12,7 +12,14 @@ import { getBoardViewCells } from '#lib/game/boardView.ts';
 
 /** Checks whether a tile can be placed at the requested position and rotation. */
 export function canPlaceTile(request: PlacementRequest, placedTiles: PlacedTile[]): boolean {
-    if (!Number.isFinite(request.rotation) || request.rotation % 90 !== 0) {
+    if (
+        !Number.isFinite(request.x) ||
+        !Number.isInteger(request.x) ||
+        !Number.isFinite(request.y) ||
+        !Number.isInteger(request.y) ||
+        !Number.isFinite(request.rotation) ||
+        request.rotation % 90 !== 0
+    ) {
         return false;
     }
 
