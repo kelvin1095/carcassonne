@@ -5,6 +5,54 @@ import type { PlacedTile } from '#lib/types/tiles.ts';
 import { getStartingMeepleTypes } from '#lib/game/expansionRules.ts';
 import { PLAYER_COLORS } from '#lib/game/config.ts';
 
+type ClockwiseStart = number | string;
+
+function getClockwiseStartIndex(players: readonly Player[], start: ClockwiseStart): number {
+    if (typeof start === 'string') {
+        return players.findIndex(({ id }) => id === start);
+    }
+    return Number.isInteger(start) && start >= 0 && start < players.length ? start : -1;
+}
+
+/** Returns every player in turn order, beginning with the supplied player. */
+export function getClockwisePlayers(players: readonly Player[], start: ClockwiseStart): Player[] {
+    const startIndex = getClockwiseStartIndex(players, start);
+    return startIndex < 0 ? [] : [...players.slice(startIndex), ...players.slice(0, startIndex)];
+}
+
+/** Returns clockwise player IDs mapped to stable sort ranks. */
+export function getClockwisePlayerRanking(
+    players: readonly Player[],
+    start: ClockwiseStart,
+): Map<string, number> {
+    return new Map(getClockwisePlayers(players, start).map(({ id }, index) => [id, index]));
+}
+
+/** Returns the player immediately after the supplied player in turn order. */
+export function getNextClockwisePlayer(
+    players: readonly Player[],
+    start: ClockwiseStart,
+): Player | null {
+    const startIndex = getClockwiseStartIndex(players, start);
+    return startIndex < 0 ? null : (players[(startIndex + 1) % players.length] ?? null);
+}
+
+/** Returns the next player satisfying the predicate, including the start after a full wrap. */
+export function getNextClockwisePlayerMatching(
+    players: readonly Player[],
+    start: ClockwiseStart,
+    predicate: (player: Player) => boolean,
+): Player | null {
+    const startIndex = getClockwiseStartIndex(players, start);
+    if (startIndex < 0) return null;
+
+    for (let offset = 1; offset <= players.length; offset++) {
+        const player = players[(startIndex + offset) % players.length]!;
+        if (predicate(player)) return player;
+    }
+    return null;
+}
+
 /** Initializes numbered players and their starting meeple sets. */
 export function initializePlayers(
     playerCount: number,

@@ -171,6 +171,50 @@ export class GameState {
         return this.players[this.currentPlayerIndex] ?? null;
     }
 
+    /** Returns the player whose tile turn is in progress. */
+    getTurnOwner(): Player | null {
+        return this.currentPlayer;
+    }
+
+    /** Returns the player responsible for the current blocking interrupt, if any. */
+    getInterruptOwner(): Player | null {
+        const action = this.turnAction;
+        const findPlayer = (playerId: string) =>
+            this.players.find(({ id }) => id === playerId) ?? null;
+
+        switch (action.type) {
+            case 'resolve-pig': {
+                const decision = this.pendingPigDecisions.find(
+                    ({ pigMeepleId }) => pigMeepleId === action.decisionId,
+                );
+                return decision ? findPlayer(decision.playerId) : null;
+            }
+            case 'choose-tile-source':
+            case 'resolve-mayor':
+            case 'resolve-scarecrow':
+            case 'resolve-messenger':
+            case 'redeploy-held-dragon':
+            case 'confirm-builder-double-turn':
+                return findPlayer(action.playerId);
+            case 'confirm-unplaceable-tile':
+            case 'resolve-score':
+            case 'place-fairy':
+            case 'confirm-dragon-symbol':
+            case 'confirm-tower-effect':
+            case 'select-thief-tower-floors':
+            case 'orient-dragon':
+            case 'place-dragon-hoard':
+                return this.currentPlayer;
+            default:
+                return null;
+        }
+    }
+
+    /** Returns the interrupt owner, or the turn owner when no interrupt is active. */
+    getActiveControlPlayer(): Player | null {
+        return this.getInterruptOwner() ?? this.getTurnOwner();
+    }
+
     /** Returns the score event currently waiting to be presented. */
     get activeScoreEvent(): ScoreEvent | null {
         return this.scoreEvents[0] ?? null;

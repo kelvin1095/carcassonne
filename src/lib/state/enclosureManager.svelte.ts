@@ -19,6 +19,7 @@ import type {
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import { getAvailableMeeplesForPlacement } from '#lib/game/meeplePlacement.ts';
+import { getClockwisePlayerRanking } from '#lib/game/players.ts';
 
 export interface EnclosureManagerHost {
     gameOver: boolean;
@@ -102,11 +103,9 @@ export class EnclosureManager {
                 ),
             ).values(),
         ];
-        const playerOrder = new Map(
-            [
-                ...this.host.players.slice(this.host.currentPlayerIndex),
-                ...this.host.players.slice(0, this.host.currentPlayerIndex),
-            ].map(({ id }, index) => [id, index] as const),
+        const playerOrder = getClockwisePlayerRanking(
+            this.host.players,
+            this.host.currentPlayerIndex,
         );
         this.host.pendingEnclosureDecisions = decisions.sort((first, second) => {
             const difference =

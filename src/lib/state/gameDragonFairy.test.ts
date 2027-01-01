@@ -225,6 +225,8 @@ describe('dragon and fairy game turns', () => {
             playerId: 'player_2',
             mayorMeepleId: secondPlayerMayor.id,
         });
+        expect(game.getTurnOwner()).toBe(game.players[0]);
+        expect(game.getInterruptOwner()).toBe(game.players[1]);
 
         expect(game.resolveMayorReplacement(firstTarget.id)).toBe(true);
         expect(game.turnAction).toMatchObject({
@@ -628,6 +630,9 @@ describe('dragon and fairy game turns', () => {
         game.advanceTurn();
 
         expect(game.turnAction.type).toBe('redeploy-held-dragon');
+        expect(game.getTurnOwner()).toBe(game.players[1]);
+        expect(game.getInterruptOwner()).toBe(game.players[1]);
+        expect(game.getActiveControlPlayer()).toBe(game.players[1]);
         expect(game.dragon).toBeNull();
         expect(game.getHeldDragonHoardChoices()).toEqual([{ x: 0, y: 0 }]);
         expect(game.chooseHeldDragonHoard(0, 0)).toBe(true);

@@ -47,9 +47,10 @@ from several independent state fields.
 | `select-thief-tower-floors`   | Tower floor selection           |
 | `game-over`                   | Waiting/game-over state         |
 
-The panel derives `activeControlPlayer` for Pig, Mayor, Scarecrow, and Messenger decisions as well
-as ordinary current-player actions. It should not calculate whether a blocking action is pending
-by scanning unrelated fields.
+The panel gets `activeControlPlayer` from `GameState.getActiveControlPlayer()`. This helper returns
+the owner of the current Pig, Mayor, Scarecrow, Messenger, or other blocking interrupt, or the
+ordinary turn owner when no interrupt is active. The panel should not calculate whether a blocking
+action is pending by scanning unrelated fields.
 
 `PlayerControlPanel.svelte` owns the shared player header and Hide/Show controls. Individual panels
 provide their body and any footer; they do not render their own headers. Hiding unmounts the active panel,

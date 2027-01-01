@@ -108,6 +108,8 @@ describe('Town Hall turn source', () => {
             type: 'choose-tile-source',
             playerId: game.players[1]!.id,
         });
+        expect(game.getTurnOwner()).toBe(game.players[1]);
+        expect(game.getInterruptOwner()).toBe(game.players[1]);
         expect(game.chooseTileSource('draw')).toBe(false);
         expect(game.chooseTileSource('townHall')).toBe(true);
         expect(game.placeNextTile(1, 0).placed).toBe(true);

@@ -8,6 +8,7 @@ import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 import { PIG_COMPLETED_CITY_POINTS } from '#lib/game/config.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
+import { getClockwisePlayerRanking } from './players.ts';
 
 export interface TriggeredPigResult {
     players: Player[];
@@ -104,14 +105,8 @@ function orderPigDecisions(
 ): PendingPigDecision[] {
     if (!currentPlayerId) return decisions;
 
-    const startIndex = players.findIndex(({ id }) => id === currentPlayerId);
-    if (startIndex < 0) return decisions;
-
-    const orderedPlayerIds = [
-        ...players.slice(startIndex).map(({ id }) => id),
-        ...players.slice(0, startIndex).map(({ id }) => id),
-    ];
-    const playerRank = new Map(orderedPlayerIds.map((playerId, index) => [playerId, index]));
+    const playerRank = getClockwisePlayerRanking(players, currentPlayerId);
+    if (playerRank.size === 0) return decisions;
 
     return [...decisions].sort(
         (first, second) =>

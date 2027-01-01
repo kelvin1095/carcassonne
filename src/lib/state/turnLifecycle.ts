@@ -13,6 +13,7 @@ import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/me
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileDefinition, TileDeckEntry } from '#lib/types/tiles.ts';
 import { isRiverBuildingPhase } from '#lib/game/deck.ts';
+import { getNextClockwisePlayer, getNextClockwisePlayerMatching } from '#lib/game/players.ts';
 
 export interface TurnLifecycleHost {
     gameOver: boolean;
@@ -70,10 +71,8 @@ export class TurnLifecycle {
 
     private beginNextEndGameTownHallPlacement(finalPlayerIndex?: number): boolean {
         if (!this.host.endGameTownHallPlacementActive) {
-            let firstIndex = -1;
-            const playerCount = this.host.players.length;
             if (
-                playerCount > 0 &&
+                this.host.players.length > 0 &&
                 this.host.selectedExpansionIds.includes('messengers-and-mayors') &&
                 this.host.townHallTile !== null
             ) {
@@ -81,34 +80,32 @@ export class TurnLifecycle {
                     finalPlayerIndex === undefined
                         ? this.host.currentPlayerIndex
                         : finalPlayerIndex;
-                for (let offset = 1; offset <= playerCount; offset++) {
-                    const candidateIndex = (startIndex + offset) % playerCount;
-                    const candidate = this.host.players[candidateIndex];
-                    if (candidate?.townHallAvailable) {
-                        firstIndex = candidateIndex;
-                        break;
-                    }
-                }
+                const nextPlayer = getNextClockwisePlayerMatching(
+                    this.host.players,
+                    startIndex,
+                    ({ townHallAvailable }) => townHallAvailable,
+                );
+                if (!nextPlayer) return false;
+                this.host.endGameTownHallPlacementActive = true;
+                this.host.currentPlayerIndex = this.host.players.findIndex(
+                    ({ id }) => id === nextPlayer.id,
+                );
+            } else {
+                return false;
             }
-            if (firstIndex < 0) return false;
-            this.host.endGameTownHallPlacementActive = true;
-            this.host.currentPlayerIndex = firstIndex;
         } else {
-            const playerCount = this.host.players.length;
-            let nextIndex = -1;
-            for (let offset = 1; offset <= playerCount; offset++) {
-                const candidateIndex = (this.host.currentPlayerIndex + offset) % playerCount;
-                const candidate = this.host.players[candidateIndex];
-                if (candidate?.townHallAvailable) {
-                    nextIndex = candidateIndex;
-                    break;
-                }
-            }
-            if (nextIndex < 0) {
+            const nextPlayer = getNextClockwisePlayerMatching(
+                this.host.players,
+                this.host.currentPlayerIndex,
+                ({ townHallAvailable }) => townHallAvailable,
+            );
+            if (!nextPlayer) {
                 this.host.endGameTownHallPlacementActive = false;
                 return false;
             }
-            this.host.currentPlayerIndex = nextIndex;
+            this.host.currentPlayerIndex = this.host.players.findIndex(
+                ({ id }) => id === nextPlayer.id,
+            );
         }
 
         this.host.transitionTo({
@@ -143,8 +140,13 @@ export class TurnLifecycle {
             });
         } else {
             this.host.builderDoubleTurnActive = false;
-            this.host.currentPlayerIndex =
-                (this.host.currentPlayerIndex + 1) % this.host.players.length;
+            const nextPlayer = getNextClockwisePlayer(
+                this.host.players,
+                this.host.currentPlayerIndex,
+            );
+            this.host.currentPlayerIndex = nextPlayer
+                ? this.host.players.findIndex(({ id }) => id === nextPlayer.id)
+                : 0;
             this.beginCurrentPlayerTurn();
         }
     }

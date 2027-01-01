@@ -81,16 +81,6 @@
             ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
             : null,
     );
-    const pendingMayorPlayer = $derived(
-        turnAction.type === 'resolve-mayor'
-            ? (game.players.find(({ id }) => id === turnAction.playerId) ?? null)
-            : null,
-    );
-    const pendingScarecrowPlayer = $derived(
-        turnAction.type === 'resolve-scarecrow'
-            ? (game.players.find(({ id }) => id === turnAction.playerId) ?? null)
-            : null,
-    );
     const pendingMessengerDecision = $derived(
         turnAction.type === 'resolve-messenger'
             ? (game.pendingMessengerDecisions.find(
@@ -98,22 +88,7 @@
               ) ?? null)
             : null,
     );
-    const pendingMessengerPlayer = $derived(
-        pendingMessengerDecision
-            ? (game.players.find(({ id }) => id === pendingMessengerDecision.playerId) ?? null)
-            : null,
-    );
-    const activeControlPlayer = $derived(
-        turnAction.type === 'resolve-pig'
-            ? pendingPigPlayer
-            : turnAction.type === 'resolve-mayor'
-              ? pendingMayorPlayer
-              : turnAction.type === 'resolve-scarecrow'
-                ? pendingScarecrowPlayer
-                : turnAction.type === 'resolve-messenger'
-                  ? pendingMessengerPlayer
-                  : game.currentPlayer,
-    );
+    const activeControlPlayer = $derived(game.getActiveControlPlayer());
     const dragonDirectionOptions = $derived(game.getDragonDirectionOptions());
     const dragonPlacementStep = $derived(
         turnAction.type === 'redeploy-held-dragon'

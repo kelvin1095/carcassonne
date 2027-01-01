@@ -52,6 +52,8 @@ describe('builder and goods game turns', () => {
             type: 'confirm-builder-double-turn',
             playerId: 'player_1',
         });
+        expect(game.getTurnOwner()).toBe(game.players[0]);
+        expect(game.getInterruptOwner()).toBe(game.players[0]);
         expect(game.pendingBuilderDoubleTurn).not.toBeNull();
         expect(game.builderDoubleTurnActive).toBe(false);
         expect(game.getAvailableMeepleCounts(game.players[0]!)).toContainEqual({

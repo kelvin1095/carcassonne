@@ -5,6 +5,7 @@ import type { ExpansionId, ScoreEvent, TowerState, TurnAction } from '#lib/types
 import type { PendingMessengerDecision, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
+import { getClockwisePlayerRanking } from '#lib/game/players.ts';
 
 export interface PostPlacementManagerHost {
     gameOver: boolean;
@@ -42,11 +43,9 @@ export class PostPlacementManager {
         this.host.placedTiles = result.placedTiles;
         this.host.syncTowerMeepleOccupancy();
         this.host.scoreEvents = [...this.host.scoreEvents, ...result.scoreEvents];
-        const playerOrder = new Map(
-            [
-                ...this.host.players.slice(this.host.currentPlayerIndex),
-                ...this.host.players.slice(0, this.host.currentPlayerIndex),
-            ].map(({ id }, index) => [id, index] as const),
+        const playerOrder = getClockwisePlayerRanking(
+            this.host.players,
+            this.host.currentPlayerIndex,
         );
         this.host.pendingMessengerDecisions = result.pendingMessengerDecisions.sort(
             (first, second) =>

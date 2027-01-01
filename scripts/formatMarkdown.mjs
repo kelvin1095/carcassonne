@@ -17,7 +17,7 @@ async function findMarkdownFiles(target) {
     for (const entry of await fs.readdir(absoluteTarget, { withFileTypes: true })) {
         if (entry.isDirectory()) {
             if (!ignoredDirectories.has(entry.name)) {
-                files.push(...await findMarkdownFiles(path.join(absoluteTarget, entry.name)));
+                files.push(...(await findMarkdownFiles(path.join(absoluteTarget, entry.name))));
             }
         } else if (/\.(md|markdown)$/i.test(entry.name)) {
             files.push(path.join(absoluteTarget, entry.name));

@@ -99,6 +99,7 @@ a separate Builder domain manager.
 Rules under `src/lib/game/` should return derived values or updated state without depending on
 Svelte. Important areas are:
 
+- `players.ts` for clockwise lists, rankings, and next-player lookup.
 - `placement.ts` and `tilePlacement.ts` for board geometry and legal placement.
 - `feature.ts` for connected feature components.
 - `featureScoring.ts`, `majorityScoring.ts`, and `endGameScoring.ts` for points.

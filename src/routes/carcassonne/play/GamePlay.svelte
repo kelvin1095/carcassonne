@@ -57,37 +57,7 @@
         riverTilesRemaining + towerTilesRemaining + normalTilesRemaining,
     );
     const turnAction = $derived(game.turnAction);
-    const pendingPigDecision = $derived(
-        turnAction.type === 'resolve-pig'
-            ? (game.pendingPigDecisions.find(
-                  ({ pigMeepleId }) => pigMeepleId === turnAction.decisionId,
-              ) ?? null)
-            : null,
-    );
-    const pendingPigPlayer = $derived(
-        pendingPigDecision
-            ? game.players.find(({ id }) => id === pendingPigDecision.playerId)
-            : null,
-    );
-    const pendingMessengerDecision = $derived(
-        turnAction.type === 'resolve-messenger'
-            ? (game.pendingMessengerDecisions.find(
-                  ({ messengerMeepleId }) => messengerMeepleId === turnAction.messengerMeepleId,
-              ) ?? null)
-            : null,
-    );
-    const pendingMessengerPlayer = $derived(
-        pendingMessengerDecision
-            ? (game.players.find(({ id }) => id === pendingMessengerDecision.playerId) ?? null)
-            : null,
-    );
-    const activeControlPlayer = $derived(
-        turnAction.type === 'resolve-pig'
-            ? pendingPigPlayer
-            : turnAction.type === 'resolve-messenger'
-              ? pendingMessengerPlayer
-              : game.currentPlayer,
-    );
+    const activeControlPlayer = $derived(game.getActiveControlPlayer());
     /** Starts dragging the next tile from the user's pointer position. */
     function startDragging(event: PointerEvent) {
         event.preventDefault();

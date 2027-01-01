@@ -102,6 +102,10 @@ describe('player control shell', () => {
         game.tileDeck = [fieldTile('south'), createTile('spare')];
         expect(game.placeNextTile(0, 1).placed).toBe(true);
         expect(game.turnAction.type).toBe('resolve-scarecrow');
+        expect(game.getTurnOwner()).toBe(game.players[0]);
+        expect(game.getInterruptOwner()).toBe(owner);
+        expect(game.getActiveControlPlayer()).toBe(owner);
+        expect(game.currentPlayerIndex).toBe(0);
 
         const html = renderPanel(game);
         expect(html).toContain(owner.name);
@@ -272,6 +276,35 @@ describe('player control shell', () => {
         expectScoreStepActive(renderPanel(game));
     });
 
+    it('separates the turn owner from the active Pig decision owner', () => {
+        const game = new GameState([], createTile('start'), ['traders-and-builders']);
+        game.initializePlayers(2);
+        const owner = game.players[1]!;
+        const regular = owner.meeples.find(({ type }) => type === 'regular')!;
+        const pig = owner.meeples.find(({ type }) => type === 'pig')!;
+        const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
+        game.pendingMeepleTile = pendingTile;
+        game.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+
+        expect(game.getInterruptOwner()).toBeNull();
+        expect(game.getActiveControlPlayer()).toBe(game.players[0]);
+
+        game.pendingPigDecisions = [
+            {
+                pigMeepleId: pig.id,
+                farmerMeepleId: regular.id,
+                playerId: owner.id,
+                points: 3,
+            },
+        ];
+        game.transitionTo({ type: 'resolve-pig', decisionId: pig.id });
+
+        expect(game.getTurnOwner()).toBe(game.players[0]);
+        expect(game.getInterruptOwner()).toBe(owner);
+        expect(game.getActiveControlPlayer()).toBe(owner);
+        expect(renderPanel(game)).toContain(owner.name);
+    });
+
     it('uses the dedicated tower selection body without exposing feature IDs', () => {
         const tile = createTile('thief');
         const html = render(ThiefTowerFloorSelectionPanel, {
@@ -334,6 +367,9 @@ describe('player control shell', () => {
             playerId: owner.id,
             targetKeys: [],
         });
+        expect(game.getTurnOwner()).toBe(game.players[0]);
+        expect(game.getInterruptOwner()).toBe(owner);
+        expect(game.getActiveControlPlayer()).toBe(owner);
 
         const html = renderPanel(game);
         expect(html).toContain(owner.name);
