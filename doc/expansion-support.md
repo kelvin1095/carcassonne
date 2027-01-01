@@ -105,9 +105,6 @@ The Abbot expansion is not implemented. Abbot is separate from the implemented F
 Town Halls are unavailable while River opening tiles are being built. They become available
 again on the first ordinary land-tile turn after the River phase.
 
-Forced Town Hall placement after the ordinary deck is exhausted and final game-end gating remain
-unimplemented.
-
 ## Partial support
 
 The tile catalogs for Jousts & Crests, Siege & Defense, Castles & Bridges, Sheep & Shepherds, and

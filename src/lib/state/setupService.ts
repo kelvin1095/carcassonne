@@ -1,20 +1,6 @@
 import { MAX_PLAYER_COUNT, MIN_PLAYER_COUNT } from '#lib/game/config.ts';
 import type { ExpansionId } from '#lib/types/game.ts';
-
-const SUPPORTED_EXPANSION_IDS: readonly ExpansionId[] = [
-    'river',
-    'farmers',
-    'inns-and-cathedrals',
-    'traders-and-builders',
-    'dragon-and-fairy',
-    'towers-and-thieves',
-    'messengers-and-mayors',
-    'jousts-and-crests',
-    'siege-and-defense',
-    'castles-and-bridges',
-    'sheep-and-shepherds',
-    'circus-and-artists',
-];
+import { IMPLEMENTED_EXPANSION_IDS } from '#lib/game/expansionRules.ts';
 
 export class SetupService {
     validatePlayerCount(playerCount: number): void {
@@ -39,7 +25,7 @@ export class SetupService {
             throw new Error('Duplicate expansion IDs are not allowed');
         }
         for (const expansionId of normalized) {
-            if (!SUPPORTED_EXPANSION_IDS.includes(expansionId)) {
+            if (!IMPLEMENTED_EXPANSION_IDS.includes(expansionId)) {
                 throw new Error(`Unsupported expansion ID: ${String(expansionId)}`);
             }
         }

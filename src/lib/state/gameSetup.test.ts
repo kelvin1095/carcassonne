@@ -48,6 +48,20 @@ describe('setup validation', () => {
             () => new GameState([], createTile('start'), invalidExpansionIds as never[]),
         ).toThrow(/Unsupported expansion ID/);
     });
+
+    it('rejects catalog-only expansion IDs at runtime', () => {
+        for (const id of [
+            'jousts-and-crests',
+            'siege-and-defense',
+            'castles-and-bridges',
+            'sheep-and-shepherds',
+            'circus-and-artists',
+        ] as never[]) {
+            expect(() => new GameState([], createTile('start'), [id])).toThrow(
+                /Unsupported expansion ID/,
+            );
+        }
+    });
 });
 
 describe('Town Hall turn source', () => {
@@ -87,12 +101,12 @@ describe('Town Hall turn source', () => {
             meeplePlacements: [],
         };
 
-        game.completeTurn();
+        game.advanceTurn();
 
         expect(game.endGameTownHallPlacementActive).toBe(true);
         expect(game.turnAction).toEqual({
             type: 'choose-tile-source',
-            playerId: game.players[0]!.id,
+            playerId: game.players[1]!.id,
         });
         expect(game.chooseTileSource('draw')).toBe(false);
         expect(game.chooseTileSource('townHall')).toBe(true);
@@ -101,7 +115,7 @@ describe('Town Hall turn source', () => {
 
         expect(game.turnAction).toEqual({
             type: 'choose-tile-source',
-            playerId: game.players[1]!.id,
+            playerId: game.players[0]!.id,
         });
         expect(game.chooseTileSource('townHall')).toBe(true);
         expect(game.placeNextTile(2, 0).placed).toBe(true);
@@ -110,6 +124,36 @@ describe('Town Hall turn source', () => {
         expect(game.gameOver).toBe(true);
         expect(game.endGameTownHallPlacementActive).toBe(false);
         expect(game.players.every((player) => !player.townHallAvailable)).toBe(true);
+    });
+
+    it('starts end-game Town Halls after the player who placed the final tile', () => {
+        const game = new GameState(
+            [createTile('next')],
+            createTile('start'),
+            ['messengers-and-mayors'],
+            [],
+            undefined,
+            [],
+            { townHallTile, enableEndGameScoring: false },
+        );
+        game.initializePlayers(2);
+        game.initializeDeck();
+        game.tileDeck = [];
+        game.pendingMeepleTile = {
+            tile: createTile('last'),
+            x: 0,
+            y: 1,
+            rotation: 0,
+            meeplePlacements: [],
+        };
+        game.currentPlayerIndex = 1;
+
+        game.advanceTurn();
+
+        expect(game.turnAction).toEqual({
+            type: 'choose-tile-source',
+            playerId: game.players[0]!.id,
+        });
     });
 
     it('places a Town Hall without consuming the deck or triggering a Builder', () => {

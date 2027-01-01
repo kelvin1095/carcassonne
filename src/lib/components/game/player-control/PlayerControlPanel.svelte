@@ -15,6 +15,7 @@
     import TileSourcePanel from './TileSourcePanel.svelte';
     import ThiefTowerFloorSelectionPanel from './ThiefTowerFloorSelectionPanel.svelte';
     import TowerEffectConfirmPanel from './TowerEffectConfirmPanel.svelte';
+    import UnplaceableTilePanel from './UnplaceableTilePanel.svelte';
     import { GameState } from '#lib/state/game.svelte.ts';
     import { tick, type Snippet } from 'svelte';
     import type { MeeplePlacementOptions, MeepleType } from '#lib/types/meeple.ts';
@@ -28,6 +29,7 @@
         | 'builder-double-turn-confirm'
         | 'tower-floor-selection'
         | 'tower-effect-confirm'
+        | 'unplaceable-tile'
         | 'tile-source'
         | 'pig-decision'
         | 'mayor-replacement'
@@ -146,6 +148,8 @@
                 return 'builder-double-turn-confirm';
             case 'confirm-tower-effect':
                 return 'tower-effect-confirm';
+            case 'confirm-unplaceable-tile':
+                return 'unplaceable-tile';
             case 'select-thief-tower-floors':
                 return 'tower-floor-selection';
             case 'place-meeple':
@@ -189,6 +193,8 @@
                 return 'Choose tower floors';
             case 'tower-effect-confirm':
                 return 'Tower effect';
+            case 'unplaceable-tile':
+                return 'Unplaceable tile';
             case 'placing-meeple':
                 return 'Meeple placement';
             case 'resolving-scores':
@@ -287,6 +293,12 @@
                 tile={game.nextTile}
                 rotation={game.rotation}
                 onConfirm={() => game.confirmDragonSymbol()}
+            />
+        {:else if activeControlPanelMode === 'unplaceable-tile'}
+            <UnplaceableTilePanel
+                tile={game.nextTile}
+                rotation={game.rotation}
+                onDiscard={() => game.discardUnplaceableTile()}
             />
         {:else if activeControlPanelMode === 'dragon'}
             <DragonPlacementPanel

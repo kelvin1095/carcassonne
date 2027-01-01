@@ -549,7 +549,7 @@ describe('dragon and fairy game turns', () => {
         expect(game.currentPlayerIndex).toBe(1);
     });
 
-    it('requires a held dragon to be redeployed before placing a symbol tile', () => {
+    it('awakens a redeployed dragon when the following draw has a dragon symbol', () => {
         const hoardTile: SingleTileDefinition = {
             id: 'hoard-start',
             image: '',
@@ -592,7 +592,7 @@ describe('dragon and fairy game turns', () => {
         ];
         game.dragonPlayerId = 'player_2';
 
-        game.completeTurn();
+        game.advanceTurn();
 
         expect(game.turnAction.type).toBe('redeploy-held-dragon');
         expect(game.dragon).toBeNull();
@@ -600,7 +600,10 @@ describe('dragon and fairy game turns', () => {
         expect(game.chooseHeldDragonHoard(0, 0)).toBe(true);
         expect(game.getDragonDirectionOptions()).toEqual(['west']);
         expect(game.placeDragon('west')).toBe(true);
-        expect(game.turnAction.type).toBe('draw-or-place-tile');
+        expect(game.turnAction).toEqual({
+            type: 'confirm-dragon-symbol',
+            tileId: 'dragon-symbol',
+        });
         expect(game.dragonPlayerId).toBeNull();
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'west' });
     });
@@ -623,7 +626,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
-        game.completeTurn();
+        game.advanceTurn();
 
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'east' });
@@ -653,7 +656,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
-        game.completeTurn();
+        game.advanceTurn();
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.confirmDragonSymbol()).toBe(true);
 
@@ -691,7 +694,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
-        game.completeTurn();
+        game.advanceTurn();
         expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.placeDragon('west')).toBe(true);
         expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'second' });
@@ -700,6 +703,46 @@ describe('dragon and fairy game turns', () => {
 
         expect(game.turnAction.type).toBe('draw-or-place-tile');
         expect(game.placeNextTile(2, 0).placed).toBe(true);
+    });
+
+    it('checks placement after both dragon sweeps finish', () => {
+        const startingTile = createTile('dragon-start');
+        const westTile = createTile('west');
+        const symbolTile: TileDefinition = {
+            ...createTile('unplaceable-symbol', {
+                edges: {
+                    north: 'city',
+                    east: 'city',
+                    south: 'city',
+                    west: 'city',
+                },
+            }),
+            effect: 'dragon',
+        };
+        const game = new GameState([], startingTile, ['dragon-and-fairy']);
+        game.initializePlayers(1);
+        game.placedTiles.push({
+            tile: westTile,
+            x: -1,
+            y: 0,
+            rotation: 0,
+            meeplePlacements: [],
+        });
+        game.tileDeck = [symbolTile];
+        game.dragon = { cellX: 0, cellY: 0, direction: 'west' };
+
+        game.advanceTurn();
+        expect(game.turnAction.type).toBe('confirm-dragon-symbol');
+        expect(game.confirmDragonSymbol()).toBe(true);
+        expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'first' });
+        expect(game.placeDragon('east')).toBe(true);
+        expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'second' });
+        expect(game.placeDragon('west')).toBe(true);
+
+        expect(game.turnAction).toEqual({
+            type: 'confirm-unplaceable-tile',
+            tileId: symbolTile.id,
+        });
     });
 
     it('clears a tower watchman when a Dragon sweep removes it', () => {
@@ -739,7 +782,7 @@ describe('dragon and fairy game turns', () => {
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
         game.tileDeck = [symbolTile];
 
-        game.completeTurn();
+        game.advanceTurn();
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'first' });

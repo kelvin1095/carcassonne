@@ -10,10 +10,15 @@
     };
 
     const baseExpansionOptions = expansionOptions.filter(
-        (expansion) => expansion.id === 'river' || expansion.id === 'farmers',
+        (expansion) =>
+            expansion.status === 'implemented' &&
+            (expansion.id === 'river' || expansion.id === 'farmers'),
     );
     const majorExpansionOptions = expansionOptions.filter(
-        (expansion) => expansion.id !== 'river' && expansion.id !== 'farmers',
+        (expansion) =>
+            expansion.status === 'implemented' &&
+            expansion.id !== 'river' &&
+            expansion.id !== 'farmers',
     );
 
     let baseExpansionCount = $derived(

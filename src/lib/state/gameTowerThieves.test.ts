@@ -312,6 +312,55 @@ describe('tower and thieves game turns', () => {
         expect(game.turnAction.type).toBe('place-meeple');
     });
 
+    it('checks placement only after thief scoring is acknowledged', () => {
+        const startingTile = createTile('tower-start', {
+            edges: { east: 'field' },
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const thiefTile: TileDefinition = {
+            ...createTile('unplaceable-thief', {
+                edges: {
+                    north: 'city',
+                    east: 'city',
+                    south: 'city',
+                    west: 'city',
+                },
+            }),
+            effect: { type: 'thief', watchmanPoints: 2 },
+        };
+        const game = new GameState([thiefTile], startingTile, ['towers-and-thieves']);
+        game.initializePlayers(1);
+        const watchmanId = game.players[0]!.meeples[0]!.id;
+        game.placedTiles[0]!.meeplePlacements.push({
+            meepleId: watchmanId,
+            featureId: 'tower_1',
+            cellX: 0,
+            cellY: 0,
+        });
+        game.towers[0]!.meepleId = watchmanId;
+        game.initializeDeck();
+
+        expect(game.turnAction).toMatchObject({
+            type: 'confirm-tower-effect',
+            tileId: thiefTile.id,
+            replaceDraw: false,
+        });
+        expect(game.confirmTowerEffect()).toBe(true);
+        expect(game.turnAction.type).toBe('resolve-score');
+        expect(game.continueScoring()).toBe(true);
+        expect(game.turnAction).toEqual({
+            type: 'confirm-unplaceable-tile',
+            tileId: thiefTile.id,
+        });
+    });
+
     it('adds the scorecard thief value and returns the scorecard tile when watchmen score', () => {
         const startingTile = createTile('tower-start', {
             edges: { east: 'field' },

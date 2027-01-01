@@ -32,6 +32,7 @@ export interface TowerThiefManagerHost {
     clearNextTileChoice(): void;
     resolveEndGameScoring(): void;
     resolveDrawEffects(): void;
+    resolveUnplaceableDraw(): void;
     continueEnclosureInterrupt(): boolean;
     transitionTo(action: TurnAction): void;
 }
@@ -202,6 +203,7 @@ export class TowerThiefManager {
             });
         } else {
             this.host.transitionTo({ type: 'draw-or-place-tile' });
+            this.host.resolveUnplaceableDraw();
         }
         return true;
     }

@@ -392,9 +392,17 @@ export class GameState {
         this.enclosureManager.restoreContinuation(plain.enclosureContinuation);
     }
 
-    /** Advances to the next player, wrapping to the first player after the last. */
-    completeTurn(): void {
+    /** Completes the Dragon-hoard blocking action and advances the turn. */
+    completeTurn(): boolean {
+        if (
+            this.gameOver ||
+            this.turnAction.type !== 'place-dragon-hoard' ||
+            this.turnAction.tileId !== this.pendingMeepleTile?.tile.id
+        ) {
+            return false;
+        }
         this.turnLifecycle.completeTurn();
+        return true;
     }
 
     /** Confirms the builder double turn and starts its second tile placement. */
@@ -526,8 +534,19 @@ export class GameState {
         if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') {
             return;
         }
-        if (this.deckManager.skipInvalidPlacement(includeDragonSymbols)) return;
         this.drawPhaseCoordinator.resolve(includeDragonSymbols);
+        if (this.turnAction.type === 'draw-or-place-tile') {
+            this.deckManager.interruptIfUnplaceable();
+        }
+    }
+
+    resolveUnplaceableDraw(): void {
+        if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') return;
+        this.deckManager.interruptIfUnplaceable();
+    }
+
+    discardUnplaceableTile(): boolean {
+        return this.deckManager.discardUnplaceableTile();
     }
 
     /** Resolves draw-time effects explicitly; primarily used by specialized game modes. */

@@ -12,6 +12,7 @@ export interface ScoringPresentationManagerHost {
     pendingPigDecisions: PendingPigDecision[];
     pendingMessengerDecisions: PendingMessengerDecision[];
     advanceTurn(): void;
+    resolveUnplaceableDraw(): void;
     transitionTo(action: TurnAction): void;
 }
 
@@ -49,6 +50,7 @@ export class ScoringPresentationManager {
             this.host.advanceTurn();
         } else {
             this.host.transitionTo({ type: 'draw-or-place-tile' });
+            this.host.resolveUnplaceableDraw();
         }
     }
 }

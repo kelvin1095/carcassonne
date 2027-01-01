@@ -136,6 +136,7 @@ export interface FairyPlacementTarget {
 export type TurnAction =
     | { readonly type: 'choose-tile-source'; readonly playerId: string }
     | { readonly type: 'draw-or-place-tile' }
+    | { readonly type: 'confirm-unplaceable-tile'; readonly tileId: string }
     | { readonly type: 'place-meeple'; readonly tileId: string }
     | { readonly type: 'resolve-score'; readonly eventId: string }
     | { readonly type: 'resolve-pig'; readonly decisionId: string }

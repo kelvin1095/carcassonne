@@ -7,6 +7,7 @@ import {
     selectTileChoice,
 } from '#lib/game/deck.ts';
 import { hasValidTilePlacement } from '#lib/game/tilePlacement.ts';
+import type { TurnAction } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
 import type {
     PlacedTile,
@@ -23,7 +24,7 @@ export interface DeckManagerHost {
     currentPlayerIndex: number;
     readonly currentPlayer: Player | null;
     readonly townHallTile: TileDefinition | null;
-    readonly turnAction: { type: string; playerId?: string };
+    readonly turnAction: TurnAction;
     endGameTownHallPlacementActive: boolean;
     pendingMeepleTile: PlacedTile | null;
     rotation: number;
@@ -32,7 +33,7 @@ export interface DeckManagerHost {
     fairyMeepleId: string | null;
     resolveDrawInterrupt(includeDragonSymbols?: boolean): void;
     resolveEndGameScoring(): void;
-    transitionTo(action: any): void;
+    transitionTo(action: TurnAction): void;
     clearTileSource(): void;
 }
 
@@ -122,24 +123,41 @@ export class DeckManager {
         this.includeDragonSymbolsOnNextDraw = true;
     }
 
-    skipInvalidPlacement(includeDragonSymbols = true): boolean {
+    interruptIfUnplaceable(): boolean {
         const nextTile = this.nextTile;
         if (
             nextTile &&
             !this.host.repeatDrawDeck &&
             !hasValidTilePlacement(nextTile, this.host.placedTiles)
         ) {
-            this.host.tileDeck = removePlacedDeckEntry(this.host.tileDeck, false);
-            this.selectedChoice = null;
-            this.host.rotation = 0;
-            if (!this.nextTile && this.host.pendingMeepleTile === null) {
-                this.host.resolveEndGameScoring();
-            } else {
-                this.host.resolveDrawInterrupt(includeDragonSymbols);
-            }
+            this.host.transitionTo({
+                type: 'confirm-unplaceable-tile',
+                tileId: nextTile.id,
+            });
             return true;
         }
         return false;
+    }
+
+    discardUnplaceableTile(): boolean {
+        const action = this.host.turnAction;
+        if (
+            this.host.gameOver ||
+            action.type !== 'confirm-unplaceable-tile' ||
+            action.tileId !== this.nextTile?.id
+        ) {
+            return false;
+        }
+        this.host.tileDeck = removePlacedDeckEntry(this.host.tileDeck, false);
+        this.selectedChoice = null;
+        this.host.rotation = 0;
+        if (!this.nextTile && this.host.pendingMeepleTile === null) {
+            this.host.resolveEndGameScoring();
+        } else {
+            this.host.transitionTo({ type: 'draw-or-place-tile' });
+            this.host.resolveDrawInterrupt();
+        }
+        return true;
     }
 
     beginTilePlacement(includeDragonSymbols = true): void {

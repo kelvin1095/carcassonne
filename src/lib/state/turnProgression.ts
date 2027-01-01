@@ -91,6 +91,8 @@ export function isValidTurnActionPayload(
         case 'place-meeple':
         case 'place-dragon-hoard':
             return action.tileId === context.pendingMeepleTileId;
+        case 'confirm-unplaceable-tile':
+            return action.tileId === context.nextTileId;
         case 'resolve-score':
             return context.scoreEventIds.includes(action.eventId);
         case 'resolve-pig':
@@ -184,8 +186,11 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
                 'confirm-dragon-symbol',
                 'confirm-tower-effect',
                 'select-thief-tower-floors',
+                'confirm-unplaceable-tile',
                 'game-over',
             ].includes(to.type);
+        case 'confirm-unplaceable-tile':
+            return ['draw-or-place-tile', 'resolve-score', 'game-over'].includes(to.type);
         case 'choose-tile-source':
             return to.type === 'draw-or-place-tile';
         case 'place-meeple':

@@ -90,7 +90,7 @@ export class DragonFairyManager {
             this.host.dragon = { ...this.host.pendingHeldDragonHoard, direction };
             this.host.dragonPlayerId = null;
             this.host.pendingHeldDragonHoard = null;
-            this.host.beginTilePlacement(false);
+            this.host.beginTilePlacement();
             return true;
         }
         if (!this.host.dragon) return false;

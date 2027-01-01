@@ -24,9 +24,10 @@ describe('core game turns', () => {
         game.initializePlayers(2);
 
         expect(game.currentPlayer?.id).toBe('player_1');
-        game.completeTurn();
+        expect(game.completeTurn()).toBe(false);
+        game.advanceTurn();
         expect(game.currentPlayer?.id).toBe('player_2');
-        game.completeTurn();
+        game.advanceTurn();
         expect(game.currentPlayer?.id).toBe('player_1');
     });
 

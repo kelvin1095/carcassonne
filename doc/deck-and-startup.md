@@ -80,11 +80,12 @@ choice ID is rejected.
 
 Before ordinary placement, `resolveDrawInterrupt()` checks the drawn tile:
 
-- An unplaceable tile is discarded unless repeat-draw mode is enabled.
-- If another tile remains, draw resolution continues from the next deck entry.
-- If the deck is empty, final scoring is resolved.
 - A held Dragon, Dragon symbol, or Thief effect can replace ordinary placement with a blocking
   action.
+- After draw effects finish, legal placement is checked.
+- An unplaceable tile enters `confirm-unplaceable-tile` unless repeat-draw mode is enabled.
+- Dismissing the interrupt discards the tile. If another tile remains, draw resolution continues;
+  if the deck is empty, final scoring is resolved.
 
 `resolveDrawInterrupt()` is not deck-resumption code for every state. Callers should already be in
 the `draw-or-place-tile` action.

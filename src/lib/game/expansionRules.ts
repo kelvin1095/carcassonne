@@ -11,6 +11,16 @@ import { messengersAndMayorsTiles, townHallTile } from '#lib/data/messengersAndM
 import { meepleDefinitions } from '#lib/data/meeples.ts';
 import { shuffleTiles } from '#lib/game/deck.ts';
 
+export const IMPLEMENTED_EXPANSION_IDS: readonly ExpansionId[] = [
+    'river',
+    'farmers',
+    'inns-and-cathedrals',
+    'traders-and-builders',
+    'dragon-and-fairy',
+    'towers-and-thieves',
+    'messengers-and-mayors',
+];
+
 export interface ExpansionTileSetup {
     startingTile: TileDefinition;
     openingTiles: TileDefinition[];
@@ -22,7 +32,8 @@ export interface ExpansionTileSetup {
 
 /** Returns the meeple types each player starts with for the selected expansions. */
 export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionId[]): MeepleType[] {
-    const selected = new Set(selectedExpansionIds);
+    const implemented = new Set(IMPLEMENTED_EXPANSION_IDS);
+    const selected = new Set(selectedExpansionIds.filter((id) => implemented.has(id)));
 
     const meepleTypes: MeepleType[] = Array.from(
         { length: meepleDefinitions.regular.startingCount },

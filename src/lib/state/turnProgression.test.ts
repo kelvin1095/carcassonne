@@ -47,6 +47,24 @@ describe('turn transitions', () => {
         );
     });
 
+    it('validates the unplaceable tile acknowledgement and discard continuation', () => {
+        const action = { type: 'confirm-unplaceable-tile' as const, tileId: 'tile' };
+        const context = {
+            currentPlayerId: 'player-1',
+            nextTileId: 'tile',
+            pendingMeepleTileId: null,
+            pendingBuilderPlayerId: null,
+            scoreEventIds: [],
+            pigDecisionIds: [],
+            fairyTargetMeepleIds: [],
+        };
+
+        expect(isValidTurnActionPayload(action, context)).toBe(true);
+        expect(isValidTurnActionPayload({ ...action, tileId: 'stale' }, context)).toBe(false);
+        expect(isValidTurnTransition({ type: 'draw-or-place-tile' }, action)).toBe(true);
+        expect(isValidTurnTransition(action, { type: 'draw-or-place-tile' })).toBe(true);
+    });
+
     it('allows a Fairy-blocked dragon sweep to return to tile placement', () => {
         expect(
             isValidTurnTransition(

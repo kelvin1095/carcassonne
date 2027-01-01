@@ -8,14 +8,14 @@ import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
 import { initializePlayers } from './players.ts';
 
 describe('expansion meeple rules', () => {
-    it('adds expansion-specific regular meeples', () => {
+    it('does not add pieces for catalog-only expansions', () => {
         expect(
             getStartingMeepleTypes(['siege-and-defense']).filter((type) => type === 'regular'),
-        ).toHaveLength(9);
-        expect(getStartingMeepleTypes(['circus-and-artists'])).toContain('ringmistress');
+        ).toHaveLength(7);
+        expect(getStartingMeepleTypes(['circus-and-artists'])).not.toContain('ringmistress');
         expect(
             getStartingMeepleTypes(['circus-and-artists']).filter((type) => type === 'regular'),
-        ).toHaveLength(9);
+        ).toHaveLength(7);
     });
 
     it('adds each selected expansion type once', () => {

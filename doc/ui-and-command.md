@@ -29,22 +29,23 @@ from several independent state fields.
 
 `PlayerControlPanel.svelte` maps `turnAction.type` to a control-panel mode. Examples:
 
-| Turn action                   | UI control                 |
-| ----------------------------- | -------------------------- |
-| `draw-or-place-tile`          | Tile placement             |
-| `place-meeple`                | Meeple placement           |
-| `resolve-score`               | Score presentation         |
-| `resolve-pig`                 | Pig keep-or-return choice  |
-| `resolve-messenger`           | Messenger move choice      |
-| `resolve-mayor`               | Mayor replacement choice   |
-| `resolve-scarecrow`           | Scarecrow action choice    |
-| `place-fairy`                 | Fairy placement            |
-| `confirm-builder-double-turn` | Builder confirmation       |
-| `confirm-dragon-symbol`       | Dragon symbol confirmation |
-| `orient-dragon`               | Dragon direction           |
-| `confirm-tower-effect`        | Tower acknowledgment       |
-| `select-thief-tower-floors`   | Tower floor selection      |
-| `game-over`                   | Waiting/game-over state    |
+| Turn action                   | UI control                      |
+| ----------------------------- | ------------------------------- |
+| `draw-or-place-tile`          | Tile placement                  |
+| `place-meeple`                | Meeple placement                |
+| `resolve-score`               | Score presentation              |
+| `resolve-pig`                 | Pig keep-or-return choice       |
+| `resolve-messenger`           | Messenger move choice           |
+| `resolve-mayor`               | Mayor replacement choice        |
+| `resolve-scarecrow`           | Scarecrow action choice         |
+| `place-fairy`                 | Fairy placement                 |
+| `confirm-builder-double-turn` | Builder confirmation            |
+| `confirm-dragon-symbol`       | Dragon symbol confirmation      |
+| `confirm-unplaceable-tile`    | Unplaceable tile acknowledgment |
+| `orient-dragon`               | Dragon direction                |
+| `confirm-tower-effect`        | Tower acknowledgment            |
+| `select-thief-tower-floors`   | Tower floor selection           |
+| `game-over`                   | Waiting/game-over state         |
 
 The panel derives `activeControlPlayer` for Pig, Mayor, Scarecrow, and Messenger decisions as well
 as ordinary current-player actions. It should not calculate whether a blocking action is pending
@@ -74,6 +75,7 @@ Call the command that exits the active blocking action:
 | `place-fairy`                                                 | `placeFairy()`, `skipFairy()`                               |
 | `confirm-builder-double-turn`                                 | `confirmBuilderDoubleTurn()`                                |
 | `confirm-dragon-symbol`                                       | `confirmDragonSymbol()`                                     |
+| `confirm-unplaceable-tile`                                    | `discardUnplaceableTile()`                                  |
 | `place-dragon-hoard`, `redeploy-held-dragon`, `orient-dragon` | `placeDragon()` or hoard-selection commands                 |
 | `confirm-tower-effect`                                        | `confirmTowerEffect()`                                      |
 | `select-thief-tower-floors`                                   | `confirmThiefTowerFloorSelection()`                         |

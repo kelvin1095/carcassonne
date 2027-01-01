@@ -51,7 +51,7 @@ describe('choice, deck, and pig game turns', () => {
         expect(game.tileDeck).toEqual([baseGameTiles[2]!]);
     });
 
-    it('discards a drawn tile that has no valid placement and continues to the next tile', () => {
+    it('waits for confirmation before discarding an unplaceable tile', () => {
         const startingTile = createTile('field-start', {
             edges: {
                 north: 'field',
@@ -75,6 +75,12 @@ describe('choice, deck, and pig game turns', () => {
 
         game.resolveDrawEffects();
 
+        expect(game.tileDeck).toEqual([unplaceableTile, replacementTile]);
+        expect(game.turnAction).toEqual({
+            type: 'confirm-unplaceable-tile',
+            tileId: 'city-only',
+        });
+        expect(game.discardUnplaceableTile()).toBe(true);
         expect(game.tileDeck).toEqual([replacementTile]);
         expect(game.nextTile).toBe(replacementTile);
         expect(game.turnAction.type).toBe('draw-or-place-tile');
@@ -103,6 +109,12 @@ describe('choice, deck, and pig game turns', () => {
 
         game.resolveDrawEffects();
 
+        expect(game.tileDeck).toEqual([unplaceableTile]);
+        expect(game.turnAction).toEqual({
+            type: 'confirm-unplaceable-tile',
+            tileId: 'city-only',
+        });
+        expect(game.discardUnplaceableTile()).toBe(true);
         expect(game.tileDeck).toEqual([]);
         expect(game.nextTile).toBeNull();
         expect(game.gameOver).toBe(true);

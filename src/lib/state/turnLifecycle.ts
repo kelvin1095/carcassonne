@@ -68,14 +68,28 @@ export class TurnLifecycle {
         return true;
     }
 
-    private beginNextEndGameTownHallPlacement(): boolean {
+    private beginNextEndGameTownHallPlacement(finalPlayerIndex?: number): boolean {
         if (!this.host.endGameTownHallPlacementActive) {
-            const firstIndex = this.host.players.findIndex(
-                (player) =>
-                    player.townHallAvailable &&
-                    this.host.selectedExpansionIds.includes('messengers-and-mayors') &&
-                    this.host.townHallTile !== null,
-            );
+            let firstIndex = -1;
+            const playerCount = this.host.players.length;
+            if (
+                playerCount > 0 &&
+                this.host.selectedExpansionIds.includes('messengers-and-mayors') &&
+                this.host.townHallTile !== null
+            ) {
+                const startIndex =
+                    finalPlayerIndex === undefined
+                        ? this.host.currentPlayerIndex
+                        : finalPlayerIndex;
+                for (let offset = 1; offset <= playerCount; offset++) {
+                    const candidateIndex = (startIndex + offset) % playerCount;
+                    const candidate = this.host.players[candidateIndex];
+                    if (candidate?.townHallAvailable) {
+                        firstIndex = candidateIndex;
+                        break;
+                    }
+                }
+            }
             if (firstIndex < 0) return false;
             this.host.endGameTownHallPlacementActive = true;
             this.host.currentPlayerIndex = firstIndex;
@@ -110,6 +124,7 @@ export class TurnLifecycle {
         this.host.clearTileSource();
         if (this.host.players.length === 0) return;
 
+        const finalPlayerIndex = this.host.currentPlayerIndex;
         const completion = resolveTurnCompletion({
             completedTileTurn,
             tileDeckIsEmpty: this.host.tileDeck.length === 0,
@@ -119,7 +134,7 @@ export class TurnLifecycle {
         if (completion.type === 'end-game') {
             this.host.pendingBuilderDoubleTurn = null;
             this.host.builderDoubleTurnActive = false;
-            if (this.beginNextEndGameTownHallPlacement()) return;
+            if (this.beginNextEndGameTownHallPlacement(finalPlayerIndex)) return;
             this.resolveEndGameScoring();
         } else if (completion.type === 'builder-bonus') {
             this.host.transitionTo({

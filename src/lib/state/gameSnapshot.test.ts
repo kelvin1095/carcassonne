@@ -169,6 +169,19 @@ describe('game snapshot codec', () => {
         expect(() => parseGameSnapshot(snapshot)).toThrow(SnapshotTurnActionConsistencyError);
     });
 
+    it('restores an unplaceable tile action and rejects a stale tile ID', () => {
+        const headTile = createTile('unplaceable');
+        const game = new GameState([headTile], createTile('start'));
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        snapshot.turnAction = { type: 'confirm-unplaceable-tile', tileId: headTile.id };
+
+        expect(() => parseGameSnapshot(snapshot)).not.toThrow();
+
+        snapshot.turnAction = { type: 'confirm-unplaceable-tile', tileId: 'deleted-tile' };
+        expect(() => parseGameSnapshot(snapshot)).toThrow(SnapshotTurnActionConsistencyError);
+    });
+
     it('restores the game-over turn action after game over', () => {
         const game = new GameState([], createTile('start'));
         game.initializeSetup(2);

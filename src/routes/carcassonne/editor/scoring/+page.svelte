@@ -63,19 +63,15 @@
     function getLabSetup() {
         const tileCatalog = catalogs.filter(({ id }) => selectedDeckIds.includes(id));
         const selectedExpansionIds = expansionOptions
-            .map(({ id }) => id)
-            .filter((id) => selectedDeckIds.includes(id));
+            .filter(({ id, status }) => status === 'implemented' && selectedDeckIds.includes(id))
+            .map(({ id }) => id);
         const startingTile = getExpansionTileSetup(selectedExpansionIds).startingTile;
-        return { startingTile, tileCatalog };
+        return { startingTile, tileCatalog, selectedExpansionIds };
     }
 
     function createLabGame() {
-        const { startingTile, tileCatalog } = getLabSetup();
-        const game = new ScoringLabState(
-            [],
-            startingTile,
-            expansionOptions.map(({ id }) => id),
-        );
+        const { startingTile, tileCatalog, selectedExpansionIds } = getLabSetup();
+        const game = new ScoringLabState([], startingTile, selectedExpansionIds);
         game.initializePlayers(playerCount);
         game.setCurrentPlayer(playerIndex);
         const firstTile = tileCatalog[0]?.tiles[0];
