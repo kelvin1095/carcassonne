@@ -3,6 +3,7 @@ import { isMeeplePlacementEnclosed } from '#lib/game/enclosure.ts';
 import type { PendingMayorDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacement, PlacedTile } from '#lib/types/tiles.ts';
+import { getAvailableMeeplesForPlacement } from '#lib/game/meeplePlacement.ts';
 
 export interface MayorReplacementTarget {
     meepleId: string;
@@ -201,15 +202,12 @@ export function applyMayorReplacement({
     }).find(({ meepleId }) => meepleId === targetMeepleId);
     if (!target || !findMayorPlacement(placedTiles, decision.mayorMeepleId)) return null;
 
-    const usedMeepleIds = new Set(
-        placedTiles.flatMap((tile) => tile.meeplePlacements.map(({ meepleId }) => meepleId)),
-    );
-    const reservedIds = new Set(reservedMeepleIds);
-    const replacement = players
-        .find(({ id }) => id === decision.playerId)
-        ?.meeples.find(
-            ({ type, id }) => type === 'regular' && !usedMeepleIds.has(id) && !reservedIds.has(id),
-        );
+    const owner = players.find(({ id }) => id === decision.playerId);
+    const replacement = owner
+        ? getAvailableMeeplesForPlacement(owner, placedTiles, reservedMeepleIds).find(
+              ({ type }) => type === 'regular',
+          )
+        : undefined;
     if (!replacement) return null;
 
     const removedIds = new Set([

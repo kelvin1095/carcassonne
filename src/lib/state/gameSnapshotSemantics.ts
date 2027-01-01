@@ -198,7 +198,7 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
     }
     if (
         snapshot.playArea.fairy.type === 'carried-by-meeple' &&
-        !meeples.has(snapshot.playArea.fairy.meepleId)
+        !placedMeepleIds.has(snapshot.playArea.fairy.meepleId)
     ) {
         return false;
     }

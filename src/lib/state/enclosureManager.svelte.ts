@@ -141,6 +141,7 @@ export class EnclosureManager {
                       })
                     : [];
                 if (targets.length === 0) {
+                    this.returnMayorToSupply(decision);
                     this.host.pendingEnclosureDecisions =
                         this.host.pendingEnclosureDecisions.slice(1);
                     continue;
@@ -210,6 +211,7 @@ export class EnclosureManager {
         if (!result) return false;
         this.host.placedTiles = result.placedTiles;
         this.host.fairyMeepleId = result.fairyMeepleId;
+        this.returnMayorToSupply(decision);
         this.host.syncTowerMeepleOccupancy();
         this.host.pendingEnclosureDecisions = this.host.pendingEnclosureDecisions.slice(1);
         this.continue();
@@ -226,9 +228,23 @@ export class EnclosureManager {
         ) {
             return false;
         }
+        this.returnMayorToSupply(decision);
         this.host.pendingEnclosureDecisions = this.host.pendingEnclosureDecisions.slice(1);
         this.continue();
         return true;
+    }
+
+    private returnMayorToSupply(decision: PendingMayorDecision): void {
+        this.host.placedTiles = this.host.placedTiles.map((tile) => ({
+            ...tile,
+            meeplePlacements: tile.meeplePlacements.filter(
+                ({ meepleId }) => meepleId !== decision.mayorMeepleId,
+            ),
+        }));
+        if (this.host.fairyMeepleId === decision.mayorMeepleId) {
+            this.host.fairyMeepleId = null;
+        }
+        this.host.syncTowerMeepleOccupancy();
     }
 
     resolveScarecrow(resolution: ScarecrowResolution): boolean {

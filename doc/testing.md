@@ -41,7 +41,8 @@ Add a focused test for:
 - A tied majority or expansion-Meeple weight.
 - An empty, final, repeated, stale, or out-of-phase state.
 - Invalid catalog references or tile configuration.
-- Integer board coordinates, River bend repetition, Watchman capture, and snapshot Tower occupancy.
+- Integer board coordinates, River bend repetition, Watchman capture, snapshot Tower occupancy,
+  Tower inventory, and Fairy carrier placement.
 
 Prefer behavior assertions over implementation trivia. One regression test is enough for a small
 bug fix when it fails without the fix.

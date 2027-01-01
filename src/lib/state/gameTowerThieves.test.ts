@@ -5,6 +5,19 @@ import type { TileDefinition } from '#lib/types/tiles.ts';
 import { createPlacedTile, createTile } from '../game/__tests__/factories.ts';
 
 describe('tower and thieves game turns', () => {
+    it('rejects Thief draw replacement outside the Thief confirmation action', () => {
+        const regularTile = createTile('regular');
+        const towerTile = createTile('replacement-tower');
+        const game = new GameState([], createTile('start'), ['towers-and-thieves']);
+        game.initializePlayers(1);
+        game.tileDeck = [regularTile];
+        game.towerTileDeck = [towerTile];
+
+        expect(game.replaceThiefDraw()).toBe(false);
+        expect(game.tileDeck).toEqual([regularTile]);
+        expect(game.towerTileDeck).toEqual([towerTile]);
+    });
+
     it('places and tracks one tower floor on a tower foundation', () => {
         const startingTile = createTile('tower-start', { edges: { east: 'field' } });
         const foundationTile = createTile('tower-foundation', {
@@ -114,12 +127,9 @@ describe('tower and thieves game turns', () => {
 
         expect(game.placeNextTile(1, 0).placed).toBe(true);
         expect(game.confirmTowerEffect()).toBe(true);
-        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
-        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
-        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
-        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(true);
+        game.towers = [{ tileX: 1, tileY: 0, cellX: 0, cellY: 0, featureId: 'tower_1', height: 5 }];
+        game.towerFloorTokensRemaining = 16;
         expect(game.towers[0]?.height).toBe(5);
-        expect(game.addTowerFloor(1, 0, 'tower_1')).toBe(false);
 
         const target = game
             .getMeeplePlacementTargets()
@@ -154,7 +164,7 @@ describe('tower and thieves game turns', () => {
         game.placedTiles.push(bridgeTile);
         game.tileDeck = [pendingTile, createTile('spare')];
         game.initializePlayers(1);
-        expect(game.addTowerFloor(0, 0, 'tower_1')).toBe(true);
+        game.towers = [{ tileX: 0, tileY: 0, cellX: 0, cellY: 0, featureId: 'tower_1', height: 2 }];
 
         expect(game.placeNextTile(2, 0).placed).toBe(true);
         const target = game

@@ -2,6 +2,7 @@ import { isMeeplePlacementEnclosed } from '#lib/game/enclosure.ts';
 import type { PendingScarecrowDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacement, PlacedTile } from '#lib/types/tiles.ts';
+import { getAvailableMeeplesForPlacement } from '#lib/game/meeplePlacement.ts';
 
 export type ScarecrowResolution = 'replace' | 'lay-down' | 'return';
 
@@ -113,21 +114,18 @@ export function applyScarecrowResolution({
     ) {
         return null;
     }
+    const ownerPlayer = players.find(({ id }) => id === decision.playerId);
+    if (!ownerPlayer) return null;
 
     let nextPlacement: MeeplePlacement | null = null;
     if (resolution === 'lay-down') {
         nextPlacement = { ...location.placement, state: 'lying' };
     } else if (resolution === 'replace') {
-        const usedMeepleIds = new Set(
-            placedTiles.flatMap((tile) => tile.meeplePlacements.map(({ meepleId }) => meepleId)),
-        );
-        const reservedIds = new Set(reservedMeepleIds);
-        const replacement = players
-            .find(({ id }) => id === decision.playerId)
-            ?.meeples.find(
-                ({ type, id }) =>
-                    type === 'regular' && !usedMeepleIds.has(id) && !reservedIds.has(id),
-            );
+        const replacement = getAvailableMeeplesForPlacement(
+            ownerPlayer,
+            placedTiles,
+            reservedMeepleIds,
+        ).find(({ type }) => type === 'regular');
         if (!replacement) return null;
         nextPlacement = {
             meepleId: replacement.id,

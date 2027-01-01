@@ -72,7 +72,7 @@ The state modules have separate jobs:
 - `turnInterruptCoordinator.ts` orders turn-start, draw, and post-placement interrupts.
 - `drawPhaseCoordinator.ts` resolves Dragon and Thief draw effects.
 - `scoringQueueState.ts` advances through score and Pig decision queues.
-- `deckManager.svelte.ts` owns tile-source, choice, and deck interactions.
+- `deckManager.svelte.ts` owns tile-source, choice, deck, and Thief draw-replacement interactions.
 - `tilePlacementManager.svelte.ts` owns successful tile-placement follow-up.
 - `meepleManager.svelte.ts` owns Meeple targets and placement.
 - `enclosureManager.svelte.ts` owns Mayor and Scarecrow queue continuation.
@@ -82,7 +82,9 @@ The state modules have separate jobs:
   isolate their respective live-game concerns.
 - `setupService.ts` validates setup inputs and owns setup validation rules.
 - `gameSnapshot.ts` copies, validates, and deserializes plain game snapshots.
-  Snapshot restore rejects conflicting Tower occupancy and synchronizes it with placed Meeples.
+  Snapshot restore rejects conflicting Tower occupancy, invalid Tower inventory or height,
+  unplaced Fairy carriers, and stale decision payloads; it synchronizes Tower occupancy with
+  placed Meeples.
 
 `TowerThiefManager` owns Tower and Thief acknowledgement sequencing, including stolen draws,
 enclosure/Meeple continuation, score presentation, and return-to-draw behavior.

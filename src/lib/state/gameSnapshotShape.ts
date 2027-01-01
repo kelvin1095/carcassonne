@@ -20,6 +20,7 @@ import type {
     TileDeckEntry,
     TileFeature,
 } from '#lib/types/tiles.ts';
+import { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT } from '#lib/game/config.ts';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
@@ -270,6 +271,7 @@ export function isTower(value: unknown): value is TowerState {
         isInteger(value.cellY) &&
         isInteger(value.height) &&
         value.height >= 0 &&
+        value.height <= TOWER_HEIGHT_LIMIT &&
         typeof value.featureId === 'string' &&
         value.featureId.length > 0 &&
         (value.meepleId === undefined || typeof value.meepleId === 'string')
@@ -279,7 +281,13 @@ export function isTower(value: unknown): value is TowerState {
 export function isPlayArea(value: unknown): value is PlayAreaState {
     if (!isRecord(value)) return false;
     if (!isRecord(value.dragon) || !isRecord(value.fairy)) return false;
-    if (!isFiniteNumber(value.towerFloorTokensRemaining)) return false;
+    if (
+        !isInteger(value.towerFloorTokensRemaining) ||
+        value.towerFloorTokensRemaining < 0 ||
+        value.towerFloorTokensRemaining > TOWER_FLOOR_LIMIT
+    ) {
+        return false;
+    }
     if (value.stolenTile !== null && !isTile(value.stolenTile)) return false;
 
     const dragon = value.dragon;

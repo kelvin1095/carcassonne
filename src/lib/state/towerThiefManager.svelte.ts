@@ -5,14 +5,12 @@ import {
     hasTowerWatchmen,
     resolveThiefTowerFloors,
     resolveThiefWatchmen,
-    resolveTowerFloorAddition,
     syncTowerMeepleOccupancy,
 } from '#lib/game/tower.ts';
 import { createScoreEvent, getMeeplePlacementSnapshots } from '#lib/game/scorePresentation.ts';
 import type { ScoreEvent, TowerState, TurnAction } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
-import type { TileDeckEntry } from '#lib/types/tiles.ts';
 
 export interface TowerThiefManagerHost {
     gameOver: boolean;
@@ -26,10 +24,7 @@ export interface TowerThiefManagerHost {
     readonly nextTile: TileDefinition | null;
     readonly pendingMeepleTile: PlacedTile | null;
     towerFloorTokensRemaining: number;
-    towerTileDeck: TileDefinition[];
-    tileDeck: TileDeckEntry[];
-    rotation: number;
-    clearNextTileChoice(): void;
+    replaceThiefDraw(): boolean;
     resolveEndGameScoring(): void;
     resolveDrawEffects(): void;
     resolveUnplaceableDraw(): void;
@@ -46,23 +41,6 @@ export class TowerThiefManager {
 
     syncMeepleOccupancy(): void {
         this.host.towers = syncTowerMeepleOccupancy(this.host.towers, this.host.placedTiles);
-    }
-
-    addFloor(tileX: number, tileY: number, featureId: string): boolean {
-        const result = resolveTowerFloorAddition({
-            floorTokensRemaining: this.host.towerFloorTokensRemaining,
-            towers: this.host.towers,
-            tileX,
-            tileY,
-            featureId,
-        });
-        const changed =
-            result.floorTokensRemaining !== this.host.towerFloorTokensRemaining ||
-            result.towers.some((tower, index) => tower.height !== this.host.towers[index]?.height);
-        if (!changed) return false;
-        this.host.towerFloorTokensRemaining = result.floorTokensRemaining;
-        this.host.towers = result.towers;
-        return true;
     }
 
     getThiefTowerFloorTargets(): TowerState[] {
@@ -175,14 +153,7 @@ export class TowerThiefManager {
                 return false;
             }
             this.host.scorecardTile = tile;
-            this.host.tileDeck = this.host.tileDeck.slice(1);
-            this.host.clearNextTileChoice();
-            this.host.rotation = 0;
-            const towerTile = this.host.towerTileDeck[0];
-            if (towerTile) {
-                this.host.towerTileDeck = this.host.towerTileDeck.slice(1);
-                this.host.tileDeck = [towerTile, ...this.host.tileDeck];
-            }
+            if (!this.host.replaceThiefDraw()) return false;
             if (!this.host.nextTile) {
                 this.host.resolveEndGameScoring();
                 return true;

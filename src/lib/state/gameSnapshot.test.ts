@@ -56,6 +56,49 @@ describe('game snapshot codec', () => {
         expect(() => parseGameSnapshot(malformed)).toThrow(InvalidGameSnapshotError);
     });
 
+    it.each([-1, 1.5, 100])(
+        'rejects impossible tower floor supply %s',
+        (towerFloorTokensRemaining) => {
+            const game = new GameState([], createTile('start'), ['towers-and-thieves']);
+            game.initializeSetup(2);
+            const snapshot = game.createSnapshot();
+            snapshot.playArea.towerFloorTokensRemaining = towerFloorTokensRemaining;
+
+            expect(() => parseGameSnapshot(snapshot)).toThrow(InvalidGameSnapshotError);
+        },
+    );
+
+    it('rejects tower heights above the tower limit', () => {
+        const startingTile = createTile('start', {
+            features: [
+                {
+                    id: 'tower_1',
+                    type: 'tower',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        const game = new GameState([], startingTile, ['towers-and-thieves']);
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        snapshot.towers = [
+            { tileX: 0, tileY: 0, cellX: 0, cellY: 0, featureId: 'tower_1', height: 100 },
+        ];
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(InvalidGameSnapshotError);
+    });
+
+    it('rejects a Fairy carried by an unplaced Meeple', () => {
+        const game = new GameState([], createTile('start'), ['dragon-and-fairy']);
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        const meeple = snapshot.players[0]!.meeples[0]!;
+        snapshot.playArea.fairy = { type: 'carried-by-meeple', meepleId: meeple.id };
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot reference state/);
+    });
+
     it('rejects malformed nested Meeples', () => {
         const game = new GameState([], createTile('start'));
         game.initializeSetup(2);

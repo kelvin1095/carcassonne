@@ -19,6 +19,7 @@ import type {
 export interface DeckManagerHost {
     gameOver: boolean;
     tileDeck: TileDeckEntry[];
+    towerTileDeck: TileDefinition[];
     placedTiles: PlacedTile[];
     players: Player[];
     currentPlayerIndex: number;
@@ -156,6 +157,29 @@ export class DeckManager {
         } else {
             this.host.transitionTo({ type: 'draw-or-place-tile' });
             this.host.resolveDrawInterrupt();
+        }
+        return true;
+    }
+
+    replaceThiefDraw(): boolean {
+        const action = this.host.turnAction;
+        if (
+            this.host.gameOver ||
+            action.type !== 'confirm-tower-effect' ||
+            action.kind !== 'thief' ||
+            action.replaceDraw !== true
+        ) {
+            return false;
+        }
+
+        this.host.tileDeck = removePlacedDeckEntry(this.host.tileDeck, false);
+        this.selectedChoice = null;
+        this.host.rotation = 0;
+
+        const towerTile = this.host.towerTileDeck[0];
+        if (towerTile) {
+            this.host.towerTileDeck = this.host.towerTileDeck.slice(1);
+            this.host.tileDeck = [towerTile, ...this.host.tileDeck];
         }
         return true;
     }

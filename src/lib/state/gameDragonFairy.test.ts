@@ -14,6 +14,39 @@ import {
 } from './__test__/gameTestHelpers.ts';
 
 describe('dragon and fairy game turns', () => {
+    it('automatically returns an enclosed Mayor and detaches its Fairy when no replacement is possible', () => {
+        const center = mayorCityTile('center', ['north', 'east', 'south', 'west']);
+        const game = new GameState([], center, ['messengers-and-mayors', 'dragon-and-fairy']);
+        game.initializePlayers(2);
+        const mayor = game.players[0]!.meeples.find(({ type }) => type === 'mayor')!;
+        const ownerRegulars = game.players[0]!.meeples.filter(({ type }) => type === 'regular');
+        game.placedTiles = [
+            createPlacedTile(center, 0, 0, 0, [
+                { meepleId: mayor.id, featureId: 'city', cellX: 0, cellY: 0 },
+                ...ownerRegulars.map((meeple) => ({
+                    meepleId: meeple.id,
+                    featureId: 'city',
+                    cellX: 0,
+                    cellY: 0,
+                })),
+            ]),
+            createPlacedTile(mayorCityTile('north', ['south']), 0, -1),
+            createPlacedTile(mayorCityTile('west', ['east']), -1, 0),
+            createPlacedTile(mayorCityTile('east', ['west']), 1, 0),
+        ];
+        game.fairyMeepleId = mayor.id;
+        game.tileDeck = [mayorCityTile('south', ['north']), roadTile('spare', [])];
+
+        expect(game.placeNextTile(0, 1).placed).toBe(true);
+        expect(game.turnAction.type).toBe('place-meeple');
+        expect(game.fairyMeepleId).toBeNull();
+        expect(
+            game.placedTiles
+                .flatMap(({ meeplePlacements }) => meeplePlacements)
+                .some(({ meepleId }) => meepleId === mayor.id),
+        ).toBe(false);
+    });
+
     it('detaches the Fairy when replacing the Meeple carrying it', () => {
         const center = mayorCityTile('center', ['north', 'east', 'south', 'west']);
         const game = new GameState([], center, ['messengers-and-mayors', 'dragon-and-fairy']);

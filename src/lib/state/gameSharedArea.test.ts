@@ -182,10 +182,17 @@ describe('shared play area', () => {
             createPlacedTile(scarecrowFieldTile('scarecrow-west'), -1, 2),
         ];
         game.tileDeck = [finalTile, createTile('spare')];
+        game.fairyMeepleId = mayor.id;
 
         expect(game.placeNextTile(0, 1).placed).toBe(true);
         expect(game.turnAction.type).toBe('resolve-mayor');
         expect(game.skipMayorReplacement()).toBe(true);
+        expect(
+            game.placedTiles
+                .flatMap(({ meeplePlacements }) => meeplePlacements)
+                .some(({ meepleId }) => meepleId === mayor.id),
+        ).toBe(false);
+        expect(game.fairyMeepleId).toBeNull();
         expect(game.turnAction.type).toBe('resolve-scarecrow');
         expect(game.resolveScarecrow('return')).toBe(true);
         expect(game.turnAction.type).toBe('place-meeple');

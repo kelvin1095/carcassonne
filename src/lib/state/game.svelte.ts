@@ -435,13 +435,6 @@ export class GameState {
         this.towerThiefManager.syncMeepleOccupancy();
     }
 
-    /** Adds one shared floor token to an existing tower, up to a height of five. */
-    addTowerFloor(tileX: number, tileY: number, featureId: string): boolean {
-        if (this.gameOver || !this.selectedExpansionIds.includes('towers-and-thieves'))
-            return false;
-        return this.towerThiefManager.addFloor(tileX, tileY, featureId);
-    }
-
     /** Returns available primary and additional meeple choices for a feature. */
     getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
         return this.meepleManager.getMeeplePlacementOptions(target);
@@ -556,6 +549,10 @@ export class GameState {
 
     clearNextTileChoice(): void {
         this.deckManager.selectedChoice = null;
+    }
+
+    replaceThiefDraw(): boolean {
+        return this.deckManager.replaceThiefDraw();
     }
 
     continueEnclosureInterrupt(): boolean {
