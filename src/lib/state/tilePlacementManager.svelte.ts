@@ -78,7 +78,17 @@ export class TilePlacementManager {
             this.host.removePlacedTileFromDeck();
         }
         this.host.rotation = 0;
-        this.host.pendingMeepleTile = workflow.result.placedTile;
+        const pendingMeepleTile =
+            this.host.placedTiles.find(
+                ({ x, y, tile }) =>
+                    x === workflow.result.placedTile?.x &&
+                    y === workflow.result.placedTile?.y &&
+                    tile.id === workflow.result.placedTile?.tile.id,
+            ) ?? null;
+        if (!pendingMeepleTile) {
+            throw new Error('Placed tile is missing from authoritative board state');
+        }
+        this.host.pendingMeepleTile = pendingMeepleTile;
 
         if (this.host.selectedExpansionIds.includes('messengers-and-mayors')) {
             this.enclosure.queue(

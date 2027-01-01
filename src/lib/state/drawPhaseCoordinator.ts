@@ -19,7 +19,7 @@ export interface DrawPhaseHost {
     towerFloorTokensRemaining: number;
     towers: TowerState[];
     transitionTo(action: TurnAction): void;
-    resolveThiefEffect(tile: TileDefinition, watchmanPoints: number, floorsAdded: number): void;
+    resolveThiefEffect(watchmanPoints: number, floorsAdded: number): void;
 }
 
 /** Resolves draw-time Dragon and Tower/Thief interruptions in priority order. */
@@ -66,10 +66,6 @@ export class DrawPhaseCoordinator {
         }
         this.host.towerFloorTokensRemaining = floorResult.floorTokensRemaining;
         this.host.towers = floorResult.towers;
-        this.host.resolveThiefEffect(
-            interrupt.tile,
-            interrupt.watchmanPoints,
-            floorResult.floorsAdded ?? 0,
-        );
+        this.host.resolveThiefEffect(interrupt.watchmanPoints, floorResult.floorsAdded ?? 0);
     }
 }

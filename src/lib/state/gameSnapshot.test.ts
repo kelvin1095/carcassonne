@@ -34,6 +34,20 @@ describe('game snapshot codec', () => {
         expect(parsed.players).toHaveLength(2);
     });
 
+    it('rejects a snapshot that changes the player count of an initialized game', () => {
+        const source = new GameState([], createTile('start'));
+        source.initializeSetup(2);
+        const snapshot = source.createSnapshot();
+        const restored = new GameState([], createTile('start'));
+        restored.initializeSetup(1);
+        const before = restored.createSnapshot();
+
+        expect(() => restored.restoreSnapshot(snapshot)).toThrow(
+            'Snapshot players do not match this GameState',
+        );
+        expect(restored.createSnapshot()).toEqual(before);
+    });
+
     it('rejects snapshots for a different expansion setup', () => {
         const game = new GameState([], createTile('start'), ['dragon-and-fairy']);
         game.initializeSetup(2);
@@ -424,7 +438,12 @@ describe('game snapshot codec', () => {
             tileId: selectedTile.id,
         };
 
-        const restored = new GameState([], createTile('start'));
+        const restored = new GameState([], createTile('start'), [], [], {
+            kind: 'choice',
+            id: 'river-end-choice',
+            label: 'Choose river end',
+            choices: [selectedTile],
+        });
         restored.restoreSnapshot(snapshot);
 
         expect(restored.nextTile?.id).toBe(selectedTile.id);

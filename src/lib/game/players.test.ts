@@ -3,6 +3,8 @@ import type { Player } from '#lib/types/player.ts';
 import {
     getClockwisePlayerRanking,
     getClockwisePlayers,
+    getActiveControlPlayer,
+    getInterruptOwner,
     getNextClockwisePlayer,
     getNextClockwisePlayerMatching,
 } from './players.ts';
@@ -66,5 +68,32 @@ describe('clockwise player helpers', () => {
             )?.id,
         ).toBe('only');
         expect(getNextClockwisePlayerMatching(players, 'one', () => false)).toBeNull();
+    });
+
+    it('resolves interrupt and active control owners from turn actions', () => {
+        const players = [player('one'), player('two')];
+        const pigDecision = {
+            pigMeepleId: 'pig-1',
+            farmerMeepleId: 'farmer-1',
+            playerId: 'two',
+            points: 2,
+        };
+
+        expect(
+            getInterruptOwner(players, players[0]!, { type: 'resolve-pig', decisionId: 'pig-1' }, [
+                pigDecision,
+            ]),
+        ).toBe(players[1]);
+        expect(
+            getActiveControlPlayer(
+                players,
+                players[0]!,
+                { type: 'resolve-pig', decisionId: 'pig-1' },
+                [pigDecision],
+            ),
+        ).toBe(players[1]);
+        expect(getActiveControlPlayer(players, players[0]!, { type: 'draw-or-place-tile' })).toBe(
+            players[0],
+        );
     });
 });

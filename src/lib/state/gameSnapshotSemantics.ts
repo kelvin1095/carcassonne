@@ -6,6 +6,7 @@ import { getMayorReplacementTargets } from '#lib/game/mayor.ts';
 import { getAvailableMeeplesForPlacement } from '#lib/game/meeplePlacement.ts';
 import { isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
 import { isRiverBuildingPhase } from '#lib/game/deck.ts';
+import { getThiefTowerFloorTargets, getTowerKey } from '#lib/game/tower.ts';
 
 export function isRestoredTurnActionConsistent(snapshot: GameSnapshot): boolean {
     const action = snapshot.turnAction;
@@ -96,6 +97,11 @@ export function isRestoredTurnActionConsistent(snapshot: GameSnapshot): boolean 
             snapshot.setup.selectedExpansionIds.includes('messengers-and-mayors') &&
             snapshot.setup.options.townHallTile !== undefined &&
             !isRiverBuildingPhase(snapshot.tileDeck),
+        thiefTowerKeys: getThiefTowerFloorTargets({
+            towers: snapshot.towers,
+            placedTiles: snapshot.placedTiles,
+        }).map(getTowerKey),
+        thiefFloorsToAdd: snapshot.playArea.towerFloorTokensRemaining,
     });
 }
 
@@ -154,6 +160,17 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
     }
 
     if (snapshot.pendingMeepleTile !== null) {
+        if (
+            !snapshot.placedTiles.some(
+                (placedTile) =>
+                    placedTile.x === snapshot.pendingMeepleTile?.x &&
+                    placedTile.y === snapshot.pendingMeepleTile?.y &&
+                    placedTile.rotation === snapshot.pendingMeepleTile?.rotation &&
+                    placedTile.tile.id === snapshot.pendingMeepleTile?.tile.id,
+            )
+        ) {
+            return false;
+        }
         const featureIds = getTileFeatureIds(snapshot.pendingMeepleTile.tile);
         for (const placement of snapshot.pendingMeepleTile.meeplePlacements) {
             if (
@@ -216,6 +233,46 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
         ) {
             return false;
         }
+    }
+    for (const decision of snapshot.pendingPigDecisions) {
+        const pig = meeples.get(decision.pigMeepleId);
+        const farmer = meeples.get(decision.farmerMeepleId);
+        if (
+            pig?.type !== 'pig' ||
+            pig.playerId !== decision.playerId ||
+            farmer?.playerId !== decision.playerId
+        ) {
+            return false;
+        }
+    }
+    for (const decision of snapshot.pendingMessengerDecisions) {
+        const messenger = meeples.get(decision.messengerMeepleId);
+        if (messenger?.type !== 'messenger' || messenger.playerId !== decision.playerId)
+            return false;
+    }
+    for (const decision of snapshot.pendingEnclosureDecisions) {
+        const meeple =
+            decision.type === 'mayor'
+                ? meeples.get(decision.mayorMeepleId)
+                : meeples.get(decision.scarecrowMeepleId);
+        if (
+            meeple?.playerId !== decision.playerId ||
+            meeple.type !== (decision.type === 'mayor' ? 'mayor' : 'scarecrow')
+        ) {
+            return false;
+        }
+    }
+    if (
+        snapshot.pendingBuilderDoubleTurn !== null &&
+        snapshot.pendingBuilderDoubleTurn.meepleIds.some((id) => {
+            const meeple = meeples.get(id);
+            return (
+                meeple?.playerId !== snapshot.pendingBuilderDoubleTurn?.playerId ||
+                meeple?.type !== 'builder'
+            );
+        })
+    ) {
+        return false;
     }
     return true;
 }

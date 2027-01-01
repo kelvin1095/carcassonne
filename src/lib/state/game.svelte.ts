@@ -21,7 +21,11 @@ import {
     type MeeplePlacement,
 } from '#lib/types/tiles.ts';
 import { shuffleTiles } from '#lib/game/deck.ts';
-import { syncTowerMeepleOccupancy } from '#lib/game/tower.ts';
+import {
+    getThiefTowerFloorTargets,
+    getTowerKey,
+    syncTowerMeepleOccupancy,
+} from '#lib/game/tower.ts';
 import type { Player } from '#lib/types/player.ts';
 import type {
     MeeplePlacementOptions,
@@ -37,6 +41,7 @@ import { getDisplayPlacedTiles } from '#lib/game/scorePresentation.ts';
 import { type MayorReplacementTarget } from '#lib/game/mayor.ts';
 import { type ScarecrowResolution } from '#lib/game/scarecrow.ts';
 import { isValidTurnTransition, isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
+import type { TurnTransitionContext } from '#lib/state/turnProgression.ts';
 import { TurnLifecycle } from '#lib/state/turnLifecycle.ts';
 import { DrawPhaseCoordinator } from '#lib/state/drawPhaseCoordinator.ts';
 import { isRiverBuildingPhase, removePlacedDeckEntry } from '#lib/game/deck.ts';
@@ -53,6 +58,7 @@ import { TilePlacementManager } from '#lib/state/tilePlacementManager.svelte.ts'
 import { SetupService } from '#lib/state/setupService.ts';
 import { PlayerManager } from '#lib/state/playerManager.ts';
 import { copyGameSnapshot, parseGameSnapshot } from '#lib/state/gameSnapshot.ts';
+import { getActiveControlPlayer, getInterruptOwner, initializePlayers } from '#lib/game/players.ts';
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -178,41 +184,22 @@ export class GameState {
 
     /** Returns the player responsible for the current blocking interrupt, if any. */
     getInterruptOwner(): Player | null {
-        const action = this.turnAction;
-        const findPlayer = (playerId: string) =>
-            this.players.find(({ id }) => id === playerId) ?? null;
-
-        switch (action.type) {
-            case 'resolve-pig': {
-                const decision = this.pendingPigDecisions.find(
-                    ({ pigMeepleId }) => pigMeepleId === action.decisionId,
-                );
-                return decision ? findPlayer(decision.playerId) : null;
-            }
-            case 'choose-tile-source':
-            case 'resolve-mayor':
-            case 'resolve-scarecrow':
-            case 'resolve-messenger':
-            case 'redeploy-held-dragon':
-            case 'confirm-builder-double-turn':
-                return findPlayer(action.playerId);
-            case 'confirm-unplaceable-tile':
-            case 'resolve-score':
-            case 'place-fairy':
-            case 'confirm-dragon-symbol':
-            case 'confirm-tower-effect':
-            case 'select-thief-tower-floors':
-            case 'orient-dragon':
-            case 'place-dragon-hoard':
-                return this.currentPlayer;
-            default:
-                return null;
-        }
+        return getInterruptOwner(
+            this.players,
+            this.currentPlayer,
+            this.turnAction,
+            this.pendingPigDecisions,
+        );
     }
 
     /** Returns the interrupt owner, or the turn owner when no interrupt is active. */
     getActiveControlPlayer(): Player | null {
-        return this.getInterruptOwner() ?? this.getTurnOwner();
+        return getActiveControlPlayer(
+            this.players,
+            this.currentPlayer,
+            this.turnAction,
+            this.pendingPigDecisions,
+        );
     }
 
     /** Returns the score event currently waiting to be presented. */
@@ -263,11 +250,13 @@ export class GameState {
 
     /** Selects a variant for the pending river-end piece. */
     chooseNextTileChoice(tileId: string): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.chooseNextTileChoice(tileId);
     }
 
     /** Selects the ordinary draw or the active player's Town Hall for this turn. */
     chooseTileSource(source: 'draw' | 'townHall'): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.chooseTileSource(source);
     }
 
@@ -306,16 +295,19 @@ export class GameState {
 
     /** Selects the hoard for a dragon currently held by a player. */
     chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.chooseHeldDragonHoard(cellX, cellY);
     }
 
     /** Orients a hoard or sweep destination, triggering the next dragon action when needed. */
     placeDragon(direction: Direction): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.placeDragon(direction);
     }
 
     /** Confirms a dragon-symbol draw and starts its first sweep. */
     confirmDragonSymbol(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.confirmSymbol();
     }
 
@@ -401,10 +393,15 @@ export class GameState {
         if (
             snapshotOptions.repeatDrawDeck !== this.options.repeatDrawDeck ||
             snapshotOptions.enableEndGameScoring !== this.options.enableEndGameScoring ||
-            snapshotOptions.townHallTile?.id !== this.options.townHallTile?.id
+            snapshotOptions.townHallTile?.id !== this.options.townHallTile?.id ||
+            !this.haveSameSerializableValue(
+                snapshotOptions.townHallTile ?? null,
+                this.options.townHallTile ?? null,
+            )
         ) {
             throw new Error('Snapshot options do not match this GameState');
         }
+        this.validateSnapshotOwnership(plain);
         this.tileDeck = plain.tileDeck;
         this.towerTileDeck = plain.towerTileDeck;
         this.playArea = plain.playArea;
@@ -416,7 +413,15 @@ export class GameState {
         this.players = plain.players;
         this.currentPlayerIndex = plain.currentPlayerIndex;
         this.currentTurnAction = plain.turnAction;
-        this.pendingMeepleTile = plain.pendingMeepleTile;
+        this.pendingMeepleTile =
+            plain.pendingMeepleTile === null
+                ? null
+                : (this.placedTiles.find(
+                      ({ x, y, tile }) =>
+                          x === plain.pendingMeepleTile?.x &&
+                          y === plain.pendingMeepleTile?.y &&
+                          tile.id === plain.pendingMeepleTile?.tile.id,
+                  ) ?? null);
         this.pendingFairyDecision = plain.pendingFairyDecision;
         this.pendingHeldDragonHoard = plain.pendingHeldDragonHoard;
         this.pendingMessengerDecisions = plain.pendingMessengerDecisions;
@@ -439,6 +444,7 @@ export class GameState {
     /** Completes the Dragon-hoard blocking action and advances the turn. */
     completeTurn(): boolean {
         if (
+            !this.isCurrentTurnActionValid() ||
             this.gameOver ||
             this.turnAction.type !== 'place-dragon-hoard' ||
             this.turnAction.tileId !== this.pendingMeepleTile?.tile.id
@@ -451,11 +457,13 @@ export class GameState {
 
     /** Confirms the builder double turn and starts its second tile placement. */
     confirmBuilderDoubleTurn(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.turnLifecycle.confirmBuilderDoubleTurn();
     }
 
     /** Acknowledges an automatic tower effect and continues to its next turn phase. */
     confirmTowerEffect(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.towerThiefManager.confirmEffect();
     }
 
@@ -466,11 +474,13 @@ export class GameState {
 
     /** Applies a validated thief floor selection and proceeds to Watchman resolution. */
     confirmThiefTowerFloorSelection(selectedTowerKeys: readonly string[]): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.towerThiefManager.confirmThiefTowerFloorSelection(selectedTowerKeys);
     }
 
     /** Places a meeple on a feature of the tile just placed. */
     placeMeeple(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.meepleManager.place(target, meepleTypes);
     }
 
@@ -487,6 +497,7 @@ export class GameState {
     /** Validates a requested meeple combination and resolves the meeples to place. */
     /** Ends the current turn without placing a meeple. */
     skipMeeple(): void {
+        if (!this.isCurrentTurnActionValid()) return;
         this.meepleManager.skip();
     }
 
@@ -497,16 +508,19 @@ export class GameState {
 
     /** Replaces one opponent regular Meeple and continues through the Mayor queue. */
     resolveMayorReplacement(targetMeepleId: string): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.resolveMayorReplacement(targetMeepleId);
     }
 
     /** Declines the current Mayor replacement and continues through the queue. */
     skipMayorReplacement(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.skipMayorReplacement();
     }
 
     /** Resolves the active Scarecrow choice and continues the shared enclosure queue. */
     resolveScarecrow(resolution: ScarecrowResolution): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.resolveScarecrow(resolution);
     }
 
@@ -517,36 +531,45 @@ export class GameState {
 
     /** Assigns the fairy to a surviving follower owned by the active player. */
     placeFairy(meepleId: string): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.placeFairy(meepleId);
     }
 
     /** Continues the turn without assigning the available fairy. */
     skipFairy(): void {
+        if (!this.isCurrentTurnActionValid()) return;
         this.dragonFairyManager.skipFairy();
     }
 
     /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
     resolvePigDecision(returnFarmer: boolean): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.postPlacementManager.resolvePig(returnFarmer);
     }
 
     /** Resolves the active Messenger decision by returning it or moving it to a target. */
     resolveMessenger(targetKey: string | null): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.postPlacementManager.resolveMessenger(targetKey);
     }
 
     /** Presents the next score event, or advances once the queue is exhausted. */
     continueScoring(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.scoringPresentationManager.continue();
     }
 
     /** Finishes score presentation without changing the already-applied game result. */
     finishScoring(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.scoringPresentationManager.finish();
     }
 
     /** Counts available meeples by type for the supplied player. */
     getAvailableMeepleCounts(player: Player): { type: MeepleType; count: number }[] {
+        if (!this.players.includes(player)) {
+            throw new TypeError('Player does not belong to this GameState');
+        }
         return this.playerManager.getAvailableCounts(
             player,
             this.getDisplayPlacedTiles(),
@@ -556,11 +579,19 @@ export class GameState {
 
     /** Rotates the next tile by 90 degrees. */
     rotateTile(direction: 'clockwise' | 'anticlockwise' = 'clockwise'): void {
+        if (
+            !this.isCurrentTurnActionValid() ||
+            this.gameOver ||
+            this.turnAction.type !== 'draw-or-place-tile'
+        ) {
+            return;
+        }
         this.rotation = this.rotation + (direction === 'clockwise' ? 90 : -90);
     }
 
     /** Places the next tile, advances the deck, and begins meeple placement. */
     placeNextTile(x: number, y: number): PlacementResult {
+        if (!this.isCurrentTurnActionValid()) return { placed: false };
         const result = this.tilePlacementManager.place(x, y);
         if (result.placed) this.deckManager.selectedChoice = null;
         return result;
@@ -583,6 +614,7 @@ export class GameState {
     }
 
     discardUnplaceableTile(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.discardUnplaceableTile();
     }
 
@@ -596,21 +628,40 @@ export class GameState {
     }
 
     replaceThiefDraw(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.replaceThiefDraw();
     }
 
     continueEnclosureInterrupt(): boolean {
+        if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.continue();
     }
 
     /** Completes Watchman scoring and queues the thief effect acknowledgement. */
-    resolveThiefEffect(tile: TileDefinition, watchmanPoints: number, floorsAdded: number): void {
+    resolveThiefEffect(watchmanPoints: number, floorsAdded: number): void {
+        const tile = this.nextTile;
+        if (
+            !tile ||
+            !this.isCurrentTurnActionValid() ||
+            this.turnAction.type !== 'draw-or-place-tile'
+        ) {
+            return;
+        }
         this.towerThiefManager.resolveThiefEffect(tile, watchmanPoints, floorsAdded);
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
-    resolvePostPlacementScoring(placedTile: PlacedTile): void {
-        this.postPlacementManager.resolvePostPlacementScoring(placedTile);
+    resolvePostPlacementScoring(): void {
+        const placedTile = this.pendingMeepleTile;
+        const authoritativeTile =
+            placedTile &&
+            this.placedTiles.find(
+                ({ x, y, tile }) =>
+                    x === placedTile.x && y === placedTile.y && tile.id === placedTile.tile.id,
+            );
+        if (!authoritativeTile) return;
+        this.pendingMeepleTile = authoritativeTile;
+        this.postPlacementManager.resolvePostPlacementScoring(authoritativeTile);
     }
 
     /** Advances to the next blocking action or completes the current turn. */
@@ -644,12 +695,85 @@ export class GameState {
 
     /** Centralizes all blocking-action transitions made by the turn state. */
     transitionTo(action: TurnAction): void {
+        const context = this.getTurnTransitionContext();
+        if (
+            !isValidTurnTransition(this.currentTurnAction, action) ||
+            !isValidTurnActionPayload(action, context)
+        ) {
+            throw new Error(
+                `Invalid turn transition: ${this.currentTurnAction.type} -> ${action.type}`,
+            );
+        }
+        this.currentTurnAction = action;
+    }
+
+    private isCurrentTurnActionValid(): boolean {
+        return isValidTurnActionPayload(this.currentTurnAction, this.getTurnTransitionContext());
+    }
+
+    private validateSnapshotOwnership(snapshot: GameSnapshot): void {
+        const expectedPlayers =
+            this.players.length > 0
+                ? this.players
+                : initializePlayers(snapshot.players.length, snapshot.setup.selectedExpansionIds);
+        if (snapshot.players.length !== expectedPlayers.length) {
+            throw new Error('Snapshot players do not match this GameState');
+        }
+        for (let index = 0; index < snapshot.players.length; index += 1) {
+            const player = snapshot.players[index]!;
+            const expected = expectedPlayers[index]!;
+            if (
+                player.id !== expected.id ||
+                player.meeples.length !== expected.meeples.length ||
+                player.meeples.some(
+                    (meeple, meepleIndex) =>
+                        meeple.id !== expected.meeples[meepleIndex]?.id ||
+                        meeple.type !== expected.meeples[meepleIndex]?.type ||
+                        meeple.playerId !== expected.id,
+                )
+            ) {
+                throw new Error('Snapshot players do not match this GameState');
+            }
+        }
+
+        const knownTiles = [
+            this.startingTile,
+            ...this.baseTiles,
+            ...this.openingTiles,
+            ...(this.openingEndChoice?.choices ?? []),
+            ...this.towerTiles,
+            ...(this.options.townHallTile ? [this.options.townHallTile] : []),
+        ];
+        const ownsTile = (tile: TileDefinition) =>
+            knownTiles.some((known) => this.haveSameSerializableValue(tile, known));
+        const snapshotTiles = [
+            ...snapshot.placedTiles.map(({ tile }) => tile),
+            ...snapshot.towerTileDeck,
+            ...snapshot.tileDeck.flatMap((entry) => ('kind' in entry ? entry.choices : [entry])),
+            ...(snapshot.pendingMeepleTile ? [snapshot.pendingMeepleTile.tile] : []),
+            ...(snapshot.selectedNextTileChoice ? [snapshot.selectedNextTileChoice.tile] : []),
+            ...(snapshot.playArea.stolenTile ? [snapshot.playArea.stolenTile] : []),
+        ];
+        if (snapshotTiles.some((tile) => !ownsTile(tile))) {
+            throw new Error('Snapshot contains a tile that does not belong to this GameState');
+        }
+    }
+
+    private haveSameSerializableValue(first: unknown, second: unknown): boolean {
+        return JSON.stringify(first) === JSON.stringify(second);
+    }
+
+    private getTurnTransitionContext(): TurnTransitionContext {
         const enclosureDecision = this.pendingEnclosureDecisions[0] ?? null;
         const mayorDecision = enclosureDecision?.type === 'mayor' ? enclosureDecision : null;
         const scarecrowDecision =
             enclosureDecision?.type === 'scarecrow' ? enclosureDecision : null;
         const messengerDecision = this.pendingMessengerDecisions[0] ?? null;
-        const context = {
+        const thiefTowerKeys = getThiefTowerFloorTargets({
+            towers: this.towers,
+            placedTiles: this.placedTiles,
+        }).map(getTowerKey);
+        return {
             currentPlayerId: this.currentPlayer?.id ?? null,
             nextTileId: this.nextTile?.id ?? null,
             gameOver: this.gameOver,
@@ -679,16 +803,9 @@ export class GameState {
             scarecrowCanReplace: scarecrowDecision
                 ? this.enclosureManager.hasAvailableRegular(scarecrowDecision.playerId)
                 : false,
+            thiefTowerKeys,
+            thiefFloorsToAdd: this.towerFloorTokensRemaining,
         };
-        if (
-            !isValidTurnTransition(this.currentTurnAction, action) ||
-            !isValidTurnActionPayload(action, context)
-        ) {
-            throw new Error(
-                `Invalid turn transition: ${this.currentTurnAction.type} -> ${action.type}`,
-            );
-        }
-        this.currentTurnAction = action;
     }
 
     /** Starts tile source selection, or resumes a draw that was already selected. */

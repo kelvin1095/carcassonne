@@ -9,19 +9,19 @@
 5. Animations and Meeple presentation
 6. Additional expansion support
 
-Do not develop multiplayer and a major expansion in parallel. They would both change state and turn
-coordination at the same time.
+Do not develop multiplayer and a major expansion in parallel. They would both change state and turn coordination at the
+same time.
 
 ## 1. Local-game hardening
 
-Completed local-hardening work includes setup and player-count validation, domain-boundary turn
-action validation, a plain serializable snapshot codec, immutable catalog values, and focused
-snapshot/state tests.
+Completed local-hardening work includes setup and player-count validation, domain-boundary turn action validation, a
+plain serializable snapshot codec, immutable catalog values, and focused snapshot/state tests. Public commands now
+reject stale payload IDs and detached player, tile, or Meeple targets before mutation. Snapshot restore also requires
+the target game's expansion, options, player count, roster, Meeple inventory, tile catalog, and pending turn references
+to match.
 
 Remaining local-hardening work:
 
-- Validate Meeple targets, tile ownership, and turn payload IDs at every public domain boundary.
-- Move clockwise turn ordering and active-control-player calculations into shared helpers.
 - Add focused browser tests for tile placement, Meeple placement, and one blocking interruption.
 - Add browser-level snapshot round-trip and recovery tests.
 
@@ -33,8 +33,8 @@ Remaining local-hardening work:
 - Test portrait and landscape layouts, touch targets, zoom controls, and long control labels.
 - Prevent board controls from overlapping active controls.
 - Restore focus to the control panel after it is reopened from the collapsed state.
-- Make player-status semantics explicit: the sidebar identifies the active turn cycle, while the
-  control panel identifies the player owning the current interruption.
+- Make player-status semantics explicit: the sidebar identifies the active turn cycle, while the control panel
+  identifies the player owning the current interruption.
 
 ### Accessibility
 
@@ -47,8 +47,7 @@ Remaining local-hardening work:
 ### Visual consistency
 
 - Consolidate repeated panel typography, spacing, colors, buttons, and state indicators.
-- Keep one visual pattern for active players, interrupt owners, primary actions, and secondary
-  actions.
+- Keep one visual pattern for active players, interrupt owners, primary actions, and secondary actions.
 - Document the preferred interaction and component patterns for future screens.
 - Improve player setup with editable names and colors.
 
@@ -93,8 +92,7 @@ After layout and interaction behavior are stable:
 
 ## 4. Scanned tile artwork
 
-- Preserve the existing tile definition, feature, and rotation model while replacing scanned
-  artwork.
+- Preserve the existing tile definition, feature, and rotation model while replacing scanned artwork.
 - Verify that every scan maps correctly to existing anchors and composite-tile segments.
 - Start with one tile-art review and comparison format.
 - Complete one expansion's tile artwork before enabling unsupported rules for that expansion.
@@ -107,8 +105,7 @@ After layout and interaction behavior are stable:
 
 ## 6. Expansion support
 
-The implemented and partial expansion status is documented in
-[expansion-support.md](./doc/expansion-support.md).
+The implemented and partial expansion status is documented in [expansion-support.md](./doc/expansion-support.md).
 
 Implement one expansion set at a time. Each expansion needs:
 

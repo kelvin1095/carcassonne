@@ -13,8 +13,8 @@ npm run test:unit -- --watch
                      # Watch unit tests
 ```
 
-Vitest runs node-environment server tests from `src/**/*.{test,spec}.{js,ts}`. It does not currently
-configure a browser test project.
+Vitest runs node-environment server tests from `src/**/*.{test,spec}.{js,ts}`. It does not currently configure a browser
+test project.
 
 ## Test layout
 
@@ -26,8 +26,8 @@ Keep unit tests next to the module they exercise:
 - `src/routes/carcassonne/editor/scoring/*.test.ts` tests scoring-lab state.
 - `src/lib/components/**/*.test.ts` tests reusable component logic.
 
-Use `src/lib/game/__tests__/factories.ts` for common `TileDefinition` and `PlacedTile` fixtures.
-Use small explicit fixtures for behavior that depends on a specific feature or Meeple shape.
+Use `src/lib/game/__tests__/factories.ts` for common `TileDefinition` and `PlacedTile` fixtures. Use small explicit
+fixtures for behavior that depends on a specific feature or Meeple shape.
 
 ## What to test
 
@@ -41,11 +41,12 @@ Add a focused test for:
 - A tied majority or expansion-Meeple weight.
 - An empty, final, repeated, stale, or out-of-phase state.
 - Invalid catalog references or tile configuration.
-- Integer board coordinates, River bend repetition, Watchman capture, snapshot Tower occupancy,
-  Tower inventory, and Fairy carrier placement.
+- Integer board coordinates, River bend repetition, Watchman capture, snapshot Tower occupancy, Tower inventory, Fairy
+  carrier placement, player-count and roster mismatches, foreign tile catalogs, forged Meeple targets, stale payload
+  IDs, and out-of-phase commands.
 
-Prefer behavior assertions over implementation trivia. One regression test is enough for a small
-bug fix when it fails without the fix.
+Prefer behavior assertions over implementation trivia. One regression test is enough for a small bug fix when it fails
+without the fix.
 
 ## State tests
 
@@ -53,25 +54,22 @@ bug fix when it fails without the fix.
 
 - Start with a tile deck and players explicitly.
 - Place or remove the tile expected by the test.
-- Call the public command such as `placeNextTile`, `skipMeeple`, `finishScoring`, or
-  `confirmTowerEffect`.
+- Call the public command such as `placeNextTile`, `skipMeeple`, `finishScoring`, or `confirmTowerEffect`.
 - Assert the resulting action, board state, score, or Meeple availability.
 
-Do not assume the deck is initialized by the constructor. In unit tests, initialize players and
-assign `tileDeck` explicitly when the scenario requires it.
+Do not assume the deck is initialized by the constructor. In unit tests, initialize players and assign `tileDeck`
+explicitly when the scenario requires it.
 
 ## Catalog tests
 
-Catalog tests should cover all implemented tile catalogs through shared assertions. A valid tile
-catalog must:
+Catalog tests should cover all implemented tile catalogs through shared assertions. A valid tile catalog must:
 
 - Connect every non-field edge to a matching feature.
 - Use cardinal and subedge connections consistently.
 - Use each subedge no more than once per segment.
 - Use sequential, tile-local feature IDs.
 - Reference only city IDs that exist on the same tile.
-- Reference road junction IDs and adjacent city IDs only to features on the same tile or composite
-  segment.
+- Reference road junction IDs and adjacent city IDs only to features on the same tile or composite segment.
 
 Add a targeted catalog fixture when a catalog-specific rule is not exercised by the shared checks.
 
@@ -84,8 +82,8 @@ npm run check
 npm test
 ```
 
-Run `npm run lint` before submitting formatting-sensitive changes. Run `npm run build` for route,
-import, or packaging changes.
+Run `npm run lint` before submitting formatting-sensitive changes. Run `npm run build` for route, import, or packaging
+changes.
 
-The unit suite is the local baseline, not a browser test. It does not replace manual checks for
-drag preview, pointer placement, responsive layout, keyboard controls, or score presentation.
+The unit suite is the local baseline, not a browser test. It does not replace manual checks for drag preview, pointer
+placement, responsive layout, keyboard controls, or score presentation.

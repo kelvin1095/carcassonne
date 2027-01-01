@@ -133,12 +133,12 @@ export function parseGameSnapshot(value: unknown): GameSnapshot {
         throw new InvalidGameSnapshotError('Invalid game snapshot player state');
     }
 
-    if (!hasValidSnapshotReferences(snapshot)) {
-        throw new InvalidGameSnapshotError('Invalid game snapshot reference state');
-    }
-
     if (!isRestoredTurnActionConsistent(snapshot)) {
         throw new SnapshotTurnActionConsistencyError();
+    }
+
+    if (!hasValidSnapshotReferences(snapshot)) {
+        throw new InvalidGameSnapshotError('Invalid game snapshot reference state');
     }
 
     return copyGameSnapshot(snapshot);

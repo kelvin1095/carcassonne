@@ -34,7 +34,7 @@ export interface EnclosureManagerHost {
     fairyMeepleId: string | null;
     currentPlayerIndex: number;
     syncTowerMeepleOccupancy(): void;
-    resolvePostPlacementScoring(placedTile: PlacedTile): void;
+    resolvePostPlacementScoring(): void;
     advanceTurn(): void;
     transitionTo(action: TurnAction): void;
 }
@@ -164,7 +164,7 @@ export class EnclosureManager {
         const pendingTile = this.host.pendingMeepleTile;
         if (!pendingTile) return false;
         if (this.continuation === 'scoring') {
-            this.host.resolvePostPlacementScoring(pendingTile);
+            this.host.resolvePostPlacementScoring();
             this.host.advanceTurn();
             return true;
         }

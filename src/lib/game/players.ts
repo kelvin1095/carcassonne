@@ -1,7 +1,8 @@
 import type { ExpansionId } from '#lib/types/game.ts';
-import type { Meeple, MeepleType } from '#lib/types/meeple.ts';
+import type { Meeple, MeepleType, PendingPigDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
+import type { TurnAction } from '#lib/types/game.ts';
 import { getStartingMeepleTypes } from '#lib/game/expansionRules.ts';
 import { PLAYER_COLORS } from '#lib/game/config.ts';
 
@@ -51,6 +52,53 @@ export function getNextClockwisePlayerMatching(
         if (predicate(player)) return player;
     }
     return null;
+}
+
+/** Resolves the player who owns the current blocking interrupt. */
+export function getInterruptOwner(
+    players: readonly Player[],
+    currentPlayer: Player | null,
+    action: TurnAction,
+    pendingPigDecisions: readonly PendingPigDecision[] = [],
+): Player | null {
+    const findPlayer = (playerId: string) => players.find(({ id }) => id === playerId) ?? null;
+
+    switch (action.type) {
+        case 'resolve-pig': {
+            const decision = pendingPigDecisions.find(
+                ({ pigMeepleId }) => pigMeepleId === action.decisionId,
+            );
+            return decision ? findPlayer(decision.playerId) : null;
+        }
+        case 'choose-tile-source':
+        case 'resolve-mayor':
+        case 'resolve-scarecrow':
+        case 'resolve-messenger':
+        case 'redeploy-held-dragon':
+        case 'confirm-builder-double-turn':
+            return findPlayer(action.playerId);
+        case 'confirm-unplaceable-tile':
+        case 'resolve-score':
+        case 'place-fairy':
+        case 'confirm-dragon-symbol':
+        case 'confirm-tower-effect':
+        case 'select-thief-tower-floors':
+        case 'orient-dragon':
+        case 'place-dragon-hoard':
+            return currentPlayer;
+        default:
+            return null;
+    }
+}
+
+/** Resolves the interrupt owner, or the ordinary turn owner without an interrupt. */
+export function getActiveControlPlayer(
+    players: readonly Player[],
+    currentPlayer: Player | null,
+    action: TurnAction,
+    pendingPigDecisions: readonly PendingPigDecision[] = [],
+): Player | null {
+    return getInterruptOwner(players, currentPlayer, action, pendingPigDecisions) ?? currentPlayer;
 }
 
 /** Initializes numbered players and their starting meeple sets. */

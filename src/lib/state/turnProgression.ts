@@ -74,6 +74,8 @@ export interface TurnTransitionContext {
     scarecrowDecision?: PendingScarecrowDecision | null;
     scarecrowCanReplace?: boolean;
     townHallAvailable?: boolean;
+    thiefTowerKeys?: readonly string[];
+    thiefFloorsToAdd?: number;
 }
 
 /** Validates IDs and references carried by a blocking turn action. */
@@ -94,9 +96,9 @@ export function isValidTurnActionPayload(
         case 'confirm-unplaceable-tile':
             return action.tileId === context.nextTileId;
         case 'resolve-score':
-            return context.scoreEventIds.includes(action.eventId);
+            return action.eventId === context.scoreEventIds[0];
         case 'resolve-pig':
-            return context.pigDecisionIds.includes(action.decisionId);
+            return action.decisionId === context.pigDecisionIds[0];
         case 'resolve-messenger':
             return (
                 action.messengerMeepleId === context.messengerDecision?.messengerMeepleId &&
@@ -113,6 +115,7 @@ export function isValidTurnActionPayload(
                 action.playerId === context.mayorDecision?.playerId &&
                 action.candidateMeepleIds.length ===
                     (context.mayorCandidateMeepleIds?.length ?? 0) &&
+                new Set(action.candidateMeepleIds).size === action.candidateMeepleIds.length &&
                 action.candidateMeepleIds.every((meepleId) =>
                     context.mayorCandidateMeepleIds?.includes(meepleId),
                 )
@@ -127,6 +130,7 @@ export function isValidTurnActionPayload(
             return (
                 action.meepleIds.length > 0 &&
                 action.meepleIds.length === context.fairyTargetMeepleIds.length &&
+                new Set(action.meepleIds).size === action.meepleIds.length &&
                 action.meepleIds.every((meepleId) =>
                     context.fairyTargetMeepleIds.includes(meepleId),
                 )
@@ -149,7 +153,15 @@ export function isValidTurnActionPayload(
                 ? action.tileId === context.pendingMeepleTileId
                 : action.tileId === context.nextTileId;
         case 'select-thief-tower-floors':
-            return action.tileId === context.nextTileId;
+            return (
+                action.tileId === context.nextTileId &&
+                (context.thiefFloorsToAdd === undefined ||
+                    action.floorsToAdd === context.thiefFloorsToAdd) &&
+                (context.thiefTowerKeys === undefined ||
+                    (new Set(action.towerKeys).size === action.towerKeys.length &&
+                        action.towerKeys.length === context.thiefTowerKeys.length &&
+                        action.towerKeys.every((key) => context.thiefTowerKeys?.includes(key))))
+            );
         case 'confirm-builder-double-turn':
             return (
                 action.playerId === context.pendingBuilderPlayerId &&

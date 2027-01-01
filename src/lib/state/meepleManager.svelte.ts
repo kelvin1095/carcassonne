@@ -26,7 +26,7 @@ export interface MeepleManagerHost {
     towers: TowerState[];
     fairyMeepleId?: string | null;
     syncTowerMeepleOccupancy(): void;
-    resolvePostPlacementScoring(placedTile: PlacedTile): void;
+    resolvePostPlacementScoring(): void;
     advanceTurn(): void;
 }
 
@@ -60,6 +60,7 @@ export class MeepleManager {
             this.host.turnAction.type !== 'place-meeple' ||
             this.host.turnAction.tileId !== pendingTile?.tile.id ||
             !pendingTile ||
+            !this.host.placedTiles.includes(pendingTile) ||
             !currentPlayer
         ) {
             return [];
@@ -118,6 +119,9 @@ export class MeepleManager {
             farmer,
             replaceExistingPlacement: replacedTower !== undefined,
         });
+        this.host.pendingMeepleTile =
+            this.host.placedTiles.find(({ x, y }) => x === pendingTile.x && y === pendingTile.y) ??
+            null;
         if (oldWatchman) {
             this.host.players = this.host.players.map((player) =>
                 player.meeples.some(({ id }) => id === oldWatchman.meepleId)
@@ -133,17 +137,22 @@ export class MeepleManager {
             this.enclosure.queueForPlacement(selectedMeeples, 'scoring');
             if (this.enclosure.continue()) return true;
         }
-        this.host.resolvePostPlacementScoring(pendingTile);
+        this.host.resolvePostPlacementScoring();
         this.host.advanceTurn();
         return true;
     }
 
     skip(): void {
         const pendingTile = this.host.pendingMeepleTile;
-        if (this.host.gameOver || this.host.turnAction.type !== 'place-meeple' || !pendingTile) {
+        if (
+            this.host.gameOver ||
+            this.host.turnAction.type !== 'place-meeple' ||
+            !pendingTile ||
+            !this.host.placedTiles.includes(pendingTile)
+        ) {
             return;
         }
-        this.host.resolvePostPlacementScoring(pendingTile);
+        this.host.resolvePostPlacementScoring();
         this.host.advanceTurn();
     }
 
@@ -159,6 +168,7 @@ export class MeepleManager {
             this.host.turnAction.type !== 'place-meeple' ||
             this.host.turnAction.tileId !== pendingTile?.tile.id ||
             !pendingTile ||
+            !this.host.placedTiles.includes(pendingTile) ||
             !currentPlayer
         ) {
             return null;

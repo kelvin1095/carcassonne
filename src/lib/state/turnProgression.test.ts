@@ -111,6 +111,32 @@ describe('turn transitions', () => {
         ).toBe(false);
     });
 
+    it('validates Thief tower keys and floor counts against the draw interrupt', () => {
+        const action = {
+            type: 'select-thief-tower-floors' as const,
+            tileId: 'next',
+            floorsToAdd: 2,
+            towerKeys: ['0,0:0,0:tower-a', '1,0:1,0:tower-b'],
+        };
+        const context = {
+            currentPlayerId: 'player-1',
+            nextTileId: 'next',
+            pendingMeepleTileId: null,
+            pendingBuilderPlayerId: null,
+            scoreEventIds: [],
+            pigDecisionIds: [],
+            fairyTargetMeepleIds: [],
+            thiefTowerKeys: [...action.towerKeys],
+            thiefFloorsToAdd: 2,
+        };
+
+        expect(isValidTurnActionPayload(action, context)).toBe(true);
+        expect(
+            isValidTurnActionPayload({ ...action, towerKeys: [action.towerKeys[0]] }, context),
+        ).toBe(false);
+        expect(isValidTurnActionPayload({ ...action, floorsToAdd: 1 }, context)).toBe(false);
+    });
+
     it('validates Mayor ownership and replacement candidates', () => {
         const action = {
             type: 'resolve-mayor' as const,
