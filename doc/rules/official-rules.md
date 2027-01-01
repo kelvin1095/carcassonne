@@ -1,5 +1,68 @@
 # Base Game
 
+Carcassonne is played in clockwise order, starting with the youngest player. During your turn, do the following actions
+in the order listed, after which the next player takes their turn.
+
+1. Place a land tile
+
+    You must draw exactly 1 new land tile from a stack and place it face up, continuing a previously placed tile.
+
+2. Place a meeple
+
+You may then place exactly 1 meeple from your supply on the tile you have just placed.
+
+3. Score points
+
+Finally, you must score all points arising from your tile placement.
+
+## Roads
+
+### 1. Place a land tile
+
+You've drawn a tile that shows 3 roads leading out of a village. You place it adjacent to an existing tile, making sure
+the landscape matches up.
+
+### 2. Place a meeple as a traveler
+
+After placing the tile, you may place 1 of your meeple as a traveler on one of the road segments on this tile. You can
+only place a meeple on it if there are no meeple anywhere along that road.
+
+Because the road is not yet complete, no points are scored (nothing happens during Step 3 of your turn), and the next
+player takes their turn.
+
+That player draws a land tile and places it. The road to the right is already occupied by another meeple. Therefore,
+that player cannot place a meeple on that road. Instead, that player places a meeple as a knight on the city.
+
+### 3. Score points
+
+## Cities
+
+### 1. Place a land tile
+
+Draw a land tile as usual, and place it, making sure the landscape matches up. Incomplete cities can only be continued
+by another city tile.
+
+### 2. Place a meeple
+
+First, check whether there are any meeple anywhere in the city. If there aren't, you may place one of your meeple as a
+knight on one city segment on this tile.
+
+### 3. Score points
+
+## Monasteries
+
+### 1. Place a land tile
+
+You draw a land tile and place it. As usual, you have to make sure the landscape matches up. Monasteries are always
+located in the center of a tile, so when you place a monastery you must make sure you match up the landscape features
+along the edges of the tile (as usual).
+
+### 2. Place a meeple
+
+After placing the monastery tile, you may place 1 meeple as a monk (or nun) on the monastery
+
+### 3. Score points
+
 # The Farmers
 
 ### 1. Place a land tile
@@ -66,14 +129,6 @@ If you are playing with the mini-expansion The River, shuffle the new river tile
 
 Shuffle the rest of the new land tiles into the other land tiles.
 
-Each new game element is explained in relation to the 3 actions:
-
-1. Place a land tile
-2. Placing a meeple
-3. Score points
-
-If an action is not explained in detail, the base rules apply.
-
 ## Inns and cathedrals
 
 ### 3. Score points
@@ -113,14 +168,6 @@ If you are playing with the mini-expansion The River, shuffle the new river tile
 
 Shuffle the rest of the new land tiles into the other land tiles.
 
-Each new game element is explained in relation to the 3 actions:
-
-1. Place a land tile
-2. Placing a meeple
-3. Score points
-
-If an action is not explained in detail, the base rules apply.
-
 ## The goods tokens
 
 ### 3. Score points
@@ -145,11 +192,13 @@ In case of a tie, all tied players score 10 points for that type.
 
 ### 2. Placing a meeple
 
-If you place a meeple as a traveler on a road or as a knight in a city, and the builder is in your supply, you may
-assign the builder to this meeple. Place the builder close to the meeple.
+Place the builder
 
-A builder must never stand alone. As soon as a meeple with an assigned builder is moved or removed (e.g. by scoring a
-completed feature), you must return this builder to the supply.
+If you place a meeple as a traveler or a knight and the builder is in your supply, you may assign the builder to this
+meeple. Place the builder close to the meeple.
+
+A builder must never stand alone. As soon as a meeple with an assigned builder is moved or removed (e.g. by scoring
+points), you must return this builder to the supply
 
 ### 1. Place a land tile
 
@@ -183,8 +232,10 @@ After scoring, take the builder along with the meeple back into your supply.
 ### 2. Placing a meeple
 
 If you place a farmer in a field and the pig is in your supply, you may assign the pig to this farmer. Place the pig
-closely next to the farmer. A pig must never stand alone. As soon as a meeple with an assigned pig is moved or removed
-(which is possible with other expansions), you must return this pig to the supply.
+closely next to the farmer. A pig must never stand alone.
+
+As soon as a meeple with an assigned pig is moved or removed (which is possible with other expansions), you must return
+this pig to the supply.
 
 ### 3. Score points
 
@@ -212,14 +263,6 @@ tiles to the box.
 Shuffle the rest of the new land tiles into the other land tiles. Return 5 random land tiles face-down to the box.
 
 Place the dragon and the fairy next to the playing area.
-
-Each new game element is explained in relation to the 3 actions:
-
-1. Place a land tile
-2. Placing a meeple
-3. Score points
-
-If an action is not explained in detail, the base rules apply.
 
 ## The new river tiles
 
@@ -255,7 +298,7 @@ to the playing area), place it on this tile and orient it (see Orienting the dra
 
 You may never place a meeple on (or move it onto) a tile with a dragon hoard.
 
-### Orienting the dragon
+Orienting the dragon
 
 Sometimes you have to rotate the dragon and orient it towards one of 4 directions. Choose a direction according to the
 following conditions:
@@ -344,6 +387,8 @@ other tile in the playing area. When doing so, the usual placement rules for thi
 not already be occupied). In addition, you may not place the meeple in completed features or on tiles with dragon
 hoards. The abbot is also considered a meeple.
 
+Important: Fields are never considered “completed”, even if they are enclosed on all sides by roads, cities, etc.
+
 # Exp. 4 - Towers & Thieves
 
 ## Additional Setup
@@ -356,14 +401,6 @@ Shuffle the 5 tower tiles (with a tower on the back) and place them face down as
 Shuffle the rest of the new land tiles into the other land tiles. If you are playing with the tile dispenser tower,
 place the land tiles in two stacks in the two compartments. Draw tiles from either compartment as usual. Place the tower
 floors next to the playing area as a general supply.
-
-Each new game element is explained in relation to the 3 actions:
-
-1. Place a land tile
-2. Placing a meeple
-3. Score points
-
-If an action is not explained in detail, the base rules apply.
 
 ## Tower foundation
 
@@ -398,10 +435,8 @@ the tower. If another player removes one of your watchmen this way, you immediat
 
 ### 1. Place a land tile
 
-When you draw a tile with a thief symbol, do the following before placing it:
-
-- First add 1 floor to each empty tower (I), and...
-- Then score all watchmen (II).
+When you draw a tile with a thief symbol, do the following before placing it. First add 1 floor to each empty tower (I),
+and then score all watchmen (II).
 
 I. Add 1 floor to each empty tower
 
@@ -442,8 +477,6 @@ Finally, place the drawn tile as usual. The thief symbol on it has no further ef
 
 ### 3. Score points
 
-Towers and Thieves does not affect scoring during game.
-
 In the final scoring, you score 5 points for each of your watchmen on a tower.
 
 Additionally for each of your watchmen you score the points shown on the thief symbol on the tile next to the scoreboard
@@ -458,14 +491,6 @@ Hand each player the mayor, messenger, and scarecrow in their color and 1 town h
 If you are playing with the mini-expansion The River, shuffle the new river tile into the usual river tiles.
 
 Shuffle the rest of the new land tiles into the other land tiles.
-
-Each new game element is explained in relation to the 3 actions:
-
-1. Place a land tile
-2. Placing a meeple
-3. Score points
-
-If an action is not explained in detail, the base rules apply.
 
 ## The mayor
 
@@ -578,8 +603,8 @@ completed road to the "next" road or city. Which roads and cities are eligible d
 ends (see below). If multiple roads or cities are eligible, you may choose any one. If the chosen city or road consists
 of multiple tiles, place the messenger on any one of them.
 
-Note: It may happen that you place the messenger (or another meeple) in 2. Placing a meeple and move the messenger in
-the same turn (in 3. Score points).
+Note: It may happen that you place the messenger (or another meeple) in Step 2 and move the messenger in the same turn
+(in Step 3).
 
 The messenger rides to the next road
 
@@ -598,3 +623,5 @@ not matter if the city is already occupied by meeple.
 
 When determining the majority in cities, the messenger has a strength of 1. Score the city as usual and take the
 messenger back to your supply.
+
+If you complete roads with multiple messengers, resolve them in clockwise order, starting with the active player.
