@@ -22,7 +22,7 @@ export interface MeeplePlacementChoice {
     options: MeeplePlacementOptions;
 }
 
-/** Resolves the display orientation for a Meeple placement. */
+/** Returns meeple placement state. */
 export function getMeeplePlacementState(type: MeepleType, featureType: FeatureType | null) {
     const definition = meepleDefinitions[type];
     return {
@@ -33,7 +33,7 @@ export function getMeeplePlacementState(type: MeepleType, featureType: FeatureTy
     };
 }
 
-/** Checks whether a meeple type is allowed for an expansion and feature type. */
+/** Checks whether a Meeple type may occupy a feature. */
 function canPlaceMeepleType(
     type: MeepleType,
     featureType: FeatureType,
@@ -46,13 +46,14 @@ function canPlaceMeepleType(
     return definition.placeableFeatureTypes.includes(featureType);
 }
 
-/** Builds the primary and additional meeple choices for a feature. */
+/** Returns meeple placement options. */
 export function getMeeplePlacementOptions(
     availableMeeples: Meeple[],
     featureType: FeatureType,
     selectedExpansionIds: readonly ExpansionId[],
     occupied = false,
 ): MeeplePlacementOptions {
+    /** Returns the available Meeple types. */
     const getAvailableTypes = (types: MeepleType[]): AvailableMeepleType[] =>
         types.flatMap((type) => {
             if (!canPlaceMeepleType(type, featureType, selectedExpansionIds)) return [];
@@ -85,7 +86,7 @@ export function getMeeplePlacementOptions(
     };
 }
 
-/** Resolves one valid primary meeple and optional additional meeples. */
+/** Resolves meeple placement. */
 export function resolveMeeplePlacement(
     meepleTypes: MeepleType[],
     options: MeeplePlacementOptions,
@@ -119,7 +120,7 @@ export function resolveMeeplePlacement(
     return meeples.filter((meeple): meeple is Meeple => meeple !== undefined);
 }
 
-/** Applies a validated Meeple set to a pending tile and target feature. */
+/** Applies meeple placement. */
 export function applyMeeplePlacement({
     placedTiles,
     pendingTile,
@@ -165,7 +166,7 @@ export function applyMeeplePlacement({
     );
 }
 
-/** Returns Meeples still available to a player after board and Builder reservations. */
+/** Returns available meeples for placement. */
 export function getAvailableMeeplesForPlacement(
     player: Player,
     placedTiles: PlacedTile[],
@@ -178,7 +179,7 @@ export function getAvailableMeeplesForPlacement(
     return player.meeples.filter(({ id }) => !usedMeepleIds.has(id) && !reservedIds.has(id));
 }
 
-/** Calculates every legal board target and the Meeple choices available there. */
+/** Calculates available Meeple placement choices. */
 export function calculateMeeplePlacementChoices({
     placedTiles,
     pendingTile,
@@ -277,7 +278,7 @@ export function calculateMeeplePlacementChoices({
     return choices;
 }
 
-/** Resolves a complete placement target to one legal Meeple choice. */
+/** Returns meeple placement choice. */
 export function getMeeplePlacementChoice(
     target: MeeplePlacementTarget,
     choices: MeeplePlacementChoice[],

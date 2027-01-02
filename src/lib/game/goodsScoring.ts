@@ -4,11 +4,12 @@ import { GOODS_MAJORITY_POINTS } from '#lib/game/config.ts';
 
 const goodsTypes: GoodsType[] = ['chicken', 'wheat', 'cloth'];
 
+/** Checks whether a goods category is supported. */
 function isGoodsType(type: string): type is GoodsType {
     return goodsTypes.some((goodsType) => goodsType === type);
 }
 
-/** Adds every goods symbol in a completed city to the player's inventory. */
+/** Awards goods to the player who completes a city. */
 export function awardCompletedCityGoods(
     players: Player[],
     component: FeatureComponent,
@@ -42,7 +43,7 @@ export function awardCompletedCityGoods(
     );
 }
 
-/** Awards 10 points to every non-zero tied leader for each goods type. */
+/** Awards goods-majority points to eligible players. */
 export function scoreGoodsMajorities(players: Player[]): Player[] {
     const leadersByType = goodsTypes.map((type) => {
         const maximum = Math.max(0, ...players.map((player) => player.goods[type]));

@@ -16,7 +16,7 @@ export interface TriggeredPigResult {
     decisions: PendingPigDecision[];
 }
 
-/** Scores and returns every placed pig, retaining farmers for player decisions. */
+/** Scores pigs affected by completed features. */
 export function scoreTriggeredPigs(
     players: Player[],
     placedTiles: PlacedTile[],
@@ -97,7 +97,7 @@ export function scoreTriggeredPigs(
     };
 }
 
-/** Orders farmer decisions by turn order, beginning with the active player. */
+/** Orders pending Pig decisions for resolution. */
 function orderPigDecisions(
     players: Player[],
     decisions: PendingPigDecision[],

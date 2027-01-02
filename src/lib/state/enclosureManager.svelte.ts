@@ -42,16 +42,20 @@ export interface EnclosureManagerHost {
 export class EnclosureManager {
     private continuation: 'place-meeple' | 'scoring' = 'place-meeple';
 
+    /** Initializes shared enclosure interruption handling. */
     constructor(private readonly host: EnclosureManagerHost) {}
 
+    /** Returns the action to resume after enclosure decisions finish. */
     get continuationState(): 'place-meeple' | 'scoring' {
         return this.continuation;
     }
 
+    /** Restores the enclosure continuation state. */
     restoreContinuation(continuation: 'place-meeple' | 'scoring'): void {
         this.continuation = continuation;
     }
 
+    /** Creates enclosure decisions for placed Mayors and Scarecrows. */
     queueForPlacement(
         selectedMeeples: readonly Meeple[],
         continuation: 'place-meeple' | 'scoring',
@@ -85,6 +89,7 @@ export class EnclosureManager {
         this.queue(mayorDecisions, scarecrowDecisions, continuation);
     }
 
+    /** Orders pending enclosure decisions and records the continuation phase. */
     queue(
         mayorDecisions: readonly PendingMayorDecision[],
         scarecrowDecisions: readonly PendingScarecrowDecision[],
@@ -122,11 +127,13 @@ export class EnclosureManager {
         this.continuation = continuation;
     }
 
+    /** Clears pending enclosure decisions. */
     clear(): void {
         this.host.pendingEnclosureDecisions = [];
         this.continuation = 'place-meeple';
     }
 
+    /** Advances to the next enclosure decision or resumes the turn. */
     continue(): boolean {
         while (this.host.pendingEnclosureDecisions.length > 0) {
             const decision = this.host.pendingEnclosureDecisions[0]!;
@@ -172,6 +179,7 @@ export class EnclosureManager {
         return true;
     }
 
+    /** Returns legal Meeples available for a Mayor replacement. */
     getMayorReplacementTargets(): MayorReplacementTarget[] {
         const decision = this.host.pendingEnclosureDecisions[0];
         if (decision?.type !== 'mayor' || this.host.turnAction.type !== 'resolve-mayor') {
@@ -186,6 +194,7 @@ export class EnclosureManager {
         });
     }
 
+    /** Applies a selected Mayor replacement. */
     resolveMayorReplacement(targetMeepleId: string): boolean {
         const action = this.host.turnAction;
         const decision = this.host.pendingEnclosureDecisions[0];
@@ -217,6 +226,7 @@ export class EnclosureManager {
         return true;
     }
 
+    /** Declines the current Mayor replacement. */
     skipMayorReplacement(): boolean {
         const decision = this.host.pendingEnclosureDecisions[0];
         if (
@@ -233,6 +243,7 @@ export class EnclosureManager {
         return true;
     }
 
+    /** Returns a Mayor Meeple to the player's supply. */
     private returnMayorToSupply(decision: PendingMayorDecision): void {
         this.host.placedTiles = this.host.placedTiles.map((tile) => ({
             ...tile,
@@ -246,6 +257,7 @@ export class EnclosureManager {
         this.host.syncTowerMeepleOccupancy();
     }
 
+    /** Applies the selected Scarecrow resolution. */
     resolveScarecrow(resolution: ScarecrowResolution): boolean {
         const action = this.host.turnAction;
         const decision = this.host.pendingEnclosureDecisions[0];
@@ -276,6 +288,7 @@ export class EnclosureManager {
         return true;
     }
 
+    /** Reports whether a player has a regular Meeple available. */
     hasAvailableRegular(playerId: string): boolean {
         const player = this.host.players.find(({ id }) => id === playerId);
         if (!player) return false;
@@ -287,6 +300,7 @@ export class EnclosureManager {
         return available.some(({ type }) => type === 'regular');
     }
 
+    /** Returns Mayor replacement targets for turn-transition validation. */
     getMayorTargetsWithoutAction(decision: PendingMayorDecision): MayorReplacementTarget[] {
         if (!this.hasAvailableRegular(decision.playerId)) return [];
         return getMayorReplacementTargets({

@@ -9,6 +9,20 @@ intended to reduce ambiguity rather than add abstraction for its own sake.
 - Name values for the type of thing they contain, not the UI action that produced them.
 - Use `is`, `has`, `can`, or `should` for boolean predicates.
 - Use verb-object function names: `getAvailableMeepleCounts`, `resolveMeeplePlacement`.
+- Classes and interfaces describe a role or domain value: `GameState`, `TilePlacementManager`,
+  `MeeplePlacementTarget`. Do not add suffixes such as `Util`, `Helper`, or `Data` unless they
+  describe a real responsibility.
+- Use PascalCase for classes, interfaces, and types; camelCase for functions, methods, variables,
+  and object properties; SCREAMING_SnakeCase only for true compile-time constants.
+- Use kebab-case for route segments and expansion IDs, camelCase for tile and feature catalog IDs,
+  and `.test.ts` beside the code covered by the test.
+- Name event handlers after the user action or UI event: `handlePointerDown`, `handleRotationShortcut`.
+  Keep handlers thin and delegate state changes or rule checks to game/state modules.
+- Prefer `create` or `build` for constructing values, `calculate` for derived values, `validate`
+  for checks that do not mutate state, `resolve` for applying a domain result, `confirm` for
+  pending player choices, and `complete` for finishing a workflow or turn.
+- Keep setters and getters aligned with the property concept. Prefer `getAvailableMeepleCounts`
+  over `getAvailableCounts` when the domain noun is Meeples.
 - Use distinct names for template data, board state, and calculated previews.
 - Keep short local names only when their type is obvious in the immediate scope.
 - Do not invent abbreviations. Prefer `cellX` and `featureId` over ambiguous alternatives.
@@ -39,6 +53,15 @@ data         Catalogs and static setup data
 - Reuse existing modules instead of creating wrappers that only forward one call.
 - Name a file after its primary responsibility. For example, use `tilePlacement.ts` rather than a
   generic `game.ts`.
+- Use directory names that match their layer: `types/`, `game/`, `state/`, `components/`, `data/`,
+  and `routes/`. Keep test fixtures in `__tests__/`; shared state fixtures belong in
+  `state/__tests__/`.
+- Use `.svelte.ts` only for state modules that rely on Svelte runes or reactive state.
+- Split a module when it contains independent workflows or domain responsibilities. Do not split
+  one small workflow into forwarding wrappers just to create smaller files.
+- Colocate pure tests with their module and state/component tests with the state/component surface
+  they exercise. Shared pure fixtures belong in `__tests__/factories.ts` within the owning module
+  area (for example, `game/__tests__/factories.ts`).
 - Keep exports focused. Barrel files may be used for a cohesive public surface, but do not hide
   unrelated behavior behind them.
 

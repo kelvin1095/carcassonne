@@ -1,7 +1,7 @@
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 
-/** Applies a feature anchor rotation to a tile's normalized anchor coordinates. */
+/** Returns rotated anchor. */
 export function getRotatedAnchor(
     anchor: { x: number; y: number } | undefined,
     rotation: number,
@@ -14,6 +14,7 @@ export function getRotatedAnchor(
     return { x, y };
 }
 
+/** Returns board view cells. */
 export function getBoardViewCells(placedTiles: PlacedTile[]): {
     occupied: { x: number; y: number }[];
     candidates: { x: number; y: number }[];

@@ -2,7 +2,7 @@ import type { ScoreEvent } from '#lib/types/game.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 
-/** Captures every placed Meeple so a later score event can restore its display position. */
+/** Returns meeple placement snapshots. */
 export function getMeeplePlacementSnapshots(
     placedTiles: PlacedTile[],
 ): ScoreEvent['returnedMeeplePlacements'] {
@@ -15,7 +15,7 @@ export function getMeeplePlacementSnapshots(
     );
 }
 
-/** Returns score changes for players since the supplied snapshot. */
+/** Returns score deltas. */
 function getScoreDeltas(players: Player[], beforeScores: Map<string, number>) {
     return players.flatMap(({ id, score }) => {
         const points = score - (beforeScores.get(id) ?? 0);
@@ -23,7 +23,7 @@ function getScoreDeltas(players: Player[], beforeScores: Map<string, number>) {
     });
 }
 
-/** Creates a presentation event only when the scoring step changed visible game state. */
+/** Creates score event. */
 export function createScoreEvent({
     id,
     kind,
@@ -67,7 +67,7 @@ export function createScoreEvent({
     };
 }
 
-/** Restores Meeples removed by pending score events for presentation on the board. */
+/** Returns display placed tiles. */
 export function getDisplayPlacedTiles(
     placedTiles: PlacedTile[],
     scoreEvents: ScoreEvent[],

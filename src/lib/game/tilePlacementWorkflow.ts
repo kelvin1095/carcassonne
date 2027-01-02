@@ -23,7 +23,7 @@ export interface TilePlacementWorkflowResult {
     } | null;
 }
 
-/** Resolves one tile placement and all immediate domain effects. */
+/** Resolves tile placement workflow. */
 export function resolveTilePlacementWorkflow({
     request,
     placedTiles,

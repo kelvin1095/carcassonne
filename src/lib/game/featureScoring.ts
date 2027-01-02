@@ -9,6 +9,7 @@ import {
     COMPLETED_ROAD_WITH_INN_MULTIPLIER,
 } from '#lib/game/config.ts';
 
+/** Counts monastery points. */
 function countMonasteryPoints(
     placedTiles: readonly PlacedTile[],
     component: FeatureComponent,
@@ -34,12 +35,12 @@ function countMonasteryPoints(
     return scoringCells.size;
 }
 
-/** Counts distinct board tiles occupied by a feature component. */
+/** Returns distinct tile count. */
 function getDistinctTileCount(component: FeatureComponent): number {
     return new Set(component.features.map(({ tile }) => tile)).size;
 }
 
-/** Checks whether any feature in a component has the requested attribute. */
+/** Checks whether a feature has the requested attribute. */
 function hasFeatureAttribute(
     component: FeatureComponent,
     attributeType: FeatureAttributeType,
@@ -49,7 +50,7 @@ function hasFeatureAttribute(
     );
 }
 
-/** Adds tile and coat-of-arms values to a city's base point count. */
+/** Returns city tile and coat of arms count. */
 function getCityTileAndCoatOfArmsCount(component: FeatureComponent): number {
     const coatOfArmsCount = component.features.reduce(
         (count, { feature }) =>
@@ -65,7 +66,7 @@ function getCityTileAndCoatOfArmsCount(component: FeatureComponent): number {
     return getDistinctTileCount(component) + coatOfArmsCount;
 }
 
-/** Returns the completed-feature score, including inns and cathedrals when present. */
+/** Calculates points for a completed feature. */
 export function calculateCompletedFeatureScore(
     placedTiles: readonly PlacedTile[],
     component: FeatureComponent,
@@ -92,7 +93,7 @@ export function calculateCompletedFeatureScore(
     }
 }
 
-/** Returns the tile and pennant score for an unfinished feature at game end. */
+/** Calculates points for an incomplete feature. */
 export function calculateIncompleteFeatureScore(
     placedTiles: PlacedTile[],
     component: FeatureComponent,

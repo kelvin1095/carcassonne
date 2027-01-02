@@ -8,6 +8,7 @@ import { PLAYER_COLORS } from '#lib/game/config.ts';
 
 type ClockwiseStart = number | string;
 
+/** Returns clockwise start index. */
 function getClockwiseStartIndex(players: readonly Player[], start: ClockwiseStart): number {
     if (typeof start === 'string') {
         return players.findIndex(({ id }) => id === start);
@@ -15,13 +16,13 @@ function getClockwiseStartIndex(players: readonly Player[], start: ClockwiseStar
     return Number.isInteger(start) && start >= 0 && start < players.length ? start : -1;
 }
 
-/** Returns every player in turn order, beginning with the supplied player. */
+/** Returns clockwise players. */
 export function getClockwisePlayers(players: readonly Player[], start: ClockwiseStart): Player[] {
     const startIndex = getClockwiseStartIndex(players, start);
     return startIndex < 0 ? [] : [...players.slice(startIndex), ...players.slice(0, startIndex)];
 }
 
-/** Returns clockwise player IDs mapped to stable sort ranks. */
+/** Returns clockwise player ranking. */
 export function getClockwisePlayerRanking(
     players: readonly Player[],
     start: ClockwiseStart,
@@ -29,7 +30,7 @@ export function getClockwisePlayerRanking(
     return new Map(getClockwisePlayers(players, start).map(({ id }, index) => [id, index]));
 }
 
-/** Returns the player immediately after the supplied player in turn order. */
+/** Returns next clockwise player. */
 export function getNextClockwisePlayer(
     players: readonly Player[],
     start: ClockwiseStart,
@@ -38,7 +39,7 @@ export function getNextClockwisePlayer(
     return startIndex < 0 ? null : (players[(startIndex + 1) % players.length] ?? null);
 }
 
-/** Returns the next player satisfying the predicate, including the start after a full wrap. */
+/** Returns next clockwise player matching. */
 export function getNextClockwisePlayerMatching(
     players: readonly Player[],
     start: ClockwiseStart,
@@ -54,13 +55,14 @@ export function getNextClockwisePlayerMatching(
     return null;
 }
 
-/** Resolves the player who owns the current blocking interrupt. */
+/** Returns interrupt owner. */
 export function getInterruptOwner(
     players: readonly Player[],
     currentPlayer: Player | null,
     action: TurnAction,
     pendingPigDecisions: readonly PendingPigDecision[] = [],
 ): Player | null {
+    /** Finds a player by ID. */
     const findPlayer = (playerId: string) => players.find(({ id }) => id === playerId) ?? null;
 
     switch (action.type) {
@@ -91,7 +93,7 @@ export function getInterruptOwner(
     }
 }
 
-/** Resolves the interrupt owner, or the ordinary turn owner without an interrupt. */
+/** Returns active control player. */
 export function getActiveControlPlayer(
     players: readonly Player[],
     currentPlayer: Player | null,
@@ -101,7 +103,7 @@ export function getActiveControlPlayer(
     return getInterruptOwner(players, currentPlayer, action, pendingPigDecisions) ?? currentPlayer;
 }
 
-/** Initializes numbered players and their starting meeple sets. */
+/** Initializes players. */
 export function initializePlayers(
     playerCount: number,
     selectedExpansionIds: ExpansionId[],
@@ -130,7 +132,7 @@ export function initializePlayers(
     });
 }
 
-/** Counts meeples still available to a player across the board. */
+/** Returns available meeple counts. */
 export function getAvailableMeepleCounts(
     player: Player,
     placedTiles: PlacedTile[],

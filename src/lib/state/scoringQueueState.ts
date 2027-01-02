@@ -5,6 +5,7 @@ import type { PlacedTile } from '#lib/types/tiles.ts';
 export type ScoringQueueContinuation =
     { type: 'resolve-score'; eventId: string } | { type: 'advance' } | { type: 'draw' };
 
+/** Returns scoring queue continuation. */
 export function getScoringQueueContinuation(
     scoreEvents: readonly ScoreEvent[],
     pendingMeepleTile: PlacedTile | null,
@@ -16,6 +17,7 @@ export function getScoringQueueContinuation(
     return { type: 'draw' };
 }
 
+/** Advances through the pending Pig decisions. */
 export function resolvePigDecisionQueue({
     pendingPigDecisions,
     decisionId,

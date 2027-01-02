@@ -8,6 +8,7 @@ import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacementTarget, PlacedTile } from '#lib/types/tiles.ts';
 import { getMeeplePlacementTargetKey } from '#lib/types/tiles.ts';
 
+/** Returns targets. */
 function getTargets(
     components: FeatureComponent[],
     tileX: number,
@@ -47,7 +48,7 @@ function getTargets(
     });
 }
 
-/** Finds incomplete roads and cities reachable from a completed road's endpoints. */
+/** Returns messenger move targets. */
 export function getMessengerMoveTargets(
     placedTiles: PlacedTile[],
     completedRoad: FeatureComponent,
@@ -114,7 +115,7 @@ export function getMessengerMoveTargets(
     return [...targets.values()];
 }
 
-/** Builds pending decisions for Messengers on one completed road. */
+/** Returns messenger decisions for road. */
 export function getMessengerDecisionsForRoad(
     players: readonly Player[],
     placedTiles: PlacedTile[],
@@ -148,7 +149,7 @@ export function getMessengerDecisionsForRoad(
     });
 }
 
-/** Moves a Messenger to a legal destination or returns it to its owner's supply. */
+/** Applies messenger resolution. */
 export function applyMessengerResolution({
     placedTiles,
     decision,

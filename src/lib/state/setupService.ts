@@ -3,6 +3,7 @@ import type { ExpansionId } from '#lib/types/game.ts';
 import { IMPLEMENTED_EXPANSION_IDS } from '#lib/game/expansionRules.ts';
 
 export class SetupService {
+    /** Validates player count. */
     validatePlayerCount(playerCount: number): void {
         if (
             !Number.isInteger(playerCount) ||
@@ -15,10 +16,12 @@ export class SetupService {
         }
     }
 
+    /** Normalizes expansion ids. */
     normalizeExpansionIds(expansionIds: readonly ExpansionId[]): ExpansionId[] {
         return [...new Set(expansionIds)];
     }
 
+    /** Validates expansion ids. */
     validateExpansionIds(expansionIds: readonly ExpansionId[]): void {
         const normalized = this.normalizeExpansionIds(expansionIds);
         if (normalized.length !== expansionIds.length) {

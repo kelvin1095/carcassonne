@@ -10,7 +10,7 @@ import {
 } from '#lib/game/placement.ts';
 import { getBoardViewCells } from '#lib/game/boardView.ts';
 
-/** Checks whether a tile can be placed at the requested position and rotation. */
+/** Reports whether a tile is valid for the requested placement. */
 export function canPlaceTile(request: PlacementRequest, placedTiles: PlacedTile[]): boolean {
     if (
         !Number.isFinite(request.x) ||
@@ -61,7 +61,7 @@ export function canPlaceTile(request: PlacementRequest, placedTiles: PlacedTile[
     );
 }
 
-/** Validates a placement request and builds the tile record to add to the board. */
+/** Places tile. */
 export function placeTile(request: PlacementRequest, placedTiles: PlacedTile[]): PlacementResult {
     if (!canPlaceTile(request, placedTiles)) return { placed: false };
     const rotation = ((request.rotation % 360) + 360) % 360;
@@ -78,7 +78,7 @@ export function placeTile(request: PlacementRequest, placedTiles: PlacedTile[]):
     };
 }
 
-/** Reports whether a tile has at least one legal placement and rotation. */
+/** Reports whether the tile has at least one valid board placement. */
 export function hasValidTilePlacement(
     tile: TileDefinition,
     placedTiles: readonly PlacedTile[],

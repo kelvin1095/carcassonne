@@ -20,12 +20,12 @@ export interface ThiefWatchmanResult {
     scoredTowerCells: { x: number; y: number }[];
 }
 
-/** Returns the stable board identity for a tower feature. */
+/** Returns tower key. */
 export function getTowerKey(tower: TowerState): string {
     return `${tower.tileX},${tower.tileY}:${tower.featureId}`;
 }
 
-/** Synchronizes tower Watchman IDs with the authoritative board placements. */
+/** Synchronizes tower meeple occupancy. */
 export function syncTowerMeepleOccupancy(
     towers: readonly TowerState[],
     placedTiles: readonly PlacedTile[],
@@ -43,13 +43,13 @@ export function syncTowerMeepleOccupancy(
     });
 }
 
-/** Calculates the end-game points awarded for each remaining Watchman. */
+/** Calculates Watchman points at end of game. */
 export function calculateEndGameWatchmanPoints(scorecardTile: PlacedTile['tile'] | null): number {
     const effect = scorecardTile?.effect;
     return WATCHMAN_BASE_POINTS + (typeof effect === 'object' ? effect.watchmanPoints : 0);
 }
 
-/** Checks whether any placed tower feature currently contains a Watchman. */
+/** Reports whether tower Watchmen may be added. */
 export function hasTowerWatchmen({
     towers,
     placedTiles,
@@ -67,6 +67,7 @@ export function hasTowerWatchmen({
     );
 }
 
+/** Validates floor tokens remaining. */
 function validateFloorTokensRemaining(floorTokensRemaining: number): void {
     if (
         !Number.isInteger(floorTokensRemaining) ||
@@ -79,14 +80,14 @@ function validateFloorTokensRemaining(floorTokensRemaining: number): void {
     }
 }
 
-/** Checks whether a board cell is in a tower's cardinal range, including its own cell. */
+/** Checks whether a board cell is within a tower's range. */
 export function isCellInTowerRange(tower: TowerState, cell: { x: number; y: number }): boolean {
     const dx = Math.abs(cell.x - tower.cellX);
     const dy = Math.abs(cell.y - tower.cellY);
     return (dx === 0 && dy <= tower.height) || (dy === 0 && dx <= tower.height);
 }
 
-/** Adds one floor to each distinct tower foundation on a placed tile when inventory remains. */
+/** Resolves tower placement. */
 export function resolveTowerPlacement({
     floorTokensRemaining,
     towers,
@@ -133,7 +134,7 @@ export function resolveTowerPlacement({
     };
 }
 
-/** Returns the towers eligible for a floor when a thief tile is drawn. */
+/** Returns thief tower floor targets. */
 export function getThiefTowerFloorTargets({
     towers,
     placedTiles,
@@ -154,7 +155,7 @@ export function getThiefTowerFloorTargets({
     );
 }
 
-/** Adds one floor to every eligible tower, or to an explicitly selected set. */
+/** Resolves thief tower floors. */
 export function resolveThiefTowerFloors({
     floorTokensRemaining,
     towers,
@@ -208,7 +209,7 @@ export function resolveThiefTowerFloors({
     };
 }
 
-/** Scores and returns every watchman while leaving the corresponding towers standing. */
+/** Resolves thief watchmen. */
 export function resolveThiefWatchmen({
     players,
     placedTiles,
@@ -267,7 +268,7 @@ export function resolveThiefWatchmen({
     };
 }
 
-/** Adds one floor to an existing tower without exceeding its height limit or shared inventory. */
+/** Resolves tower floor addition. */
 export function resolveTowerFloorAddition({
     floorTokensRemaining,
     towers,

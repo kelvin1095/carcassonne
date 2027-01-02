@@ -30,7 +30,7 @@ export interface ExpansionTileSetup {
     townHallTile?: TileDefinition;
 }
 
-/** Returns the meeple types each player starts with for the selected expansions. */
+/** Returns starting meeple types. */
 export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionId[]): MeepleType[] {
     const implemented = new Set(IMPLEMENTED_EXPANSION_IDS);
     const selected = new Set(selectedExpansionIds.filter((id) => implemented.has(id)));
@@ -60,7 +60,7 @@ export function getStartingMeepleTypes(selectedExpansionIds: readonly ExpansionI
     return meepleTypes;
 }
 
-/** Sorts selected expansion catalogs into starting, opening, and regular tile groups. */
+/** Returns expansion tile setup. */
 export function getExpansionTileSetup(
     selectedExpansionIds: readonly ExpansionId[],
 ): ExpansionTileSetup {
@@ -159,7 +159,7 @@ export function getExpansionTileSetup(
     };
 }
 
-/** Checks whether a feature may receive a meeple under the selected expansion rules. */
+/** Checks whether an expansion allows Meeple placement on a feature type. */
 export function canPlaceMeepleOnFeatureType(
     selectedExpansionIds: readonly ExpansionId[],
     featureType: FeatureType,

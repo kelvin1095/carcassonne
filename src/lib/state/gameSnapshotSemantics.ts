@@ -11,6 +11,7 @@ import { getFeatureComponent } from '#lib/game/feature.ts';
 import { getMessengerMoveTargets } from '#lib/game/messenger.ts';
 import type { MessengerMoveTarget } from '#lib/types/meeple.ts';
 
+/** Checks whether the restored turn action matches the snapshot state. */
 export function isRestoredTurnActionConsistent(snapshot: GameSnapshot): boolean {
     const action = snapshot.turnAction;
     const currentPlayer = snapshot.players[snapshot.currentPlayerIndex];
@@ -108,6 +109,7 @@ export function isRestoredTurnActionConsistent(snapshot: GameSnapshot): boolean 
     });
 }
 
+/** Returns tile feature ids. */
 function getTileFeatureIds(tile: TileDefinition): Set<string> {
     const ids = new Set<string>();
     if (tile.segments !== undefined) {
@@ -120,6 +122,7 @@ function getTileFeatureIds(tile: TileDefinition): Set<string> {
     return ids;
 }
 
+/** Checks whether snapshot references remain valid after restoration. */
 export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
     const playerIds = new Set<string>();
     const meeples = new Map<string, Meeple>();
@@ -173,6 +176,7 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
         if (!authoritativeTile) {
             return false;
         }
+        /** Creates canonical keys for tile meeple placements. */
         const canonicalPlacements = (tile: (typeof snapshot.placedTiles)[number]) =>
             [...tile.meeplePlacements]
                 .map((placement) =>
@@ -285,6 +289,7 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
         const legalTargets = completedRoad
             ? getMessengerMoveTargets(snapshot.placedTiles, completedRoad)
             : [];
+        /** Creates a canonical key for a Messenger move target. */
         const canonicalTarget = (target: MessengerMoveTarget) =>
             JSON.stringify({
                 tileX: target.tileX,

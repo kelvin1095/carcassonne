@@ -10,7 +10,7 @@ export interface TriggeredBuilderDoubleTurn {
     };
 }
 
-/** Removes triggered Builders and returns the bonus-turn state for their owner. */
+/** Resolves triggered builder double turn. */
 export function resolveTriggeredBuilderDoubleTurn(
     currentPlayer: Player | null,
     placedTiles: PlacedTile[],

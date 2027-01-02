@@ -6,7 +6,7 @@ export interface SelectedTileChoice {
     tile: TileDefinition;
 }
 
-/** Reports whether the first remaining deck entry belongs to the River building phase. */
+/** Checks whether the deck is still in its river-building phase. */
 export function isRiverBuildingPhase(deck: readonly TileDeckEntry[]): boolean {
     const entry = deck[0];
     if (!entry) return false;
@@ -16,7 +16,7 @@ export function isRiverBuildingPhase(deck: readonly TileDeckEntry[]): boolean {
     return entry.category === 'river';
 }
 
-/** Returns the next drawn tile, or null until a choice entry is selected. */
+/** Returns next tile. */
 export function getNextTile(
     deck: readonly TileDeckEntry[],
     selectedChoice: SelectedTileChoice | null,
@@ -28,7 +28,7 @@ export function getNextTile(
     return selectedChoice?.choiceId === entry.id ? selectedChoice.tile : null;
 }
 
-/** Returns the pending choice entry at the head of the deck. */
+/** Returns next tile choice. */
 export function getNextTileChoice(
     deck: readonly TileDeckEntry[],
     selectedChoice: SelectedTileChoice | null,
@@ -39,7 +39,7 @@ export function getNextTileChoice(
         : null;
 }
 
-/** Selects a variant for the next choice entry. */
+/** Selects tile choice. */
 export function selectTileChoice(
     deck: readonly TileDeckEntry[],
     selectedChoice: SelectedTileChoice | null,
@@ -52,7 +52,7 @@ export function selectTileChoice(
     return choice && tile ? { choiceId: choice.id, tile } : null;
 }
 
-/** Removes the drawn entry unless repeat draws keep the deck unchanged. */
+/** Removes placed deck entry. */
 export function removePlacedDeckEntry(
     deck: readonly TileDeckEntry[],
     repeatDrawDeck: boolean,
@@ -60,7 +60,7 @@ export function removePlacedDeckEntry(
     return repeatDrawDeck ? [...deck] : [...deck.slice(1)];
 }
 
-/** Returns a shuffled copy of the supplied tile definitions. */
+/** Randomizes the supplied tile deck. */
 export function shuffleTiles(tiles: TileDefinition[]): TileDefinition[] {
     const shuffled = [...tiles];
 
@@ -72,7 +72,7 @@ export function shuffleTiles(tiles: TileDefinition[]): TileDefinition[] {
     return shuffled;
 }
 
-/** Creates the river deck, an optional selected end piece, and the regular tile deck. */
+/** Creates expansion deck. */
 export function createExpansionDeck(
     openingTiles: TileDefinition[],
     regularTiles: TileDefinition[],

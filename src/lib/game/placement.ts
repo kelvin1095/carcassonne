@@ -22,26 +22,26 @@ const directions: Direction[] = ['north', 'east', 'south', 'west'];
 // shortcut: tile definitions are immutable after first rotation; clone them before editing catalog data.
 const rotatedSegmentCache = new WeakMap<TileDefinition, RotatedTileSegment[][]>();
 
-/** Reads a tile's dimensions, using one cell for tiles without composite segments. */
+/** Returns tile dimensions. */
 function getTileDimensions(tile: TileDefinition): { width: number; height: number } {
     if (tile.segments !== undefined) return { width: tile.width, height: tile.height };
     return { width: 1, height: 1 };
 }
 
-/** Gets every unrotated composite segment or creates the single segment for a simple tile. */
+/** Returns tile segments. */
 function getTileSegments(tile: TileDefinition): TileSegment[] {
     if (tile.segments !== undefined) return tile.segments;
 
     return [{ x: 0, y: 0, edges: tile.edges, features: tile.features }];
 }
 
-/** Normalizes a rotation angle into a whole number of clockwise quarter-turns. */
+/** Returns rotation turns. */
 function getRotationTurns(rotation: number): number {
     const normalized = (((rotation / 90) % 4) + 4) % 4;
     return Math.trunc(normalized);
 }
 
-/** Returns the rotated board offset of the tile's unrotated top-left cell. */
+/** Returns rotated tile origin offset. */
 export function getRotatedTileOriginOffset(
     tile: TileDefinition,
     rotation: number,
@@ -58,7 +58,7 @@ export function getRotatedTileOriginOffset(
     return { x, y };
 }
 
-/** Rotates edge directions clockwise once. */
+/** Rotates tile edges by the requested angle. */
 function rotateEdges(edges: Record<Direction, EdgeType>): Record<Direction, EdgeType> {
     return {
         north: edges.west,
@@ -68,7 +68,7 @@ function rotateEdges(edges: Record<Direction, EdgeType>): Record<Direction, Edge
     };
 }
 
-/** Returns the tile's segments with their offsets, edges, and features rotated. */
+/** Returns rotated tile segments. */
 export function getRotatedTileSegments(
     tile: TileDefinition,
     rotation: number,
@@ -105,7 +105,7 @@ export function getRotatedTileSegments(
     return segments;
 }
 
-/** Indexes every rotated segment on the board by absolute cell. */
+/** Returns placed tile segment index. */
 export function getPlacedTileSegmentIndex(placedTiles: PlacedTile[]): PlacedTileSegmentIndex {
     const segmentsByCell = new Map<string, RotatedTileSegment>();
 
@@ -118,7 +118,7 @@ export function getPlacedTileSegmentIndex(placedTiles: PlacedTile[]): PlacedTile
     return { segmentsByCell };
 }
 
-/** Returns unique logical features for the tile, suitable for meeple choices. */
+/** Returns tile features. */
 export function getTileFeatures(tile: TileDefinition): TileFeature[] {
     const features = new Map<string, TileFeature>();
 
@@ -131,7 +131,7 @@ export function getTileFeatures(tile: TileDefinition): TileFeature[] {
     return [...features.values()];
 }
 
-/** Returns every occupied board coordinate for a placed tile. */
+/** Returns occupied tile cells. */
 export function getOccupiedTileCells(placedTile: PlacedTile): { x: number; y: number }[] {
     return getRotatedTileSegments(placedTile.tile, placedTile.rotation).map((segment) => ({
         x: placedTile.x + segment.x,
@@ -139,7 +139,7 @@ export function getOccupiedTileCells(placedTile: PlacedTile): { x: number; y: nu
     }));
 }
 
-/** Returns a tile's rotated dimensions in board cells. */
+/** Returns rotated tile dimensions. */
 export function getRotatedTileDimensions(
     tile: TileDefinition,
     rotation: number,
@@ -150,6 +150,7 @@ export function getRotatedTileDimensions(
     return turns % 2 === 0 ? dimensions : { width: dimensions.height, height: dimensions.width };
 }
 
+/** Checks whether a tile touches an existing board cell. */
 function touchesExistingCell(
     x: number,
     y: number,
@@ -163,7 +164,7 @@ function touchesExistingCell(
     );
 }
 
-/** Rotates feature connection identifiers clockwise by the requested angle. */
+/** Returns rotated feature connections. */
 function getRotatedFeatureConnections(
     edges: FeatureConnection[],
     rotation: number,
@@ -193,11 +194,12 @@ function getRotatedFeatureConnections(
     return rotatedEdges;
 }
 
+/** Checks whether two edge segments connect. */
 function edgesConnect(first: EdgeType, second: EdgeType): boolean {
     return first === 'townHall' || second === 'townHall' || first === second;
 }
 
-/** Checks all external and internal segment edges for matching feature types. */
+/** Checks whether two edge segments have matching features. */
 export function edgesMatch(
     tile: TileDefinition,
     x: number,
@@ -240,7 +242,7 @@ export function edgesMatch(
     );
 }
 
-/** Checks whether any segment of a tile touches the existing board. */
+/** Checks whether a tile touches an existing tile. */
 export function tileTouchesExisting(
     tile: TileDefinition,
     x: number,
@@ -254,7 +256,7 @@ export function tileTouchesExisting(
     );
 }
 
-/** Compatibility entry point; River graph and U-turn rules live in riverPlacement.ts. */
+/** Checks whether river segments connect between tiles. */
 export function riverTileConnects(
     tile: TileDefinition,
     x: number,

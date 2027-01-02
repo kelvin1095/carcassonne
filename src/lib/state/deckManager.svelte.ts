@@ -43,8 +43,10 @@ export class DeckManager {
     selectedSource = $state<'draw' | 'townHall' | null>(null);
     includeDragonSymbolsOnNextDraw = $state(true);
 
+    /** Initializes tile deck selection and source tracking. */
     constructor(private readonly host: DeckManagerHost) {}
 
+    /** Restores tile choice and source selections. */
     restoreState(
         selectedChoice: { choiceId: string; tile: TileDefinition } | null,
         selectedSource: 'draw' | 'townHall' | null,
@@ -55,6 +57,7 @@ export class DeckManager {
         this.includeDragonSymbolsOnNextDraw = includeDragonSymbolsOnNextDraw;
     }
 
+    /** Builds the active tile deck for the game. */
     initialize(
         openingTiles: TileDefinition[],
         baseTiles: TileDefinition[],
@@ -71,17 +74,20 @@ export class DeckManager {
         this.selectedSource = null;
     }
 
+    /** Returns next tile. */
     get nextTile(): TileDefinition | null {
         return this.selectedSource === 'townHall'
             ? this.host.townHallTile
             : getNextTile(this.host.tileDeck, this.selectedChoice);
     }
 
+    /** Returns next tile choice. */
     get nextTileChoice(): TileChoiceDefinition | null {
         if (this.selectedSource === 'townHall') return null;
         return getNextTileChoice(this.host.tileDeck, this.selectedChoice);
     }
 
+    /** Chooses next tile choice. */
     chooseNextTileChoice(tileId: string): boolean {
         if (this.host.gameOver || this.host.turnAction.type !== 'draw-or-place-tile') {
             return false;
@@ -94,6 +100,7 @@ export class DeckManager {
         return true;
     }
 
+    /** Chooses tile source. */
     chooseTileSource(source: 'draw' | 'townHall'): boolean {
         const action = this.host.turnAction;
         const player = this.host.currentPlayer;
@@ -119,11 +126,13 @@ export class DeckManager {
         return true;
     }
 
+    /** Clears tile source. */
     clearTileSource(): void {
         this.selectedSource = null;
         this.includeDragonSymbolsOnNextDraw = true;
     }
 
+    /** Interrupts the draw for an unplaceable tile. */
     interruptIfUnplaceable(): boolean {
         const nextTile = this.nextTile;
         if (
@@ -140,6 +149,7 @@ export class DeckManager {
         return false;
     }
 
+    /** Discards unplaceable tile. */
     discardUnplaceableTile(): boolean {
         const action = this.host.turnAction;
         if (
@@ -161,6 +171,7 @@ export class DeckManager {
         return true;
     }
 
+    /** Replaces thief draw. */
     replaceThiefDraw(): boolean {
         const action = this.host.turnAction;
         if (
@@ -184,6 +195,7 @@ export class DeckManager {
         return true;
     }
 
+    /** Begins tile placement. */
     beginTilePlacement(includeDragonSymbols = true): void {
         this.includeDragonSymbolsOnNextDraw = includeDragonSymbols;
         if (

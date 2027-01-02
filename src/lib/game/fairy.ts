@@ -5,19 +5,19 @@ import type { PlacedTile } from '#lib/types/tiles.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
 import { FAIRY_BONUS_POINTS } from '#lib/game/config.ts';
 
-/** Checks whether a placed meeple is eligible to carry the fairy. */
+/** Checks whether a Meeple may carry the Fairy. */
 export function canCarryFairy(meeple: Meeple): boolean {
     return meepleDefinitions[meeple.type].canCarryFairy;
 }
 
-/** Returns the owner of a meeple and throws for invalid board state. */
+/** Returns meeple owner. */
 export function getMeepleOwner(players: Player[], meepleId: string): Player {
     const owner = players.find((player) => player.meeples.some(({ id }) => id === meepleId));
     if (!owner) throw new Error(`No player owns meeple ${meepleId}`);
     return owner;
 }
 
-/** Returns surviving eligible followers owned by the active player. */
+/** Returns fairy placement targets. */
 export function getFairyPlacementTargets(
     player: Player | null,
     placedTiles: PlacedTile[],
@@ -47,7 +47,7 @@ export function getFairyPlacementTargets(
     );
 }
 
-/** Awards the independent three-point fairy bonus. */
+/** Awards the Fairy bonus to the responsible player. */
 export function awardFairyBonus(players: Player[], fairyMeepleId: string | null): Player[] {
     if (!fairyMeepleId) return players;
     const ownerId = getMeepleOwner(players, fairyMeepleId).id;

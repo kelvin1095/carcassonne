@@ -32,8 +32,10 @@ export interface DragonFairyManagerHost {
 }
 
 export class DragonFairyManager {
+    /** Initializes Dragon and Fairy expansion handling. */
     constructor(private readonly host: DragonFairyManagerHost) {}
 
+    /** Returns dragon direction options. */
     getDragonDirectionOptions(): Direction[] {
         return getDragonActionDirectionOptions({
             action: this.host.turnAction,
@@ -44,12 +46,14 @@ export class DragonFairyManager {
         });
     }
 
+    /** Returns held dragon hoard choices. */
     getHeldDragonHoardChoices(): { x: number; y: number }[] {
         return this.host.turnAction.type === 'redeploy-held-dragon'
             ? getAllDragonHoardCells(this.host.placedTiles)
             : [];
     }
 
+    /** Chooses held dragon hoard. */
     chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
         if (
             this.host.gameOver ||
@@ -64,6 +68,7 @@ export class DragonFairyManager {
         return true;
     }
 
+    /** Places dragon. */
     placeDragon(direction: Direction): boolean {
         const pendingTile = this.host.pendingMeepleTile;
         if (this.host.gameOver || !this.getDragonDirectionOptions().includes(direction)) {
@@ -114,6 +119,7 @@ export class DragonFairyManager {
         return true;
     }
 
+    /** Confirms symbol. */
     confirmSymbol(): boolean {
         if (
             this.host.gameOver ||
@@ -130,6 +136,7 @@ export class DragonFairyManager {
         return true;
     }
 
+    /** Applies sweep. */
     applySweep(): boolean {
         if (!this.host.dragon) return false;
         const result = resolveDragonSweep({
@@ -149,12 +156,14 @@ export class DragonFairyManager {
         return true;
     }
 
+    /** Returns fairy targets. */
     getFairyTargets(): FairyPlacementTarget[] {
         return this.host.pendingFairyDecision
             ? getFairyPlacementTargets(this.host.currentPlayer, this.host.placedTiles)
             : [];
     }
 
+    /** Places fairy. */
     placeFairy(meepleId: string): boolean {
         if (
             this.host.gameOver ||
@@ -170,6 +179,7 @@ export class DragonFairyManager {
         return true;
     }
 
+    /** Skips fairy. */
     skipFairy(): void {
         if (this.host.gameOver || this.host.turnAction.type !== 'place-fairy') return;
         this.host.pendingFairyDecision = false;

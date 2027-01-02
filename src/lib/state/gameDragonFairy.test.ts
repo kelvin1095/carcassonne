@@ -11,7 +11,7 @@ import {
     getPendingMeeplePlacementTarget,
     mayorCityTile,
     roadTile,
-} from './__test__/gameTestHelpers.ts';
+} from './__tests__/gameTestHelpers.ts';
 
 describe('dragon and fairy game turns', () => {
     it('automatically returns an enclosed Mayor and detaches its Fairy when no replacement is possible', () => {

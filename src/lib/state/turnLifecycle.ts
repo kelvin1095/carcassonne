@@ -50,8 +50,10 @@ export interface TurnLifecycleHost {
 
 /** Coordinates turn completion and post-placement priority for one state host. */
 export class TurnLifecycle {
+    /** Initializes turn completion and advancement coordination. */
     constructor(private readonly host: TurnLifecycleHost) {}
 
+    /** Confirms builder double turn. */
     confirmBuilderDoubleTurn(): boolean {
         if (this.host.gameOver || this.host.turnAction.type !== 'confirm-builder-double-turn') {
             return false;
@@ -69,6 +71,7 @@ export class TurnLifecycle {
         return true;
     }
 
+    /** Begins next end game town hall placement. */
     private beginNextEndGameTownHallPlacement(finalPlayerIndex?: number): boolean {
         if (!this.host.endGameTownHallPlacementActive) {
             if (
@@ -115,6 +118,7 @@ export class TurnLifecycle {
         return true;
     }
 
+    /** Completes turn. */
     completeTurn(): void {
         const completedTileTurn = this.host.pendingMeepleTile !== null;
         this.host.pendingMeepleTile = null;
@@ -151,6 +155,7 @@ export class TurnLifecycle {
         }
     }
 
+    /** Advances turn. */
     advanceTurn(): void {
         const fairyTargetMeepleIds = this.host
             .getFairyPlacementTargets()
@@ -177,6 +182,7 @@ export class TurnLifecycle {
         }
     }
 
+    /** Resolves end game scoring. */
     resolveEndGameScoring(): void {
         if (this.host.gameOver || this.host.endGameScoringResolved) return;
         if (this.host.endGameTownHallPlacementActive) return;
@@ -212,6 +218,7 @@ export class TurnLifecycle {
         this.advanceTurn();
     }
 
+    /** Begins current player turn. */
     beginCurrentPlayerTurn(): void {
         const interrupt = resolveTurnInterrupt({
             phase: 'turn-start',

@@ -27,12 +27,12 @@ interface FeatureIndex {
     segmentsByCell: ReturnType<typeof getPlacedTileSegmentIndex>['segmentsByCell'];
 }
 
-/** Builds a stable identifier for a feature segment on the board. */
+/** Returns placed feature key. */
 function getPlacedFeatureKey(tile: PlacedTile, feature: TileFeature, x: number, y: number): string {
     return `${tile.x},${tile.y}:${x},${y}:${feature.id}`;
 }
 
-/** Resolves a feature connection to the neighboring cell and opposite connection. */
+/** Returns boundary neighbour. */
 function getBoundaryNeighbour(
     connection: FeatureConnection,
 ): { x: number; y: number; opposite: FeatureConnection } | null {
@@ -66,7 +66,7 @@ function getBoundaryNeighbour(
     }
 }
 
-/** Extracts rotated feature segments and their board coordinates from a placed tile. */
+/** Returns placed features. */
 export function getPlacedFeatures(tile: PlacedTile): PlacedFeature[] {
     return getRotatedTileSegments(tile.tile, tile.rotation).flatMap((segment) =>
         segment.features.map((feature) => {
@@ -84,6 +84,7 @@ export function getPlacedFeatures(tile: PlacedTile): PlacedFeature[] {
     );
 }
 
+/** Creates feature index. */
 function createFeatureIndex(placedTiles: PlacedTile[]): FeatureIndex {
     const allFeatures = placedTiles.flatMap(getPlacedFeatures);
     const featuresByCell = new Map<string, PlacedFeature[]>();
@@ -113,6 +114,7 @@ function createFeatureIndex(placedTiles: PlacedTile[]): FeatureIndex {
     };
 }
 
+/** Checks whether a feature edge belongs to a Town Hall boundary. */
 function isTownHallBoundary(
     index: FeatureIndex,
     x: number,
@@ -129,6 +131,7 @@ function isTownHallBoundary(
     return neighbour.edges.south === 'townHall';
 }
 
+/** Returns feature component from index. */
 function getFeatureComponentFromIndex(
     index: FeatureIndex,
     originFeatures: PlacedFeature[],
@@ -206,10 +209,7 @@ function getFeatureComponentFromIndex(
     };
 }
 
-/**
- * Finds the complete connected component for one logical feature on a tile.
- * Matching feature IDs across composite segments represent the same feature.
- */
+/** Returns feature component. */
 export function getFeatureComponent(
     placedTiles: PlacedTile[],
     originX: number,
@@ -226,7 +226,7 @@ export function getFeatureComponent(
     return getFeatureComponentFromIndex(index, originFeatures, new Map());
 }
 
-/** Finds the unique connected feature components across every placed tile. */
+/** Returns all feature components. */
 export function getAllFeatureComponents(placedTiles: PlacedTile[]): FeatureComponent[] {
     const index = createFeatureIndex(placedTiles);
     const visited = new Map<string, PlacedFeature>();
@@ -252,7 +252,7 @@ export function getAllFeatureComponents(placedTiles: PlacedTile[]): FeatureCompo
     return components;
 }
 
-/** Finds feature components affected by a newly placed tile. */
+/** Returns feature components for tile. */
 export function getFeatureComponentsForTile(
     placedTiles: PlacedTile[],
     placedTile: PlacedTile,
@@ -287,7 +287,7 @@ export function getFeatureComponentsForTile(
     );
 }
 
-/** Finds completed components that involve a newly placed tile or surrounding monastery. */
+/** Returns completed feature components for tile. */
 export function getCompletedFeatureComponentsForTile(
     placedTiles: PlacedTile[],
     placedTile: PlacedTile,

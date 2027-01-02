@@ -3,7 +3,7 @@ import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
 import type { TileChoiceDefinition, TileDefinition } from '#lib/types/tiles.ts';
 import { createTile } from '../game/__tests__/factories.ts';
-import { getPendingMeeplePlacementTarget, pigTriggerTiles } from './__test__/gameTestHelpers.ts';
+import { getPendingMeeplePlacementTarget, pigTriggerTiles } from './__tests__/gameTestHelpers.ts';
 
 describe('choice, deck, and pig game turns', () => {
     it('requires a choice before drawing a choice deck entry', () => {

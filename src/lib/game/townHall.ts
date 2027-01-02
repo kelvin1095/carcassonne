@@ -7,6 +7,7 @@ export interface TownHallCrisisResult {
     fairyMeepleId: string | null;
 }
 
+/** Checks whether two cells are orthogonally adjacent. */
 function areOrthogonallyAdjacent(
     first: { x: number; y: number },
     second: { x: number; y: number },
@@ -14,7 +15,7 @@ function areOrthogonallyAdjacent(
     return Math.abs(first.x - second.x) + Math.abs(first.y - second.y) === 1;
 }
 
-/** Returns Mayors on cells directly adjacent to a newly placed Town Hall. */
+/** Resolves town hall crisis. */
 export function resolveTownHallCrisis({
     placedTiles,
     placedTile,

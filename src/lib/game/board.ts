@@ -16,7 +16,7 @@ export interface BoardSize {
     height: number;
 }
 
-/** Calculates the padded coordinate bounds needed to contain all placed tiles. */
+/** Returns board bounds. */
 export function getBoardBounds(placedTiles: PlacedTile[]): BoardBounds {
     const cells = placedTiles.flatMap(getOccupiedTileCells);
 
@@ -28,7 +28,7 @@ export function getBoardBounds(placedTiles: PlacedTile[]): BoardBounds {
     };
 }
 
-/** Converts board bounds into grid dimensions and pixel sizes. */
+/** Returns board size. */
 export function getBoardSize(bounds: BoardBounds): BoardSize {
     const columns = bounds.maxX - bounds.minX + 1;
     const rows = bounds.maxY - bounds.minY + 1;
@@ -41,7 +41,7 @@ export function getBoardSize(bounds: BoardBounds): BoardSize {
     };
 }
 
-/** Maps a pointer position within the board to its grid coordinate, if valid. */
+/** Returns board coordinates. */
 export function getBoardCoordinates(
     clientX: number,
     clientY: number,

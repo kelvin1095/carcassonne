@@ -5,7 +5,7 @@ import {
     getPendingMeeplePlacementTarget,
     goodsCityTiles,
     roadTile,
-} from './__test__/gameTestHelpers.ts';
+} from './__tests__/gameTestHelpers.ts';
 import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 import { createTile } from '../game/__tests__/factories.ts';
 

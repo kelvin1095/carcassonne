@@ -26,6 +26,7 @@ export interface PostPlacementScoringResult {
     pendingFairyDecision: boolean;
 }
 
+/** Checks whether a feature contains a Coat of Arms. */
 function hasCoatOfArms(component: FeatureComponent): boolean {
     return (
         component.type === 'city' &&
@@ -35,7 +36,7 @@ function hasCoatOfArms(component: FeatureComponent): boolean {
     );
 }
 
-/** Resolves scoring caused by the tile that just completed its Meeple-placement phase. */
+/** Resolves post placement scoring. */
 export function resolvePostPlacementScoring({
     players,
     placedTiles,

@@ -22,18 +22,108 @@ import type {
 } from '#lib/types/tiles.ts';
 import { TOWER_FLOOR_LIMIT, TOWER_HEIGHT_LIMIT } from '#lib/game/config.ts';
 
+/** Checks whether a value is a plain object record. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }
 
+/** Checks whether a value has the complete serializable game snapshot shape. */
+export function isGameSnapshot(value: unknown): value is GameSnapshot {
+    if (!isRecord(value) || !isRecord(value.setup)) return false;
+
+    const setup = value.setup;
+    if (
+        !Array.isArray(setup.selectedExpansionIds) ||
+        setup.selectedExpansionIds.some((id) => typeof id !== 'string') ||
+        new Set(setup.selectedExpansionIds).size !== setup.selectedExpansionIds.length ||
+        !isSnapshotOptions(setup.options)
+    ) {
+        return false;
+    }
+
+    if (
+        !Array.isArray(value.tileDeck) ||
+        value.tileDeck.some((entry) => !isTileDeckEntry(entry)) ||
+        !Array.isArray(value.towerTileDeck) ||
+        value.towerTileDeck.some((tile) => !isTile(tile)) ||
+        !isPlayArea(value.playArea) ||
+        typeof value.deckReady !== 'boolean' ||
+        !Array.isArray(value.placedTiles) ||
+        value.placedTiles.some((tile) => !isPlacedTile(tile)) ||
+        !Array.isArray(value.towers) ||
+        value.towers.some((tower) => !isTower(tower)) ||
+        !isInteger(value.rotation) ||
+        value.rotation % 90 !== 0 ||
+        !Array.isArray(value.players) ||
+        value.players.length < 1 ||
+        value.players.length > 6 ||
+        value.players.some((player) => !isPlayer(player)) ||
+        !isFiniteNumber(value.currentPlayerIndex) ||
+        !Number.isInteger(value.currentPlayerIndex) ||
+        value.currentPlayerIndex < 0 ||
+        value.currentPlayerIndex >= value.players.length ||
+        !isTurnAction(value.turnAction) ||
+        typeof value.pendingFairyDecision !== 'boolean'
+    ) {
+        return false;
+    }
+
+    if (
+        (value.pendingMeepleTile !== null && !isPlacedTile(value.pendingMeepleTile)) ||
+        (value.pendingHeldDragonHoard !== null &&
+            (!isRecord(value.pendingHeldDragonHoard) ||
+                !isInteger(value.pendingHeldDragonHoard.cellX) ||
+                !isInteger(value.pendingHeldDragonHoard.cellY))) ||
+        !Array.isArray(value.pendingMessengerDecisions) ||
+        value.pendingMessengerDecisions.some((decision) => !isPendingMessengerDecision(decision)) ||
+        !Array.isArray(value.pendingPigDecisions) ||
+        value.pendingPigDecisions.some((decision) => !isPendingPigDecision(decision)) ||
+        !Array.isArray(value.pendingEnclosureDecisions) ||
+        value.pendingEnclosureDecisions.some((decision) => !isPendingEnclosureDecision(decision)) ||
+        typeof value.builderDoubleTurnActive !== 'boolean' ||
+        !Array.isArray(value.scoreEvents) ||
+        value.scoreEvents.some((event) => !isScoreEvent(event)) ||
+        typeof value.gameOver !== 'boolean' ||
+        typeof value.endGameScoringResolved !== 'boolean' ||
+        typeof value.endGameTownHallPlacementActive !== 'boolean'
+    ) {
+        return false;
+    }
+
+    if (
+        (value.pendingBuilderDoubleTurn !== null &&
+            (!isRecord(value.pendingBuilderDoubleTurn) ||
+                typeof value.pendingBuilderDoubleTurn.playerId !== 'string' ||
+                !Array.isArray(value.pendingBuilderDoubleTurn.meepleIds) ||
+                value.pendingBuilderDoubleTurn.meepleIds.some((id) => typeof id !== 'string'))) ||
+        (value.selectedNextTileChoice !== null &&
+            (!isRecord(value.selectedNextTileChoice) ||
+                typeof value.selectedNextTileChoice.choiceId !== 'string' ||
+                !isTile(value.selectedNextTileChoice.tile))) ||
+        (value.selectedTileSource !== null &&
+            value.selectedTileSource !== 'draw' &&
+            value.selectedTileSource !== 'townHall') ||
+        typeof value.includeDragonSymbolsOnNextDraw !== 'boolean' ||
+        (value.enclosureContinuation !== 'place-meeple' &&
+            value.enclosureContinuation !== 'scoring')
+    ) {
+        return false;
+    }
+
+    return true;
+}
+
+/** Checks whether a value is a finite number. */
 export function isFiniteNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
 }
 
+/** Checks whether a value is an integer. */
 export function isInteger(value: unknown): value is number {
     return isFiniteNumber(value) && Number.isInteger(value);
 }
 
+/** Checks whether a value is a valid snapshot options object. */
 export function isSnapshotOptions(value: unknown): value is GameStateOptions {
     if (!isRecord(value)) return false;
     return (
@@ -87,6 +177,7 @@ const FEATURE_ATTRIBUTE_TYPES = [
     'chicken',
 ] as const;
 
+/** Checks whether a value contains unique strings. */
 export function isUniqueStringArray(value: unknown): value is string[] {
     return (
         Array.isArray(value) &&
@@ -95,6 +186,7 @@ export function isUniqueStringArray(value: unknown): value is string[] {
     );
 }
 
+/** Checks whether a value is a valid tile feature. */
 export function isFeature(value: unknown): value is TileFeature {
     if (
         !isRecord(value) ||
@@ -134,6 +226,7 @@ export function isFeature(value: unknown): value is TileFeature {
     return true;
 }
 
+/** Checks whether feature IDs within a tile are unique. */
 export function areFeatureIdsUnique(features: unknown[]): boolean {
     const ids = features.map((feature) =>
         isRecord(feature) && typeof feature.id === 'string' ? feature.id : null,
@@ -141,6 +234,7 @@ export function areFeatureIdsUnique(features: unknown[]): boolean {
     return ids.every((id) => id !== null) && new Set(ids).size === ids.length;
 }
 
+/** Checks whether a value is a valid tile definition. */
 export function isTile(value: unknown): value is TileDefinition {
     if (
         !isRecord(value) ||
@@ -223,6 +317,7 @@ export function isTile(value: unknown): value is TileDefinition {
     return true;
 }
 
+/** Checks whether a value is a valid tile deck entry. */
 export function isTileDeckEntry(value: unknown): value is TileDeckEntry {
     if (isTile(value)) return true;
     return (
@@ -235,6 +330,7 @@ export function isTileDeckEntry(value: unknown): value is TileDeckEntry {
     );
 }
 
+/** Checks whether a value is a valid Meeple placement. */
 export function isMeeplePlacement(value: unknown): value is MeeplePlacement {
     if (!isRecord(value)) return false;
     return (
@@ -249,6 +345,7 @@ export function isMeeplePlacement(value: unknown): value is MeeplePlacement {
     );
 }
 
+/** Checks whether a value is a valid placed tile. */
 export function isPlacedTile(value: unknown): value is PlacedTile {
     return (
         isRecord(value) &&
@@ -262,6 +359,7 @@ export function isPlacedTile(value: unknown): value is PlacedTile {
     );
 }
 
+/** Checks whether a value is a valid tower. */
 export function isTower(value: unknown): value is TowerState {
     return (
         isRecord(value) &&
@@ -278,6 +376,7 @@ export function isTower(value: unknown): value is TowerState {
     );
 }
 
+/** Checks whether a value is a valid play-area state. */
 export function isPlayArea(value: unknown): value is PlayAreaState {
     if (!isRecord(value)) return false;
     if (!isRecord(value.dragon) || !isRecord(value.fairy)) return false;
@@ -330,6 +429,7 @@ const MEEPLE_TYPES = [
     'ringmistress',
 ] as const;
 
+/** Checks whether a value is a valid Meeple. */
 export function isMeeple(value: unknown): value is Meeple {
     return (
         isRecord(value) &&
@@ -341,6 +441,7 @@ export function isMeeple(value: unknown): value is Meeple {
     );
 }
 
+/** Checks whether a value is a valid player. */
 export function isPlayer(value: unknown): value is Player {
     return (
         isRecord(value) &&
@@ -359,6 +460,7 @@ export function isPlayer(value: unknown): value is Player {
     );
 }
 
+/** Checks whether a value is a valid pig decision. */
 export function isPendingPigDecision(value: unknown): value is PendingPigDecision {
     return (
         isRecord(value) &&
@@ -369,6 +471,7 @@ export function isPendingPigDecision(value: unknown): value is PendingPigDecisio
     );
 }
 
+/** Checks whether a value is a valid Mayor decision. */
 export function isPendingMayorDecision(value: unknown): value is PendingEnclosureDecision {
     return (
         isRecord(value) &&
@@ -378,6 +481,7 @@ export function isPendingMayorDecision(value: unknown): value is PendingEnclosur
     );
 }
 
+/** Checks whether a value is a valid Scarecrow decision. */
 export function isPendingScarecrowDecision(value: unknown): value is PendingEnclosureDecision {
     return (
         isRecord(value) &&
@@ -387,6 +491,7 @@ export function isPendingScarecrowDecision(value: unknown): value is PendingEncl
     );
 }
 
+/** Checks whether a value is a valid Messenger move target. */
 function isMessengerMoveTarget(value: unknown): boolean {
     return (
         isRecord(value) &&
@@ -400,6 +505,7 @@ function isMessengerMoveTarget(value: unknown): boolean {
     );
 }
 
+/** Checks whether a value is a valid Messenger decision. */
 export function isPendingMessengerDecision(value: unknown): value is PendingMessengerDecision {
     return (
         isRecord(value) &&
@@ -410,10 +516,12 @@ export function isPendingMessengerDecision(value: unknown): value is PendingMess
     );
 }
 
+/** Checks whether a value is a valid enclosure decision. */
 export function isPendingEnclosureDecision(value: unknown): value is PendingEnclosureDecision {
     return isPendingMayorDecision(value) || isPendingScarecrowDecision(value);
 }
 
+/** Checks whether a value is a valid score event. */
 export function isScoreEvent(value: unknown): value is ScoreEvent {
     return (
         isRecord(value) &&
@@ -444,6 +552,7 @@ export function isScoreEvent(value: unknown): value is ScoreEvent {
     );
 }
 
+/** Checks whether a value is a valid turn action. */
 export function isTurnAction(value: unknown): value is TurnAction {
     if (!isRecord(value) || typeof value.type !== 'string') return false;
     switch (value.type) {

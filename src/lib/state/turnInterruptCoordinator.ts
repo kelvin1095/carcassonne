@@ -40,7 +40,7 @@ export type TurnInterruptContext =
           includeDragonSymbols?: boolean;
       };
 
-/** Coordinates turn-start, draw, and post-placement interrupt priority. */
+/** Resolves turn interrupt. */
 export function resolveTurnInterrupt(context: TurnInterruptContext): TurnInterrupt {
     if (context.phase === 'turn-start') {
         return {

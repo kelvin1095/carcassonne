@@ -27,8 +27,10 @@ export interface PostPlacementManagerHost {
 }
 
 export class PostPlacementManager {
+    /** Initializes post-placement interruption handling. */
     constructor(private readonly host: PostPlacementManagerHost) {}
 
+    /** Resolves post placement scoring. */
     resolvePostPlacementScoring(placedTile: PlacedTile): void {
         const result = resolvePostPlacementScoring({
             players: this.host.players,
@@ -57,6 +59,7 @@ export class PostPlacementManager {
         this.host.pendingFairyDecision = result.pendingFairyDecision;
     }
 
+    /** Resolves pig. */
     resolvePig(returnFarmer: boolean): boolean {
         if (this.host.gameOver || this.host.turnAction.type !== 'resolve-pig') return false;
         const decision = this.host.pendingPigDecisions[0];
@@ -83,6 +86,7 @@ export class PostPlacementManager {
         return true;
     }
 
+    /** Resolves messenger. */
     resolveMessenger(targetKey: string | null): boolean {
         if (this.host.gameOver || this.host.turnAction.type !== 'resolve-messenger') return false;
         const decision = this.host.pendingMessengerDecisions[0];

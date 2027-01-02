@@ -33,16 +33,20 @@ export interface TowerThiefManagerHost {
 }
 
 export class TowerThiefManager {
+    /** Initializes tower and thief expansion handling. */
     constructor(private readonly host: TowerThiefManagerHost) {}
 
+    /** Returns end game watchman points. */
     get endGameWatchmanPoints(): number {
         return calculateEndGameWatchmanPoints(this.host.scorecardTile);
     }
 
+    /** Synchronizes meeple occupancy. */
     syncMeepleOccupancy(): void {
         this.host.towers = syncTowerMeepleOccupancy(this.host.towers, this.host.placedTiles);
     }
 
+    /** Returns thief tower floor targets. */
     getThiefTowerFloorTargets(): TowerState[] {
         if (this.host.turnAction.type !== 'select-thief-tower-floors') return [];
         const keys = new Set(this.host.turnAction.towerKeys);
@@ -52,6 +56,7 @@ export class TowerThiefManager {
         }).filter((tower) => keys.has(getTowerKey(tower)));
     }
 
+    /** Confirms thief tower floor selection. */
     confirmThiefTowerFloorSelection(selectedTowerKeys: readonly string[]): boolean {
         const action = this.host.turnAction;
         const tile = this.host.nextTile;
@@ -80,6 +85,7 @@ export class TowerThiefManager {
         return true;
     }
 
+    /** Resolves thief effect. */
     resolveThiefEffect(tile: TileDefinition, watchmanPoints: number, floorsAdded: number): void {
         if (!hasTowerWatchmen({ towers: this.host.towers, placedTiles: this.host.placedTiles })) {
             this.host.transitionTo({
@@ -135,6 +141,7 @@ export class TowerThiefManager {
         });
     }
 
+    /** Confirms effect. */
     confirmEffect(): boolean {
         const action = this.host.turnAction;
         if (

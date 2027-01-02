@@ -17,8 +17,10 @@ export interface ScoringPresentationManagerHost {
 }
 
 export class ScoringPresentationManager {
+    /** Initializes score presentation handling. */
     constructor(private readonly host: ScoringPresentationManagerHost) {}
 
+    /** Continues continue. */
     continue(): boolean {
         if (this.host.gameOver || this.host.turnAction.type !== 'resolve-score') return false;
         if (this.host.scoreEvents[0]?.id !== this.host.turnAction.eventId) return false;
@@ -27,6 +29,7 @@ export class ScoringPresentationManager {
         return true;
     }
 
+    /** Finishes finish. */
     finish(): boolean {
         if (this.host.gameOver || this.host.turnAction.type !== 'resolve-score') return false;
         if (this.host.scoreEvents[0]?.id !== this.host.turnAction.eventId) return false;
@@ -35,6 +38,7 @@ export class ScoringPresentationManager {
         return true;
     }
 
+    /** Continues after scoring. */
     private continueAfterScoring(): void {
         const continuation = getScoringQueueContinuation(
             this.host.scoreEvents,

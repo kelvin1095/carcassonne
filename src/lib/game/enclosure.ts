@@ -1,7 +1,7 @@
 import { getOccupiedTileCells } from '#lib/game/placement.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 
-/** Checks whether every orthogonal board cell around a Meeple segment is occupied. */
+/** Checks whether every cell around a Meeple feature is enclosed. */
 export function isMeeplePlacementEnclosed(
     placedTiles: readonly PlacedTile[],
     cellX: number,

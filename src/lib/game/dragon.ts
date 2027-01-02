@@ -17,6 +17,7 @@ const directionOffsets: Record<Direction, { x: number; y: number }> = {
     west: { x: -1, y: 0 },
 };
 
+/** Returns occupied cells. */
 function getOccupiedCells(placedTiles: PlacedTile[]): Set<string> {
     return new Set(
         placedTiles.flatMap((tile) =>
@@ -27,7 +28,7 @@ function getOccupiedCells(placedTiles: PlacedTile[]): Set<string> {
     );
 }
 
-/** Returns every rotated board cell containing a dragon hoard on a tile. */
+/** Returns dragon hoard cells. */
 export function getDragonHoardCells(tile: PlacedTile): { x: number; y: number }[] {
     return getRotatedTileSegments(tile.tile, tile.rotation).flatMap((segment) =>
         segment.features.some(({ type }) => type === 'dragonHoard')
@@ -36,12 +37,12 @@ export function getDragonHoardCells(tile: PlacedTile): { x: number; y: number }[
     );
 }
 
-/** Returns every available dragon-hoard cell on the board. */
+/** Returns all dragon hoard cells. */
 export function getAllDragonHoardCells(placedTiles: PlacedTile[]): { x: number; y: number }[] {
     return placedTiles.flatMap(getDragonHoardCells);
 }
 
-/** Checks whether a target board cell belongs to a dragon hoard segment. */
+/** Checks whether a board cell is valid for Dragon hoard placement. */
 export function isDragonHoardCell(
     placedTiles: PlacedTile[],
     cellX: number,
@@ -52,7 +53,7 @@ export function isDragonHoardCell(
     );
 }
 
-/** Locates the rotated board cell containing a placed tile's dragon hoard. */
+/** Returns dragon hoard location. */
 export function getDragonHoardLocation(tile: PlacedTile): DragonHoardLocation | null {
     for (const segment of getRotatedTileSegments(tile.tile, tile.rotation)) {
         const feature = segment.features.find(({ type }) => type === 'dragonHoard');
@@ -64,7 +65,7 @@ export function getDragonHoardLocation(tile: PlacedTile): DragonHoardLocation | 
     return null;
 }
 
-/** Finds the directions the dragon may face, prioritizing meeples in continuous sight lines. */
+/** Returns dragon direction options. */
 export function getDragonDirectionOptions(
     placedTiles: PlacedTile[],
     hoardTile: PlacedTile,
@@ -75,7 +76,7 @@ export function getDragonDirectionOptions(
     return getDragonDirectionOptionsForCell(placedTiles, hoard.x, hoard.y);
 }
 
-/** Finds the valid directions from an arbitrary occupied dragon cell. */
+/** Returns dragon direction options for cell. */
 export function getDragonDirectionOptionsForCell(
     placedTiles: PlacedTile[],
     cellX: number,
@@ -113,7 +114,7 @@ export function getDragonDirectionOptionsForCell(
     return visibleMeepleDirections.length > 0 ? visibleMeepleDirections : adjacentDirections;
 }
 
-/** Returns direction options for the Dragon action currently awaiting player input. */
+/** Returns dragon action direction options. */
 export function getDragonActionDirectionOptions({
     action,
     placedTiles,
@@ -143,7 +144,7 @@ export function getDragonActionDirectionOptions({
     return [];
 }
 
-/** Moves the dragon to the end of its current line and removes meeples from crossed cells. */
+/** Moves the Dragon across its valid sweep destination. */
 export function sweepDragon(
     placedTiles: PlacedTile[],
     dragon: DragonState,
@@ -224,7 +225,7 @@ export function sweepDragon(
     };
 }
 
-/** Resolves one sweep and identifies the player holding an interrupted Dragon. */
+/** Resolves dragon sweep. */
 export function resolveDragonSweep({
     placedTiles,
     dragon,

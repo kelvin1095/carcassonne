@@ -11,14 +11,17 @@ export interface PlayerManagerHost {
 }
 
 export class PlayerManager {
+    /** Initializes player setup and available Meeples. */
     constructor(private readonly host: PlayerManagerHost) {}
 
+    /** Creates players for the selected player count. */
     initialize(playerCount: number, expansionIds: readonly ExpansionId[]): void {
         this.host.players = initializePlayers(playerCount, [...expansionIds] as ExpansionId[]);
         this.host.currentPlayerIndex = 0;
     }
 
-    getAvailableCounts(
+    /** Returns available Meeple counts. */
+    getAvailableMeepleCounts(
         player: Player,
         placedTiles: readonly PlacedTile[],
         reservedMeepleIds: readonly string[] = [],

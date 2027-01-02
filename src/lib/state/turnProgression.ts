@@ -8,7 +8,7 @@ import type {
 } from '#lib/types/meeple.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
-/** Selects the next blocking action after the Meeple phase and scoring. */
+/** Resolves post placement action. */
 export function resolvePostPlacementAction({
     scoreEvents,
     endGameScoringResolved,
@@ -78,7 +78,7 @@ export interface TurnTransitionContext {
     thiefFloorsToAdd?: number;
 }
 
-/** Validates IDs and references carried by a blocking turn action. */
+/** Checks whether a turn action payload matches the current state. */
 export function isValidTurnActionPayload(
     action: TurnAction,
     context: TurnTransitionContext,
@@ -172,7 +172,7 @@ export function isValidTurnActionPayload(
     }
 }
 
-/** Reports whether a turn can move directly between two blocking actions. */
+/** Checks whether one turn state may transition to another. */
 export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean {
     if (from.type === to.type) {
         return (
@@ -353,7 +353,7 @@ export function isValidTurnTransition(from: TurnAction, to: TurnAction): boolean
     }
 }
 
-/** Chooses end-game scoring, a Builder bonus, or the ordinary next-player transition. */
+/** Resolves turn completion. */
 export function resolveTurnCompletion({
     completedTileTurn,
     tileDeckIsEmpty,
@@ -372,7 +372,7 @@ export function resolveTurnCompletion({
     return { type: 'next-player' };
 }
 
-/** Selects the first blocking action for the active player's turn. */
+/** Resolves turn start action. */
 export function resolveTurnStartAction({
     currentPlayerId,
     dragonPlayerId,

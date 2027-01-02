@@ -27,11 +27,13 @@ export interface TilePlacementManagerHost {
 }
 
 export class TilePlacementManager {
+    /** Initializes tile placement coordination. */
     constructor(
         private readonly host: TilePlacementManagerHost,
         private readonly enclosure: EnclosureManager,
     ) {}
 
+    /** Places the selected tile on the board. */
     place(x: number, y: number): PlacementResult {
         if (this.host.gameOver || this.host.turnAction.type !== 'draw-or-place-tile') {
             return { placed: false };

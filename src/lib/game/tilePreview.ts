@@ -3,7 +3,7 @@ import { canPlaceTile } from '#lib/game/tilePlacement.ts';
 import { getOccupiedTileCells, getRotatedTileOriginOffset } from '#lib/game/placement.ts';
 import type { PlacedTile, TileDefinition } from '#lib/types/tiles.ts';
 
-/** Resolves a dragged tile pointer into a candidate board placement. */
+/** Returns tile placement preview. */
 export function getTilePlacementPreview(
     dragPosition: { x: number; y: number } | null,
     boardRect: DOMRect | null,
@@ -41,7 +41,7 @@ export function getTilePlacementPreview(
     return touchesCandidate ? candidatePlacement : null;
 }
 
-/** Checks whether a previewed tile may be committed to the board. */
+/** Checks whether a tile preview is valid for placement. */
 export function isTilePreviewValid(
     previewPlacement: PlacedTile | null,
     placedTiles: PlacedTile[],

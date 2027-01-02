@@ -55,27 +55,6 @@ import { SetupService } from '#lib/state/setupService.ts';
 import { PlayerManager } from '#lib/state/playerManager.ts';
 import { copyGameSnapshot, parseGameSnapshot } from '#lib/state/gameSnapshot.ts';
 import { getActiveControlPlayer, getInterruptOwner, initializePlayers } from '#lib/game/players.ts';
-import type { DeckManagerHost } from '#lib/state/deckManager.svelte.ts';
-import type { DragonFairyManagerHost } from '#lib/state/dragonFairyManager.svelte.ts';
-import type { DrawPhaseHost } from '#lib/state/drawPhaseCoordinator.ts';
-import type { EnclosureManagerHost } from '#lib/state/enclosureManager.svelte.ts';
-import type { MeepleManagerHost } from '#lib/state/meepleManager.svelte.ts';
-import type { PostPlacementManagerHost } from '#lib/state/postPlacementManager.svelte.ts';
-import type { ScoringPresentationManagerHost } from '#lib/state/scoringPresentationManager.svelte.ts';
-import type { TilePlacementManagerHost } from '#lib/state/tilePlacementManager.svelte.ts';
-import type { TowerThiefManagerHost } from '#lib/state/towerThiefManager.svelte.ts';
-import type { TurnLifecycleHost } from '#lib/state/turnLifecycle.ts';
-
-type GameInternalHost = DeckManagerHost &
-    DragonFairyManagerHost &
-    DrawPhaseHost &
-    EnclosureManagerHost &
-    MeepleManagerHost &
-    PostPlacementManagerHost &
-    ScoringPresentationManagerHost &
-    TilePlacementManagerHost &
-    TowerThiefManagerHost &
-    TurnLifecycleHost;
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -105,60 +84,42 @@ export class GameState {
     gameOver = $state(false);
     endGameScoringResolved = false;
     endGameTownHallPlacementActive = $state(false);
-    private readonly internalHost = new Proxy(this, {
-        get: (target, property) => {
-            if (property === 'advanceTurn') return () => this.#advanceTurn();
-            if (property === 'resolvePostPlacementScoring')
-                return () => this.#resolvePostPlacementScoring();
-            if (property === 'resolveEndGameScoring') return () => this.#resolveEndGameScoring();
-            if (property === 'removePlacedTileFromDeck')
-                return () => this.#removePlacedTileFromDeck();
-            if (property === 'clearTileSource') return () => this.#clearTileSource();
-            if (property === 'clearNextTileChoice') return () => this.#clearNextTileChoice();
-            if (property === 'transitionTo')
-                return (action: TurnAction) => this.#transitionTo(action);
-            const value = Reflect.get(target, property, target);
-            return typeof value === 'function' ? value.bind(target) : value;
-        },
-        set: (target, property, value) => Reflect.set(target, property, value, target),
-    }) as unknown as GameInternalHost;
-    private readonly turnLifecycle = new TurnLifecycle(this.internalHost);
-    private readonly drawPhaseCoordinator = new DrawPhaseCoordinator(this.internalHost);
-    private readonly deckManager = new DeckManager(this.internalHost);
-    private readonly towerThiefManager = new TowerThiefManager(this.internalHost);
-    private readonly dragonFairyManager = new DragonFairyManager(this.internalHost);
-    private readonly enclosureManager = new EnclosureManager(this.internalHost);
-    private readonly meepleManager = new MeepleManager(this.internalHost, this.enclosureManager);
-    private readonly postPlacementManager = new PostPlacementManager(this.internalHost);
-    private readonly scoringPresentationManager = new ScoringPresentationManager(this.internalHost);
+    private readonly turnLifecycle = new TurnLifecycle(this);
+    private readonly drawPhaseCoordinator = new DrawPhaseCoordinator(this);
+    private readonly deckManager = new DeckManager(this);
+    private readonly towerThiefManager = new TowerThiefManager(this);
+    private readonly dragonFairyManager = new DragonFairyManager(this);
+    private readonly enclosureManager = new EnclosureManager(this);
+    private readonly meepleManager = new MeepleManager(this, this.enclosureManager);
+    private readonly postPlacementManager = new PostPlacementManager(this);
+    private readonly scoringPresentationManager = new ScoringPresentationManager(this);
     private readonly setupService = new SetupService();
     private readonly playerManager = new PlayerManager(this);
-    private readonly tilePlacementManager = new TilePlacementManager(
-        this.internalHost,
-        this.enclosureManager,
-    );
+    private readonly tilePlacementManager = new TilePlacementManager(this, this.enclosureManager);
 
-    /** Returns the exact blocking action that the UI may currently resolve. */
+    /** Returns turn action. */
     get turnAction(): TurnAction {
         return this.currentTurnAction;
     }
 
-    /** Returns the Dragon's board position, or null while it is in the play area or held. */
+    /** Returns dragon. */
     get dragon(): DragonState | null {
         return this.playArea.dragon.type === 'board' ? this.playArea.dragon.state : null;
     }
 
+    /** Updates dragon. */
     set dragon(state: DragonState | null) {
         this.playArea.dragon = state === null ? { type: 'play-area' } : { type: 'board', state };
     }
 
-    /** Returns the player holding the Dragon, or null when it is elsewhere. */
+    /** Returns dragon player id. */
     get dragonPlayerId(): string | null {
         return this.playArea.dragon.type === 'held-by-player'
             ? this.playArea.dragon.playerId
             : null;
     }
 
+    /** Updates dragon player id. */
     set dragonPlayerId(playerId: string | null) {
         if (playerId) {
             this.playArea.dragon = { type: 'held-by-player', playerId };
@@ -167,59 +128,65 @@ export class GameState {
         }
     }
 
-    /** Returns the Meeple carrying the Fairy, or null when the Fairy is available. */
+    /** Returns fairy meeple id. */
     get fairyMeepleId(): string | null {
         return this.playArea.fairy.type === 'carried-by-meeple'
             ? this.playArea.fairy.meepleId
             : null;
     }
 
+    /** Updates fairy meeple id. */
     set fairyMeepleId(meepleId: string | null) {
         this.playArea.fairy =
             meepleId === null ? { type: 'play-area' } : { type: 'carried-by-meeple', meepleId };
     }
 
+    /** Returns tower floor tokens remaining. */
     get towerFloorTokensRemaining(): number {
         return this.playArea.towerFloorTokensRemaining;
     }
 
+    /** Updates tower floor tokens remaining. */
     set towerFloorTokensRemaining(count: number) {
         this.playArea.towerFloorTokensRemaining = count;
     }
 
+    /** Returns scorecard tile. */
     get scorecardTile(): TileDefinition | null {
         return this.playArea.stolenTile;
     }
 
+    /** Updates scorecard tile. */
     set scorecardTile(tile: TileDefinition | null) {
         this.playArea.stolenTile = tile;
     }
 
-    /** Returns the end-game points awarded for each remaining Watchman. */
+    /** Returns end game watchman points. */
     get endGameWatchmanPoints(): number {
         return this.towerThiefManager.endGameWatchmanPoints;
     }
 
-    /** Returns the expansion's player-owned town hall tile, if configured. */
+    /** Returns town hall tile. */
     get townHallTile(): TileDefinition | null {
         return this.options.townHallTile ?? null;
     }
 
+    /** Returns repeat draw deck. */
     get repeatDrawDeck(): boolean {
         return this.options.repeatDrawDeck ?? false;
     }
 
-    /** Returns the player whose turn is active, or null before players are initialized. */
+    /** Returns current player. */
     get currentPlayer(): Player | null {
         return this.players[this.currentPlayerIndex] ?? null;
     }
 
-    /** Returns the player whose tile turn is in progress. */
+    /** Returns turn owner. */
     getTurnOwner(): Player | null {
         return this.currentPlayer;
     }
 
-    /** Returns the player responsible for the current blocking interrupt, if any. */
+    /** Returns interrupt owner. */
     getInterruptOwner(): Player | null {
         return getInterruptOwner(
             this.players,
@@ -229,7 +196,7 @@ export class GameState {
         );
     }
 
-    /** Returns the interrupt owner, or the turn owner when no interrupt is active. */
+    /** Returns active control player. */
     getActiveControlPlayer(): Player | null {
         return getActiveControlPlayer(
             this.players,
@@ -239,12 +206,12 @@ export class GameState {
         );
     }
 
-    /** Returns the score event currently waiting to be presented. */
+    /** Returns active score event. */
     get activeScoreEvent(): ScoreEvent | null {
         return this.scoreEvents[0] ?? null;
     }
 
-    /** Places the starting tile and retains the tile catalog for deck setup. */
+    /** Initializes the game state and starting tile. */
     constructor(
         private readonly baseTiles: TileDefinition[],
         readonly startingTile: TileDefinition,
@@ -275,44 +242,44 @@ export class GameState {
         this.towers = towerResult.towers;
     }
 
-    /** Returns the next undrawn tile, or null when the deck is empty. */
+    /** Returns next tile. */
     get nextTile(): TileDefinition | null {
         return this.deckManager.nextTile;
     }
 
-    /** Returns the pending tile choice when the Dragon & Fairy river end is next. */
+    /** Returns next tile choice. */
     get nextTileChoice(): TileChoiceDefinition | null {
         return this.deckManager.nextTileChoice;
     }
 
-    /** Selects a variant for the pending river-end piece. */
+    /** Chooses next tile choice. */
     chooseNextTileChoice(tileId: string): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.chooseNextTileChoice(tileId);
     }
 
-    /** Selects the ordinary draw or the active player's Town Hall for this turn. */
+    /** Chooses tile source. */
     chooseTileSource(source: 'draw' | 'townHall'): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.chooseTileSource(source);
     }
 
-    /** Reports whether the selected expansion rules permit a base feature type. */
+    /** Checks whether the selected expansions allow Meeple placement on a feature. */
     canPlaceMeepleOnFeatureType(featureType: FeatureType): boolean {
         return this.meepleManager.canPlaceFeature(featureType);
     }
 
-    /** Checks whether at least one meeple type can be placed on a pending feature. */
+    /** Reports whether a Meeple placement choice is available. */
     hasMeeplePlacementChoice(reference: MeeplePlacementTarget): boolean {
         return this.meepleManager.hasMeeplePlacementChoice(reference);
     }
 
-    /** Returns every legal board target for the current Meeple placement action. */
+    /** Returns meeple placement targets. */
     getMeeplePlacementTargets(): MeeplePlacementTarget[] {
         return this.meepleManager.getMeeplePlacementTargets();
     }
 
-    /** Calculates all legal targets and their meeple options in one board traversal. */
+    /** Returns meeple placement choices. */
     getMeeplePlacementChoices(): {
         target: MeeplePlacementTarget;
         options: MeeplePlacementOptions;
@@ -320,35 +287,35 @@ export class GameState {
         return this.meepleManager.getMeeplePlacementChoices();
     }
 
-    /** Returns the valid absolute board directions for the pending dragon placement. */
+    /** Returns dragon direction options. */
     getDragonDirectionOptions(): Direction[] {
         return this.dragonFairyManager.getDragonDirectionOptions();
     }
 
-    /** Returns all board cells where the held dragon may be redeployed. */
+    /** Returns held dragon hoard choices. */
     getHeldDragonHoardChoices(): { x: number; y: number }[] {
         return this.dragonFairyManager.getHeldDragonHoardChoices();
     }
 
-    /** Selects the hoard for a dragon currently held by a player. */
+    /** Chooses held dragon hoard. */
     chooseHeldDragonHoard(cellX: number, cellY: number): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.chooseHeldDragonHoard(cellX, cellY);
     }
 
-    /** Orients a hoard or sweep destination, triggering the next dragon action when needed. */
+    /** Places dragon. */
     placeDragon(direction: Direction): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.placeDragon(direction);
     }
 
-    /** Confirms a dragon-symbol draw and starts its first sweep. */
+    /** Confirms dragon symbol. */
     confirmDragonSymbol(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.confirmSymbol();
     }
 
-    /** Creates and shuffles the draw deck, then marks it ready. */
+    /** Initializes deck. */
     initializeDeck(): void {
         this.deckManager.initialize(
             this.openingTiles,
@@ -361,20 +328,20 @@ export class GameState {
         this.beginCurrentPlayerTurn();
     }
 
-    /** Initializes a setup atomically through the domain boundary. */
+    /** Initializes setup. */
     initializeSetup(playerCount: number): void {
         this.setupService.validatePlayerCount(playerCount);
         this.initializePlayers(playerCount);
         this.initializeDeck();
     }
 
-    /** Initializes numbered players and their starting sets of meeples. */
+    /** Initializes players. */
     initializePlayers(playerCount: number): void {
         this.setupService.validatePlayerCount(playerCount);
         this.playerManager.initialize(playerCount, this.selectedExpansionIds);
     }
 
-    /** Creates a plain, serializable copy of the active game state. */
+    /** Creates snapshot. */
     createSnapshot(): GameSnapshot {
         const snapshot: GameSnapshot = {
             setup: {
@@ -411,7 +378,7 @@ export class GameState {
         return copyGameSnapshot(snapshot);
     }
 
-    /** Restores and validates an unknown snapshot value. */
+    /** Restores snapshot. */
     restoreSnapshot(snapshot: unknown): void {
         const plain = parseGameSnapshot(snapshot);
 
@@ -478,7 +445,7 @@ export class GameState {
         this.enclosureManager.restoreContinuation(plain.enclosureContinuation);
     }
 
-    /** Completes the Dragon-hoard blocking action and advances the turn. */
+    /** Completes turn. */
     completeTurn(): boolean {
         if (
             !this.isCurrentTurnActionValid() ||
@@ -492,129 +459,128 @@ export class GameState {
         return true;
     }
 
-    /** Confirms the builder double turn and starts its second tile placement. */
+    /** Confirms builder double turn. */
     confirmBuilderDoubleTurn(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.turnLifecycle.confirmBuilderDoubleTurn();
     }
 
-    /** Acknowledges an automatic tower effect and continues to its next turn phase. */
+    /** Confirms tower effect. */
     confirmTowerEffect(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.towerThiefManager.confirmEffect();
     }
 
-    /** Returns the valid tower choices for the active thief floor selection. */
+    /** Returns thief tower floor targets. */
     getThiefTowerFloorTargets(): TowerState[] {
         return this.towerThiefManager.getThiefTowerFloorTargets();
     }
 
-    /** Applies a validated thief floor selection and proceeds to Watchman resolution. */
+    /** Confirms thief tower floor selection. */
     confirmThiefTowerFloorSelection(selectedTowerKeys: readonly string[]): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.towerThiefManager.confirmThiefTowerFloorSelection(selectedTowerKeys);
     }
 
-    /** Places a meeple on a feature of the tile just placed. */
+    /** Places meeple. */
     placeMeeple(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.meepleManager.place(target, meepleTypes);
     }
 
-    /** Synchronizes tower watchman references with the authoritative board placements. */
+    /** Synchronizes tower meeple occupancy. */
     syncTowerMeepleOccupancy(): void {
         this.towerThiefManager.syncMeepleOccupancy();
     }
 
-    /** Returns available primary and additional meeple choices for a feature. */
+    /** Returns meeple placement options. */
     getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
         return this.meepleManager.getMeeplePlacementOptions(target);
     }
 
-    /** Validates a requested meeple combination and resolves the meeples to place. */
-    /** Ends the current turn without placing a meeple. */
+    /** Skips meeple. */
     skipMeeple(): void {
         if (!this.isCurrentTurnActionValid()) return;
         this.meepleManager.skip();
     }
 
-    /** Lists the legal regular Meeples for the active Mayor interrupt. */
+    /** Returns mayor replacement targets. */
     getMayorReplacementTargets(): MayorReplacementTarget[] {
         return this.enclosureManager.getMayorReplacementTargets();
     }
 
-    /** Replaces one opponent regular Meeple and continues through the Mayor queue. */
+    /** Resolves mayor replacement. */
     resolveMayorReplacement(targetMeepleId: string): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.resolveMayorReplacement(targetMeepleId);
     }
 
-    /** Declines the current Mayor replacement and continues through the queue. */
+    /** Skips mayor replacement. */
     skipMayorReplacement(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.skipMayorReplacement();
     }
 
-    /** Resolves the active Scarecrow choice and continues the shared enclosure queue. */
+    /** Resolves scarecrow. */
     resolveScarecrow(resolution: ScarecrowResolution): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.resolveScarecrow(resolution);
     }
 
-    /** Returns surviving scoring followers owned by the active player. */
+    /** Returns fairy placement targets. */
     getFairyPlacementTargets(): FairyPlacementTarget[] {
         return this.dragonFairyManager.getFairyTargets();
     }
 
-    /** Assigns the fairy to a surviving follower owned by the active player. */
+    /** Places fairy. */
     placeFairy(meepleId: string): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.dragonFairyManager.placeFairy(meepleId);
     }
 
-    /** Continues the turn without assigning the available fairy. */
+    /** Skips fairy. */
     skipFairy(): void {
         if (!this.isCurrentTurnActionValid()) return;
         this.dragonFairyManager.skipFairy();
     }
 
-    /** Resolves one pig's optional farmer return, then advances when the queue is empty. */
+    /** Resolves pig decision. */
     resolvePigDecision(returnFarmer: boolean): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.postPlacementManager.resolvePig(returnFarmer);
     }
 
-    /** Resolves the active Messenger decision by returning it or moving it to a target. */
+    /** Resolves messenger. */
     resolveMessenger(targetKey: string | null): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.postPlacementManager.resolveMessenger(targetKey);
     }
 
-    /** Presents the next score event, or advances once the queue is exhausted. */
+    /** Continues scoring. */
     continueScoring(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.scoringPresentationManager.continue();
     }
 
-    /** Finishes score presentation without changing the already-applied game result. */
+    /** Finishes scoring. */
     finishScoring(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.scoringPresentationManager.finish();
     }
 
-    /** Counts available meeples by type for the supplied player. */
+    /** Returns available meeple counts. */
     getAvailableMeepleCounts(player: Player): { type: MeepleType; count: number }[] {
         if (!this.players.includes(player)) {
             throw new TypeError('Player does not belong to this GameState');
         }
-        return this.playerManager.getAvailableCounts(
+        return this.playerManager.getAvailableMeepleCounts(
             player,
             this.getDisplayPlacedTiles(),
             this.pendingBuilderDoubleTurn?.meepleIds,
         );
     }
 
-    /** Rotates the next tile by 90 degrees. */
+    /** Rotates the next tile. */
     rotateTile(direction: 'clockwise' | 'anticlockwise' = 'clockwise'): void {
         if (
             !this.isCurrentTurnActionValid() ||
@@ -626,7 +592,7 @@ export class GameState {
         this.rotation = this.rotation + (direction === 'clockwise' ? 90 : -90);
     }
 
-    /** Places the next tile, advances the deck, and begins meeple placement. */
+    /** Places next tile. */
     placeNextTile(x: number, y: number): PlacementResult {
         if (!this.isCurrentTurnActionValid()) return { placed: false };
         const result = this.tilePlacementManager.place(x, y);
@@ -634,7 +600,7 @@ export class GameState {
         return result;
     }
 
-    /** Resolves the single highest-priority draw interrupt. */
+    /** Resolves draw interrupt. */
     resolveDrawInterrupt(includeDragonSymbols = true): void {
         if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') {
             return;
@@ -652,36 +618,41 @@ export class GameState {
         }
     }
 
+    /** Resolves unplaceable draw. */
     resolveUnplaceableDraw(): void {
         if (this.gameOver || this.turnAction.type !== 'draw-or-place-tile') return;
         this.deckManager.interruptIfUnplaceable();
     }
 
+    /** Discards unplaceable tile. */
     discardUnplaceableTile(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.discardUnplaceableTile();
     }
 
-    /** Resolves draw-time effects explicitly; primarily used by specialized game modes. */
+    /** Resolves draw effects. */
     resolveDrawEffects(): void {
         this.resolveDrawInterrupt();
     }
 
+    /** Clears the selected river-end tile choice. */
     #clearNextTileChoice(): void {
         this.deckManager.selectedChoice = null;
     }
 
+    /** Replaces thief draw. */
     replaceThiefDraw(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.deckManager.replaceThiefDraw();
     }
 
+    /** Continues enclosure interrupt. */
     continueEnclosureInterrupt(): boolean {
         if (!this.isCurrentTurnActionValid()) return false;
         return this.enclosureManager.continue();
     }
 
-    /** Completes Watchman scoring and queues the thief effect acknowledgement. */
+    /** Resolves thief effect. */
     resolveThiefEffect(watchmanPoints: number, floorsAdded: number): void {
         const tile = this.nextTile;
         if (
@@ -694,7 +665,42 @@ export class GameState {
         this.towerThiefManager.resolveThiefEffect(tile, watchmanPoints, floorsAdded);
     }
 
-    /** Scores and returns meeples from features completed by the pending tile. */
+    /** Resolves post-placement scoring. */
+    resolvePostPlacementScoring(): void {
+        this.#resolvePostPlacementScoring();
+    }
+
+    /** Advances the active turn. */
+    advanceTurn(): void {
+        this.#advanceTurn();
+    }
+
+    /** Resolves end-game scoring. */
+    resolveEndGameScoring(): void {
+        this.#resolveEndGameScoring();
+    }
+
+    /** Removes the placed tile from the deck. */
+    removePlacedTileFromDeck(): void {
+        this.#removePlacedTileFromDeck();
+    }
+
+    /** Clears the selected tile source. */
+    clearTileSource(): void {
+        this.#clearTileSource();
+    }
+
+    /** Clears the selected next tile choice. */
+    clearNextTileChoice(): void {
+        this.#clearNextTileChoice();
+    }
+
+    /** Applies a turn-state transition. */
+    transitionTo(action: TurnAction): void {
+        this.#transitionTo(action);
+    }
+
+    /** Resolves scoring for features completed by the placed tile. */
     #resolvePostPlacementScoring(): void {
         const placedTile = this.pendingMeepleTile;
         const authoritativeTile =
@@ -708,36 +714,38 @@ export class GameState {
         this.postPlacementManager.resolvePostPlacementScoring(authoritativeTile);
     }
 
-    /** Advances to the next blocking action or completes the current turn. */
+    /** Advances to the next turn action or completes the turn. */
     #advanceTurn(): void {
         this.turnLifecycle.advanceTurn();
     }
 
-    /** Calculates final scores once and queues the result for presentation. */
+    /** Resolves end-game scoring once. */
     #resolveEndGameScoring(): void {
         this.turnLifecycle.resolveEndGameScoring();
     }
 
+    /** Removes the placed tile from the deck when reuse is disabled. */
     #removePlacedTileFromDeck(): void {
         this.tileDeck = removePlacedDeckEntry(this.tileDeck, this.options.repeatDrawDeck ?? false);
     }
 
+    /** Reports whether end-game scoring is enabled. */
     isEndGameScoringEnabled(): boolean {
         return this.options.enableEndGameScoring !== false;
     }
 
-    /** Applies shared turn-start interrupts for ordinary and builder turns. */
+    /** Begins current player turn. */
     private beginCurrentPlayerTurn(): void {
         this.turnLifecycle.beginCurrentPlayerTurn();
     }
 
-    /** Clears a completed turn's source selection before the next turn starts. */
+    /** Clears the tile source and resets rotation. */
     #clearTileSource(): void {
         this.deckManager.clearTileSource();
         this.rotation = 0;
     }
 
-    /** Centralizes all blocking-action transitions made by the turn state. */
+    /** Applies a validated turn-state transition. */
     #transitionTo(action: TurnAction): void {
         const context = this.getTurnTransitionContext();
         if (
@@ -751,10 +759,12 @@ export class GameState {
         this.currentTurnAction = action;
     }
 
+    /** Checks whether the current turn action remains valid. */
     private isCurrentTurnActionValid(): boolean {
         return isValidTurnActionPayload(this.currentTurnAction, this.getTurnTransitionContext());
     }
 
+    /** Validates snapshot ownership. */
     private validateSnapshotOwnership(snapshot: GameSnapshot): void {
         const expectedPlayers =
             this.players.length > 0
@@ -788,6 +798,7 @@ export class GameState {
             ...this.towerTiles,
             ...(this.options.townHallTile ? [this.options.townHallTile] : []),
         ];
+        /** Reports whether a tile belongs to this game's configured catalog. */
         const ownsTile = (tile: TileDefinition) =>
             knownTiles.some((known) => this.haveSameSerializableValue(tile, known));
         const snapshotTiles = [
@@ -803,10 +814,12 @@ export class GameState {
         }
     }
 
+    /** Compares values through their serialized representation. */
     private haveSameSerializableValue(first: unknown, second: unknown): boolean {
         return JSON.stringify(first) === JSON.stringify(second);
     }
 
+    /** Returns turn transition context. */
     private getTurnTransitionContext(): TurnTransitionContext {
         const enclosureDecision = this.pendingEnclosureDecisions[0] ?? null;
         const mayorDecision = enclosureDecision?.type === 'mayor' ? enclosureDecision : null;
@@ -852,12 +865,12 @@ export class GameState {
         };
     }
 
-    /** Starts tile source selection, or resumes a draw that was already selected. */
+    /** Begins tile placement. */
     beginTilePlacement(includeDragonSymbols = true): void {
         this.deckManager.beginTilePlacement(includeDragonSymbols);
     }
 
-    /** Shows score-event meeples until their removal is confirmed by the player. */
+    /** Returns display placed tiles. */
     getDisplayPlacedTiles(): PlacedTile[] {
         return getDisplayPlacedTiles(this.placedTiles, this.scoreEvents);
     }

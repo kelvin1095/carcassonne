@@ -27,7 +27,7 @@ export interface FinalScoringResult {
     scoreEvent: ScoreEvent | null;
 }
 
-/** Scores every unfinished feature and every field for completed cities at game end. */
+/** Calculates final end-game feature scores. */
 export function scoreEndGame(
     players: Player[],
     placedTiles: PlacedTile[],
@@ -73,7 +73,7 @@ export function scoreEndGame(
     };
 }
 
-/** Calculates end-game scores once and builds the event used to present the result. */
+/** Resolves final scoring. */
 export function resolveFinalScoring({
     players,
     placedTiles,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameState } from './game.svelte.ts';
-import { roadTile } from './__test__/gameTestHelpers.ts';
+import { roadTile } from './__tests__/gameTestHelpers.ts';
 
 describe('game command boundaries', () => {
     it('rejects a forged Meeple target without changing state', () => {

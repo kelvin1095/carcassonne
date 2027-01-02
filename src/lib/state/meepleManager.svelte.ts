@@ -31,24 +31,29 @@ export interface MeepleManagerHost {
 }
 
 export class MeepleManager {
+    /** Initializes Meeple placement coordination. */
     constructor(
         private readonly host: MeepleManagerHost,
         private readonly enclosure: EnclosureManager,
     ) {}
 
+    /** Checks whether a feature type permits Meeple placement. */
     canPlaceFeature(featureType: import('#lib/types/tiles.ts').FeatureType): boolean {
         return canPlaceMeepleOnFeatureType(this.host.selectedExpansionIds, featureType);
     }
 
+    /** Reports whether a Meeple placement choice is available. */
     hasMeeplePlacementChoice(reference: MeeplePlacementTarget): boolean {
         const context = this.getContext(reference);
         return context !== null && context.options.primary.length > 0;
     }
 
+    /** Returns meeple placement targets. */
     getMeeplePlacementTargets(): MeeplePlacementTarget[] {
         return this.getMeeplePlacementChoices().map(({ target }) => target);
     }
 
+    /** Returns meeple placement choices. */
     getMeeplePlacementChoices(): {
         target: MeeplePlacementTarget;
         options: MeeplePlacementOptions;
@@ -75,10 +80,12 @@ export class MeepleManager {
         });
     }
 
+    /** Returns meeple placement options. */
     getMeeplePlacementOptions(target: MeeplePlacementTarget): MeeplePlacementOptions {
         return this.getContext(target)?.options ?? { primary: [], additional: [] };
     }
 
+    /** Places Meeples on the current feature target. */
     place(target: MeeplePlacementTarget, meepleTypes: MeepleType[]): boolean {
         const pendingTile = this.host.pendingMeepleTile;
         const context = this.getContext(target);
@@ -142,6 +149,7 @@ export class MeepleManager {
         return true;
     }
 
+    /** Skips Meeple placement and advances the turn. */
     skip(): void {
         const pendingTile = this.host.pendingMeepleTile;
         if (
@@ -156,6 +164,7 @@ export class MeepleManager {
         this.host.advanceTurn();
     }
 
+    /** Returns context. */
     private getContext(target: MeeplePlacementTarget): {
         availableMeeples: ReturnType<typeof getAvailableMeeplesForPlacement>;
         target: MeeplePlacementTarget;

@@ -24,8 +24,10 @@ export interface DrawPhaseHost {
 
 /** Resolves draw-time Dragon and Tower/Thief interruptions in priority order. */
 export class DrawPhaseCoordinator {
+    /** Initializes draw-interruption coordination. */
     constructor(private readonly host: DrawPhaseHost) {}
 
+    /** Resolves the highest-priority draw interruption. */
     resolve(includeDragonSymbols = true): void {
         if (this.host.gameOver || this.host.turnAction.type !== 'draw-or-place-tile') {
             return;

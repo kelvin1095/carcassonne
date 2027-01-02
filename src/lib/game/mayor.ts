@@ -17,6 +17,7 @@ export interface MayorReplacementTarget {
     carriesFairy: boolean;
 }
 
+/** Returns placed meeples. */
 function getPlacedMeeples(players: Player[]): Map<string, { playerId: string; type: string }> {
     return new Map(
         players.flatMap((player) =>
@@ -25,7 +26,7 @@ function getPlacedMeeples(players: Player[]): Map<string, { playerId: string; ty
     );
 }
 
-/** Checks whether every orthogonal board cell around a Meeple segment is occupied. */
+/** Checks whether a Mayor's placement creates an enclosure. */
 export function isMayorPlacementEnclosed(
     placedTiles: readonly PlacedTile[],
     cellX: number,
@@ -34,7 +35,7 @@ export function isMayorPlacementEnclosed(
     return isMeeplePlacementEnclosed(placedTiles, cellX, cellY);
 }
 
-/** Finds Mayors whose own tile just changed from open to enclosed. */
+/** Returns mayors activated by tile placement. */
 export function getMayorsActivatedByTilePlacement({
     beforePlacedTiles,
     placedTiles,
@@ -62,7 +63,7 @@ export function getMayorsActivatedByTilePlacement({
     );
 }
 
-/** Builds the one-time interrupt for a Mayor placed on an already enclosed tile. */
+/** Returns mayor decision for placement. */
 export function getMayorDecisionForPlacement({
     placedTiles,
     mayorMeepleId,
@@ -86,6 +87,7 @@ export function getMayorDecisionForPlacement({
     return null;
 }
 
+/** Finds mayor placement. */
 function findMayorPlacement(placedTiles: readonly PlacedTile[], mayorMeepleId: string) {
     for (const tile of placedTiles) {
         const placement = tile.meeplePlacements.find(({ meepleId }) => meepleId === mayorMeepleId);
@@ -94,7 +96,7 @@ function findMayorPlacement(placedTiles: readonly PlacedTile[], mayorMeepleId: s
     return null;
 }
 
-/** Returns opponent regular Meeples in the Mayor's complete connected city. */
+/** Returns mayor replacement targets. */
 export function getMayorReplacementTargets({
     placedTiles,
     players,
@@ -178,7 +180,7 @@ export interface MayorReplacementResult {
     fairyMeepleId: string | null;
 }
 
-/** Replaces one eligible opponent regular Meeple with an available regular Meeple from the Mayor owner. */
+/** Applies mayor replacement. */
 export function applyMayorReplacement({
     placedTiles,
     players,

@@ -3,7 +3,7 @@ import type { PlacedTile } from '#lib/types/tiles.ts';
 import type { Player } from '#lib/types/player.ts';
 import { meepleDefinitions } from '#lib/data/meeples.ts';
 
-/** Finds every player tied for the highest meeple weight in a component. */
+/** Returns feature scoring player ids. */
 export function getFeatureScoringPlayerIds(
     players: Player[],
     component: FeatureComponent,
@@ -55,7 +55,7 @@ export function getFeatureScoringPlayerIds(
     );
 }
 
-/** Awards points to every player tied for the highest meeple weight in a component. */
+/** Awards majority points for a completed feature. */
 export function awardFeaturePoints(
     players: Player[],
     component: FeatureComponent,
@@ -69,7 +69,7 @@ export function awardFeaturePoints(
     );
 }
 
-/** Removes meeples from every tile feature in a completed component. */
+/** Returns Meeples from a completed feature to their owners. */
 export function returnCompletedFeatureMeeples(
     placedTiles: PlacedTile[],
     component: FeatureComponent,

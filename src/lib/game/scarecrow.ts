@@ -6,6 +6,7 @@ import { getAvailableMeeplesForPlacement } from '#lib/game/meeplePlacement.ts';
 
 export type ScarecrowResolution = 'replace' | 'lay-down' | 'return';
 
+/** Returns placed meeples. */
 function getPlacedMeeples(players: readonly Player[]) {
     return new Map(
         players.flatMap((player) =>
@@ -14,6 +15,7 @@ function getPlacedMeeples(players: readonly Player[]) {
     );
 }
 
+/** Finds scarecrow placement. */
 function findScarecrowPlacement(
     placedTiles: readonly PlacedTile[],
     scarecrowMeepleId: string,
@@ -27,7 +29,7 @@ function findScarecrowPlacement(
     return null;
 }
 
-/** Finds standing Scarecrows whose segment just changed from open to enclosed. */
+/** Returns scarecrows activated by tile placement. */
 export function getScarecrowsActivatedByTilePlacement({
     beforePlacedTiles,
     placedTiles,
@@ -56,7 +58,7 @@ export function getScarecrowsActivatedByTilePlacement({
     );
 }
 
-/** Builds the one-time interrupt for a Scarecrow placed on an already enclosed segment. */
+/** Returns scarecrow decision for placement. */
 export function getScarecrowDecisionForPlacement({
     placedTiles,
     scarecrowMeepleId,
@@ -85,7 +87,7 @@ export interface ScarecrowResolutionResult {
     fairyMeepleId: string | null;
 }
 
-/** Resolves the three allowed Scarecrow choices for its owner. */
+/** Applies scarecrow resolution. */
 export function applyScarecrowResolution({
     placedTiles,
     players,

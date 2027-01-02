@@ -3,7 +3,7 @@ import { baseGameTiles } from '#lib/data/baseGameTiles.ts';
 import { GameState } from './game.svelte.ts';
 import type { SingleTileDefinition } from '#lib/types/tiles.ts';
 import { createTile } from '../game/__tests__/factories.ts';
-import { getPendingMeeplePlacementTarget, roadTile } from './__test__/gameTestHelpers.ts';
+import { getPendingMeeplePlacementTarget, roadTile } from './__tests__/gameTestHelpers.ts';
 
 describe('messenger and meeple game turns', () => {
     it('places an available meeple on an unoccupied connected feature', () => {

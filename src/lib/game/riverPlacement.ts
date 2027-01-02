@@ -23,12 +23,15 @@ interface RiverGraphEntry {
     neighbours: Map<string, number>;
 }
 
+/** Creates a coordinate key for a river graph point. */
 const pointKey = ({ x, y }: RiverPoint): string => `${x},${y}`;
 
+/** Converts a rotated river segment into a graph point. */
 function segmentPoint(segment: RotatedTileSegment): RiverPoint {
     return { x: segment.x + 0.5, y: segment.y + 0.5 };
 }
 
+/** Converts a river edge into a graph point. */
 function edgePoint(segment: RotatedTileSegment, direction: Direction): RiverPoint {
     const centre = segmentPoint(segment);
     if (direction === 'north') return { x: centre.x, y: segment.y };
@@ -37,6 +40,7 @@ function edgePoint(segment: RotatedTileSegment, direction: Direction): RiverPoin
     return { x: segment.x, y: centre.y };
 }
 
+/** Returns river segments. */
 function getRiverSegments(tiles: readonly PlacedTile[]): Map<string, RotatedTileSegment> {
     const riverSegments = new Map<string, RotatedTileSegment>();
     for (const placedTile of tiles) {
@@ -52,6 +56,7 @@ function getRiverSegments(tiles: readonly PlacedTile[]): Map<string, RotatedTile
     return riverSegments;
 }
 
+/** Returns proposed river segments. */
 function getProposedRiverSegments(
     x: number,
     y: number,
@@ -69,6 +74,7 @@ function getProposedRiverSegments(
     return proposed;
 }
 
+/** Adds graph edge. */
 function addGraphEdge(
     graph: Map<string, RiverGraphEntry>,
     first: RiverPoint,
@@ -85,6 +91,7 @@ function addGraphEdge(
     graph.set(secondKey, secondEntry);
 }
 
+/** Builds river point graph. */
 function buildRiverPointGraph(
     segments: Map<string, RotatedTileSegment>,
     sourcePoints: readonly RiverPoint[],
@@ -109,6 +116,7 @@ function buildRiverPointGraph(
     return graph;
 }
 
+/** Finds the shortest weighted river path through the graph. */
 function weightedDijkstra(
     graph: Map<string, RiverGraphEntry>,
     sourcePoints: readonly RiverPoint[],
@@ -130,6 +138,7 @@ function weightedDijkstra(
     return distances;
 }
 
+/** Returns river start segments. */
 function getRiverStartSegments(placedTiles: readonly PlacedTile[]): RotatedTileSegment[] {
     const startTile = placedTiles.find(
         ({ tile }) => tile.category === 'river' && tile.role === 'riverStart',
@@ -160,6 +169,7 @@ function getRiverStartSegments(placedTiles: readonly PlacedTile[]): RotatedTileS
         .slice(0, 1);
 }
 
+/** Returns river source points. */
 function getRiverSourcePoints(
     placedTiles: readonly PlacedTile[],
     startSegments: readonly RotatedTileSegment[],
@@ -185,6 +195,7 @@ function getRiverSourcePoints(
     return startSegments[0] ? [segmentPoint(startSegments[0])] : [];
 }
 
+/** Returns repeated bend directions. */
 function getRepeatedBendDirections(
     startSegments: readonly RotatedTileSegment[],
     existingSegments: Map<string, RotatedTileSegment>,
@@ -255,7 +266,7 @@ function getRepeatedBendDirections(
     return bends;
 }
 
-/** Checks that a river tile continues the river through exactly one open river edge. */
+/** Checks whether two river tiles connect. */
 export function riverTileConnects(
     tile: TileDefinition,
     x: number,

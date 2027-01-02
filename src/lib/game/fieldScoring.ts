@@ -1,7 +1,7 @@
 import type { FeatureComponent } from '#lib/game/feature.ts';
 import type { PlacedTile } from '#lib/types/tiles.ts';
 
-/** Groups city components by their tile and city feature identifiers. */
+/** Returns city components by tile. */
 export function getCityComponentsByTile(
     components: FeatureComponent[],
 ): Map<PlacedTile, Map<string, FeatureComponent>> {
@@ -20,7 +20,7 @@ export function getCityComponentsByTile(
     return cityComponentsByTile;
 }
 
-/** Finds completed cities adjacent to a field component. */
+/** Returns completed cities touching field. */
 export function getCompletedCitiesTouchingField(
     cityComponentsByTile: Map<PlacedTile, Map<string, FeatureComponent>>,
     fieldComponent: FeatureComponent,
