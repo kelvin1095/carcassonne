@@ -6,6 +6,8 @@ import {
     goodsCityTiles,
     roadTile,
 } from './__test__/gameTestHelpers.ts';
+import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
+import { createTile } from '../game/__tests__/factories.ts';
 
 describe('builder and goods game turns', () => {
     it('places a Meeple using a complete placement target', () => {
@@ -156,6 +158,33 @@ describe('builder and goods game turns', () => {
         expect(game.players[0]?.goods).toEqual({ chicken: 1, wheat: 2, cloth: 1 });
         expect(game.players[1]?.goods).toEqual({ chicken: 0, wheat: 0, cloth: 0 });
         expect(game.players[1]?.score).toBe(4);
+    });
+
+    it('awards normal goods when a Town Hall completes a city', () => {
+        const [startingTile] = goodsCityTiles();
+        const game = new GameState(
+            [createTile('next')],
+            startingTile,
+            ['traders-and-builders', 'messengers-and-mayors'],
+            [],
+            undefined,
+            [],
+            { townHallTile },
+        );
+        game.initializePlayers(2);
+        game.initializeDeck();
+        const cityMeeple = game.players[0]!.meeples.find(({ type }) => type === 'regular')!;
+        game.placedTiles[0]!.meeplePlacements = [
+            { meepleId: cityMeeple.id, featureId: 'city', cellX: 0, cellY: 0 },
+        ];
+
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        game.skipMeeple();
+
+        expect(game.players[0]?.goods).toEqual({ chicken: 0, wheat: 2, cloth: 1 });
+        expect(game.players[1]?.goods).toEqual({ chicken: 0, wheat: 0, cloth: 0 });
+        expect(game.players[0]?.score).toBe(2);
     });
 
     it('keeps another player builder in place when the feature is extended', () => {

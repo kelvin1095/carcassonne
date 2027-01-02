@@ -174,6 +174,33 @@ describe('Scarecrow rules', () => {
         ]);
     });
 
+    it('does not replace a Scarecrow with a Large Meeple', () => {
+        const players = initializePlayers(1, ['inns-and-cathedrals', 'messengers-and-mayors']);
+        const scarecrow = players[0]!.meeples.find(({ type }) => type === 'scarecrow')!;
+        const large = players[0]!.meeples.find(({ type }) => type === 'large')!;
+        const board = enclosedFieldBoard();
+        board[0]!.meeplePlacements.push({
+            meepleId: scarecrow.id,
+            featureId: 'field-center',
+            cellX: 0,
+            cellY: 0,
+        });
+
+        const result = applyScarecrowResolution({
+            placedTiles: board,
+            players,
+            decision: {
+                scarecrowMeepleId: scarecrow.id,
+                playerId: players[0]!.id,
+            },
+            resolution: 'replace',
+            fairyMeepleId: null,
+        });
+
+        expect(result?.placedTiles[0]?.meeplePlacements[0]?.meepleId).not.toBe(large.id);
+        expect(result?.placedTiles[0]?.meeplePlacements[0]?.meepleId).toMatch(/^player_1_meeple_/);
+    });
+
     it('returns a Scarecrow directly and rejects replacement without available supply', () => {
         const players = initializePlayers(1, ['messengers-and-mayors']);
         const scarecrow = players[0]!.meeples.find(({ type }) => type === 'scarecrow')!;

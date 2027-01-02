@@ -179,6 +179,37 @@ describe('Mayor rules', () => {
         );
     });
 
+    it('does not replace a Large Meeple with the Mayor ability', () => {
+        const players = initializePlayers(2, ['inns-and-cathedrals', 'messengers-and-mayors']);
+        const board = enclosedCityBoard();
+        const mayor = players[0]!.meeples.find(({ type }) => type === 'mayor')!;
+        const opponentLarge = players[1]!.meeples.find(({ type }) => type === 'large')!;
+        board[0]!.meeplePlacements.push({
+            meepleId: mayor.id,
+            featureId: 'city-center',
+            cellX: 0,
+            cellY: 0,
+        });
+        board[2]!.meeplePlacements.push({
+            meepleId: opponentLarge.id,
+            featureId: 'city-east',
+            cellX: 1,
+            cellY: 0,
+        });
+
+        expect(
+            getMayorReplacementTargets({
+                placedTiles: board,
+                players,
+                decision: {
+                    mayorMeepleId: mayor.id,
+                    playerId: players[0]!.id,
+                },
+                fairyMeepleId: null,
+            }),
+        ).toEqual([]);
+    });
+
     it('replaces an opponent regular Meeple and its attached Builder and Fairy', () => {
         const players = initializePlayers(2, [
             'messengers-and-mayors',

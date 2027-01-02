@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
 import type { ExpansionId } from '#lib/types/game.ts';
-import type { TileDefinition } from '#lib/types/tiles.ts';
 import { GameState } from './game.svelte.ts';
 import { createTile } from '../game/__tests__/factories.ts';
 

@@ -76,6 +76,21 @@ describe('goods scoring', () => {
         ).toBe(players);
     });
 
+    it('awards normal goods on a cathedral city without adding cathedral goods', () => {
+        const players = [player('one', { chicken: 0, wheat: 0, cloth: 0 })];
+        const city: FeatureComponent = {
+            type: 'city',
+            complete: true,
+            features: [placedFeature([{ type: 'cathedral' }, { type: 'wheat' }])],
+        };
+
+        expect(awardCompletedCityGoods(players, city, 'one')[0]?.goods).toEqual({
+            chicken: 0,
+            wheat: 1,
+            cloth: 0,
+        });
+    });
+
     it('scores every non-zero tied majority and omits zero-token ties', () => {
         const players = [
             player('one', { chicken: 1, wheat: 2, cloth: 0 }),

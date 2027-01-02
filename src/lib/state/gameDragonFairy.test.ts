@@ -282,6 +282,105 @@ describe('dragon and fairy game turns', () => {
         expect(game.placedTiles[1]?.meeplePlacements).toEqual([]);
     });
 
+    it('allows a Large Meeple and Builder through a magic portal', () => {
+        const startingTile = roadTile('portal-start', ['west']);
+        const portalTile: SingleTileDefinition = {
+            id: 'portal',
+            image: '',
+            category: 'regular',
+            effect: 'magicPortal',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const game = new GameState([], startingTile, [
+            'dragon-and-fairy',
+            'inns-and-cathedrals',
+            'traders-and-builders',
+        ]);
+        game.initializePlayers(1);
+        game.tileDeck = [portalTile, baseGameTiles[1]!];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        const target = game
+            .getMeeplePlacementTargets()
+            .find(({ tileX, featureId }) => tileX === 0 && featureId === 'road');
+
+        expect(target).toBeDefined();
+        expect(game.getMeeplePlacementOptions(target!)).toEqual({
+            primary: [
+                { type: 'regular', count: 7 },
+                { type: 'large', count: 1 },
+            ],
+            additional: [{ type: 'builder', count: 1 }],
+        });
+        expect(game.placeMeeple(target!, ['large', 'builder'])).toBe(true);
+        const large = game.players[0]!.meeples.find(({ type }) => type === 'large')!;
+        const builder = game.players[0]!.meeples.find(({ type }) => type === 'builder')!;
+        expect(game.placedTiles[0]?.meeplePlacements).toEqual([
+            expect.objectContaining({
+                meepleId: large.id,
+                featureId: 'road',
+            }),
+            expect.objectContaining({
+                meepleId: builder.id,
+                featureId: 'road',
+            }),
+        ]);
+    });
+
+    it('allows a Large Meeple and Pig through a magic portal in a field', () => {
+        const startingTile = roadTile('portal-start', ['west']);
+        startingTile.features.push({
+            id: 'field',
+            type: 'field',
+            edges: [],
+            anchor: { x: 0.5, y: 0.75 },
+            adjacentCityIds: [],
+        });
+        const portalTile: SingleTileDefinition = {
+            id: 'portal',
+            image: '',
+            category: 'regular',
+            effect: 'magicPortal',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        const game = new GameState([], startingTile, [
+            'dragon-and-fairy',
+            'inns-and-cathedrals',
+            'traders-and-builders',
+            'farmers',
+        ]);
+        game.initializePlayers(1);
+        game.tileDeck = [portalTile, baseGameTiles[1]!];
+
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        const target = game
+            .getMeeplePlacementTargets()
+            .find(({ tileX, featureId }) => tileX === 0 && featureId === 'field');
+
+        expect(target).toBeDefined();
+        expect(game.getMeeplePlacementOptions(target!)).toEqual({
+            primary: [
+                { type: 'regular', count: 7 },
+                { type: 'large', count: 1 },
+            ],
+            additional: [{ type: 'pig', count: 1 }],
+        });
+        expect(game.placeMeeple(target!, ['large', 'pig'])).toBe(true);
+
+        const large = game.players[0]!.meeples.find(({ type }) => type === 'large')!;
+        const pig = game.players[0]!.meeples.find(({ type }) => type === 'pig')!;
+        expect(game.placedTiles[0]?.meeplePlacements).toEqual([
+            expect.objectContaining({ meepleId: large.id, featureId: 'field' }),
+            expect.objectContaining({
+                meepleId: pig.id,
+                featureId: 'field',
+                attachedMeepleId: large.id,
+            }),
+        ]);
+    });
+
     it('rejects portal placement on an occupied remote component', () => {
         const startingTile = roadTile('portal-start', ['west']);
         const portalTile: SingleTileDefinition = {

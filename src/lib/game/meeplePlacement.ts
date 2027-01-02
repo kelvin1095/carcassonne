@@ -212,7 +212,6 @@ export function calculateMeeplePlacementChoices({
         const count = availableMeeples.filter(({ type }) => type === 'regular').length;
 
         for (const tower of towers) {
-            const towerKey = `${tower.tileX},${tower.tileY}:${tower.featureId}`;
             if (
                 count === 0 ||
                 tower.height <= 0 ||

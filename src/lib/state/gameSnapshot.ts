@@ -14,7 +14,6 @@ import {
     isPendingEnclosureDecision,
     isScoreEvent,
     isTurnAction,
-    isMeeple,
     isPlayer,
 } from '#lib/state/gameSnapshotShape.ts';
 import {

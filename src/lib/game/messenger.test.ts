@@ -7,6 +7,7 @@ import {
 } from './messenger.ts';
 import { initializePlayers } from './players.ts';
 import { getFeatureScoringPlayerIds } from './majorityScoring.ts';
+import { calculateCompletedFeatureScore } from './featureScoring.ts';
 import type { EdgeType, PlacedTile, SingleTileDefinition } from '#lib/types/tiles.ts';
 
 const fieldEdges: Record<'north' | 'east' | 'south' | 'west', EdgeType> = {
@@ -210,6 +211,57 @@ describe('Messenger routing', () => {
         const road = getFeatureComponent([tile], 1, 0, 'road_2')!;
 
         expect(getFeatureScoringPlayerIds(players, road)).toEqual(new Set(['player_1']));
+    });
+
+    it('keeps Inn and Cathedral multipliers when a Messenger is present', () => {
+        const players = initializePlayers(1, ['inns-and-cathedrals', 'messengers-and-mayors']);
+        const messenger = players[0]!.meeples.find(({ type }) => type === 'messenger')!;
+        const roadTile = placedTile('inn-road', 0, 0, {
+            edges: { ...fieldEdges, east: 'road' },
+            features: [
+                {
+                    id: 'inn-road',
+                    type: 'road',
+                    edges: ['east'],
+                    attributes: [{ type: 'inn' }],
+                    anchor: { x: 0.5, y: 0.5 },
+                    junctionRoadIds: [],
+                    adjacentCityIds: [],
+                },
+            ],
+        });
+        roadTile.meeplePlacements.push({
+            meepleId: messenger.id,
+            featureId: 'inn-road',
+            cellX: 0,
+            cellY: 0,
+        });
+        const road = getFeatureComponent([roadTile], 0, 0, 'inn-road')!;
+
+        expect(getFeatureScoringPlayerIds(players, road)).toEqual(new Set(['player_1']));
+        expect(calculateCompletedFeatureScore([roadTile], road)).toBe(2);
+
+        const cityTile = placedTile('cathedral-city', 0, 0, {
+            edges: { ...fieldEdges, east: 'city' },
+            features: [
+                {
+                    id: 'cathedral-city',
+                    type: 'city',
+                    edges: ['east'],
+                    attributes: [{ type: 'cathedral' }],
+                    anchor: { x: 0.5, y: 0.5 },
+                },
+            ],
+        });
+        cityTile.meeplePlacements.push({
+            meepleId: messenger.id,
+            featureId: 'cathedral-city',
+            cellX: 0,
+            cellY: 0,
+        });
+        const city = getFeatureComponent([cityTile], 0, 0, 'cathedral-city')!;
+
+        expect(calculateCompletedFeatureScore([cityTile], city)).toBe(3);
     });
 
     it('returns or moves only the resolving Messenger and rejects stale targets', () => {

@@ -18,7 +18,6 @@ import {
     type FeatureType,
     type Direction,
     type MeeplePlacementTarget,
-    type MeeplePlacement,
 } from '#lib/types/tiles.ts';
 import { shuffleTiles } from '#lib/game/deck.ts';
 import {
@@ -33,9 +32,6 @@ import type {
     PendingEnclosureDecision,
     PendingMessengerDecision,
     PendingPigDecision,
-    PendingMayorDecision,
-    PendingScarecrowDecision,
-    Meeple,
 } from '#lib/types/meeple.ts';
 import { getDisplayPlacedTiles } from '#lib/game/scorePresentation.ts';
 import { type MayorReplacementTarget } from '#lib/game/mayor.ts';

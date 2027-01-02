@@ -59,6 +59,16 @@ describe('dragon direction rules', () => {
         expect(getDragonDirectionOptions([hoard, east, west], hoard)).toEqual(['west']);
     });
 
+    it('includes a Large Meeple in dragon orientation line of sight', () => {
+        const hoard = hoardTile();
+        const east = createPlacedTile(createTile('east'), 1, 0);
+        const west = createPlacedTile(createTile('west'), -1, 0, 0, [
+            { meepleId: 'large-meeple', featureId: 'city', cellX: -1, cellY: 0 },
+        ]);
+
+        expect(getDragonDirectionOptions([hoard, east, west], hoard)).toEqual(['west']);
+    });
+
     it('stops line of sight at a missing board cell', () => {
         const hoard = hoardTile();
         const east = createPlacedTile(createTile('east'), 1, 0);
@@ -184,6 +194,25 @@ describe('dragon direction rules', () => {
         expect(result.placedTiles.flatMap(({ meeplePlacements }) => meeplePlacements)).toEqual([
             { meepleId: 'safe', featureId: 'road', cellX: 0, cellY: 0 },
         ]);
+    });
+
+    it('removes Large Meeples and expansion followers without type filtering', () => {
+        const board = [
+            createPlacedTile(createTile('start'), 0, 0),
+            createPlacedTile(createTile('east'), 1, 0, 0, [
+                { meepleId: 'large', featureId: 'city', cellX: 1, cellY: 0 },
+                { meepleId: 'messenger', featureId: 'road', cellX: 1, cellY: 0 },
+                { meepleId: 'scarecrow', featureId: 'field', cellX: 1, cellY: 0 },
+            ]),
+        ];
+
+        const result = sweepDragon(board, {
+            cellX: 0,
+            cellY: 0,
+            direction: 'east',
+        });
+
+        expect(result.placedTiles[1]?.meeplePlacements).toEqual([]);
     });
 
     it('stops at the fairy and eats only the other meeples on its cell', () => {

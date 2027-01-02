@@ -65,6 +65,8 @@ describe('meeple placement', () => {
             canCarryFairy: true,
             canShareOccupiedFeature: true,
         });
+        expect(meepleDefinitions.mayor.canCarryFairy).toBe(true);
+        expect(meepleDefinitions.messenger.canCarryFairy).toBe(true);
         expect(getMeeplePlacementState('regular', 'field')).toEqual({
             state: 'lying',
         });
@@ -107,6 +109,19 @@ describe('meeple placement', () => {
         ).toEqual({
             primary: [{ type: 'regular', count: 1 }],
             additional: [{ type: 'pig', count: 1 }],
+        });
+        expect(
+            getMeeplePlacementOptions([large, pig], 'field', [
+                'inns-and-cathedrals',
+                'traders-and-builders',
+            ]),
+        ).toEqual({
+            primary: [{ type: 'large', count: 1 }],
+            additional: [{ type: 'pig', count: 1 }],
+        });
+        expect(getMeeplePlacementOptions([large], 'tower', ['inns-and-cathedrals'])).toEqual({
+            primary: [],
+            additional: [],
         });
     });
 
@@ -175,6 +190,30 @@ describe('meeple placement', () => {
             ),
         ).toEqual({
             primary: [{ type: 'scarecrow', count: 1 }],
+            additional: [],
+        });
+    });
+
+    it('does not offer Mayor, Messenger, or Scarecrow pieces as watchmen', () => {
+        const mayor = { id: 'mayor', playerId: 'player', type: 'mayor' } as const;
+        const messenger = {
+            id: 'messenger',
+            playerId: 'player',
+            type: 'messenger',
+        } as const;
+        const scarecrow = {
+            id: 'scarecrow',
+            playerId: 'player',
+            type: 'scarecrow',
+        } as const;
+
+        expect(
+            getMeeplePlacementOptions([mayor, messenger, scarecrow], 'tower', [
+                'messengers-and-mayors',
+                'towers-and-thieves',
+            ]),
+        ).toEqual({
+            primary: [],
             additional: [],
         });
     });
