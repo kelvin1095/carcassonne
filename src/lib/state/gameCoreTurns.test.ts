@@ -19,15 +19,12 @@ describe('core game turns', () => {
         expect(game.nextTile).toBe(nextTile);
     });
 
-    it('finishes turns in player order and wraps to the first player', () => {
+    it('rejects turn completion outside the Dragon hoard action', () => {
         const game = new GameState([], baseGameTiles[0]!);
         game.initializePlayers(2);
 
         expect(game.currentPlayer?.id).toBe('player_1');
         expect(game.completeTurn()).toBe(false);
-        game.advanceTurn();
-        expect(game.currentPlayer?.id).toBe('player_2');
-        game.advanceTurn();
         expect(game.currentPlayer?.id).toBe('player_1');
     });
 

@@ -30,8 +30,4 @@ export class SetupService {
             }
         }
     }
-
-    validateSetupPlayerCount(playerCount: number): void {
-        this.validatePlayerCount(playerCount);
-    }
 }

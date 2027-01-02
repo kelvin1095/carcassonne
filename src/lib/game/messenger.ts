@@ -1,4 +1,8 @@
-import { getAllFeatureComponents, type FeatureComponent } from '#lib/game/feature.ts';
+import {
+    getAllFeatureComponents,
+    getPlacedFeatures,
+    type FeatureComponent,
+} from '#lib/game/feature.ts';
 import type { MessengerMoveTarget, PendingMessengerDecision } from '#lib/types/meeple.ts';
 import type { Player } from '#lib/types/player.ts';
 import type { MeeplePlacementTarget, PlacedTile } from '#lib/types/tiles.ts';
@@ -157,6 +161,30 @@ export function applyMessengerResolution({
     const target =
         targetKey === null ? null : decision.targets.find(({ key }) => key === targetKey);
     if (targetKey !== null && !target) return null;
+    if (
+        target &&
+        (!Number.isInteger(target.tileX) ||
+            !Number.isInteger(target.tileY) ||
+            !Number.isInteger(target.cellX) ||
+            !Number.isInteger(target.cellY))
+    ) {
+        return null;
+    }
+    if (
+        target &&
+        !placedTiles.some((tile) =>
+            getPlacedFeatures(tile).some(
+                ({ tile: placedTile, x, y, feature }) =>
+                    placedTile.x === target.tileX &&
+                    placedTile.y === target.tileY &&
+                    x === target.cellX &&
+                    y === target.cellY &&
+                    feature.id === target.featureId,
+            ),
+        )
+    ) {
+        return null;
+    }
     let foundMessenger = false;
 
     const nextTiles = placedTiles.map((tile) => {

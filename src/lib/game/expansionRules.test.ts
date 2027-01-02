@@ -5,6 +5,9 @@ import {
     getStartingMeepleTypes,
 } from './expansionRules.ts';
 import { dragonAndFairyTiles } from '#lib/data/dragonAndFairyTiles.ts';
+import { tradersAndBuildersTiles } from '#lib/data/tradersAndBuildersTiles.ts';
+import { towersAndThievesTiles } from '#lib/data/towersAndThievesTiles.ts';
+import { messengersAndMayorsTiles } from '#lib/data/messengersAndMayorsTiles.ts';
 import { initializePlayers } from './players.ts';
 
 describe('expansion meeple rules', () => {
@@ -72,6 +75,26 @@ describe('expansion tile setup', () => {
         expect(dragonAndFairy.regularTiles.every(({ category }) => category === 'regular')).toBe(
             true,
         );
+    });
+
+    it('does not remove regular tiles from protected expansions', () => {
+        const setup = getExpansionTileSetup([
+            'dragon-and-fairy',
+            'traders-and-builders',
+            'towers-and-thieves',
+            'messengers-and-mayors',
+        ]);
+        const protectedCatalogs = [
+            tradersAndBuildersTiles,
+            towersAndThievesTiles,
+            messengersAndMayorsTiles,
+        ];
+
+        for (const catalog of protectedCatalogs) {
+            for (const tile of catalog.filter(({ category }) => category === 'regular')) {
+                expect(setup.regularTiles.map(({ id }) => id)).toContain(tile.id);
+            }
+        }
     });
 
     it('uses the base start and only base regular tiles without expansions', () => {

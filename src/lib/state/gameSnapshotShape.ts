@@ -392,10 +392,10 @@ function isMessengerMoveTarget(value: unknown): boolean {
         isRecord(value) &&
         typeof value.key === 'string' &&
         (value.type === 'road' || value.type === 'city') &&
-        isFiniteNumber(value.tileX) &&
-        isFiniteNumber(value.tileY) &&
-        isFiniteNumber(value.cellX) &&
-        isFiniteNumber(value.cellY) &&
+        isInteger(value.tileX) &&
+        isInteger(value.tileY) &&
+        isInteger(value.cellX) &&
+        isInteger(value.cellY) &&
         typeof value.featureId === 'string'
     );
 }

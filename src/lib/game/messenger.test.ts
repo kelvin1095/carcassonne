@@ -240,6 +240,24 @@ describe('Messenger routing', () => {
         });
         expect(applyMessengerResolution({ placedTiles, decision, targetKey: 'stale' })).toBeNull();
 
+        const fractionalDecision = {
+            ...decision,
+            targets: [
+                {
+                    ...decision.targets[0]!,
+                    tileX: 1.5,
+                    key: 'fractional',
+                },
+            ],
+        };
+        expect(
+            applyMessengerResolution({
+                placedTiles,
+                decision: fractionalDecision,
+                targetKey: 'fractional',
+            }),
+        ).toBeNull();
+
         const returned = applyMessengerResolution({
             placedTiles,
             decision,

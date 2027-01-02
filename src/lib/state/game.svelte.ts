@@ -59,6 +59,27 @@ import { SetupService } from '#lib/state/setupService.ts';
 import { PlayerManager } from '#lib/state/playerManager.ts';
 import { copyGameSnapshot, parseGameSnapshot } from '#lib/state/gameSnapshot.ts';
 import { getActiveControlPlayer, getInterruptOwner, initializePlayers } from '#lib/game/players.ts';
+import type { DeckManagerHost } from '#lib/state/deckManager.svelte.ts';
+import type { DragonFairyManagerHost } from '#lib/state/dragonFairyManager.svelte.ts';
+import type { DrawPhaseHost } from '#lib/state/drawPhaseCoordinator.ts';
+import type { EnclosureManagerHost } from '#lib/state/enclosureManager.svelte.ts';
+import type { MeepleManagerHost } from '#lib/state/meepleManager.svelte.ts';
+import type { PostPlacementManagerHost } from '#lib/state/postPlacementManager.svelte.ts';
+import type { ScoringPresentationManagerHost } from '#lib/state/scoringPresentationManager.svelte.ts';
+import type { TilePlacementManagerHost } from '#lib/state/tilePlacementManager.svelte.ts';
+import type { TowerThiefManagerHost } from '#lib/state/towerThiefManager.svelte.ts';
+import type { TurnLifecycleHost } from '#lib/state/turnLifecycle.ts';
+
+type GameInternalHost = DeckManagerHost &
+    DragonFairyManagerHost &
+    DrawPhaseHost &
+    EnclosureManagerHost &
+    MeepleManagerHost &
+    PostPlacementManagerHost &
+    ScoringPresentationManagerHost &
+    TilePlacementManagerHost &
+    TowerThiefManagerHost &
+    TurnLifecycleHost;
 
 export class GameState {
     tileDeck = $state<TileDeckEntry[]>([]);
@@ -88,18 +109,38 @@ export class GameState {
     gameOver = $state(false);
     endGameScoringResolved = false;
     endGameTownHallPlacementActive = $state(false);
-    private readonly turnLifecycle = new TurnLifecycle(this);
-    private readonly drawPhaseCoordinator = new DrawPhaseCoordinator(this);
-    private readonly deckManager = new DeckManager(this);
-    private readonly towerThiefManager = new TowerThiefManager(this);
-    private readonly dragonFairyManager = new DragonFairyManager(this);
-    private readonly enclosureManager = new EnclosureManager(this);
-    private readonly meepleManager = new MeepleManager(this, this.enclosureManager);
-    private readonly postPlacementManager = new PostPlacementManager(this);
-    private readonly scoringPresentationManager = new ScoringPresentationManager(this);
+    private readonly internalHost = new Proxy(this, {
+        get: (target, property) => {
+            if (property === 'advanceTurn') return () => this.#advanceTurn();
+            if (property === 'resolvePostPlacementScoring')
+                return () => this.#resolvePostPlacementScoring();
+            if (property === 'resolveEndGameScoring') return () => this.#resolveEndGameScoring();
+            if (property === 'removePlacedTileFromDeck')
+                return () => this.#removePlacedTileFromDeck();
+            if (property === 'clearTileSource') return () => this.#clearTileSource();
+            if (property === 'clearNextTileChoice') return () => this.#clearNextTileChoice();
+            if (property === 'transitionTo')
+                return (action: TurnAction) => this.#transitionTo(action);
+            const value = Reflect.get(target, property, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+        set: (target, property, value) => Reflect.set(target, property, value, target),
+    }) as unknown as GameInternalHost;
+    private readonly turnLifecycle = new TurnLifecycle(this.internalHost);
+    private readonly drawPhaseCoordinator = new DrawPhaseCoordinator(this.internalHost);
+    private readonly deckManager = new DeckManager(this.internalHost);
+    private readonly towerThiefManager = new TowerThiefManager(this.internalHost);
+    private readonly dragonFairyManager = new DragonFairyManager(this.internalHost);
+    private readonly enclosureManager = new EnclosureManager(this.internalHost);
+    private readonly meepleManager = new MeepleManager(this.internalHost, this.enclosureManager);
+    private readonly postPlacementManager = new PostPlacementManager(this.internalHost);
+    private readonly scoringPresentationManager = new ScoringPresentationManager(this.internalHost);
     private readonly setupService = new SetupService();
     private readonly playerManager = new PlayerManager(this);
-    private readonly tilePlacementManager = new TilePlacementManager(this, this.enclosureManager);
+    private readonly tilePlacementManager = new TilePlacementManager(
+        this.internalHost,
+        this.enclosureManager,
+    );
 
     /** Returns the exact blocking action that the UI may currently resolve. */
     get turnAction(): TurnAction {
@@ -326,7 +367,7 @@ export class GameState {
 
     /** Initializes a setup atomically through the domain boundary. */
     initializeSetup(playerCount: number): void {
-        this.setupService.validateSetupPlayerCount(playerCount);
+        this.setupService.validatePlayerCount(playerCount);
         this.initializePlayers(playerCount);
         this.initializeDeck();
     }
@@ -603,6 +644,13 @@ export class GameState {
             return;
         }
         this.drawPhaseCoordinator.resolve(includeDragonSymbols);
+        if (
+            this.turnAction.type === 'draw-or-place-tile' &&
+            this.pendingMeepleTile !== null &&
+            this.nextTile === null
+        ) {
+            this.turnLifecycle.advanceTurn();
+        }
         if (this.turnAction.type === 'draw-or-place-tile') {
             this.deckManager.interruptIfUnplaceable();
         }
@@ -623,7 +671,7 @@ export class GameState {
         this.resolveDrawInterrupt();
     }
 
-    clearNextTileChoice(): void {
+    #clearNextTileChoice(): void {
         this.deckManager.selectedChoice = null;
     }
 
@@ -651,7 +699,7 @@ export class GameState {
     }
 
     /** Scores and returns meeples from features completed by the pending tile. */
-    resolvePostPlacementScoring(): void {
+    #resolvePostPlacementScoring(): void {
         const placedTile = this.pendingMeepleTile;
         const authoritativeTile =
             placedTile &&
@@ -665,16 +713,16 @@ export class GameState {
     }
 
     /** Advances to the next blocking action or completes the current turn. */
-    advanceTurn(): void {
+    #advanceTurn(): void {
         this.turnLifecycle.advanceTurn();
     }
 
     /** Calculates final scores once and queues the result for presentation. */
-    resolveEndGameScoring(): void {
+    #resolveEndGameScoring(): void {
         this.turnLifecycle.resolveEndGameScoring();
     }
 
-    removePlacedTileFromDeck(): void {
+    #removePlacedTileFromDeck(): void {
         this.tileDeck = removePlacedDeckEntry(this.tileDeck, this.options.repeatDrawDeck ?? false);
     }
 
@@ -688,13 +736,13 @@ export class GameState {
     }
 
     /** Clears a completed turn's source selection before the next turn starts. */
-    clearTileSource(): void {
+    #clearTileSource(): void {
         this.deckManager.clearTileSource();
         this.rotation = 0;
     }
 
     /** Centralizes all blocking-action transitions made by the turn state. */
-    transitionTo(action: TurnAction): void {
+    #transitionTo(action: TurnAction): void {
         const context = this.getTurnTransitionContext();
         if (
             !isValidTurnTransition(this.currentTurnAction, action) ||

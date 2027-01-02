@@ -5,6 +5,34 @@ import { GameState } from '#lib/state/game.svelte.ts';
 import PlayerControlPanel from './PlayerControlPanel.svelte';
 import ThiefTowerFloorSelectionPanel from './ThiefTowerFloorSelectionPanel.svelte';
 import { townHallTile } from '#lib/data/messengersAndMayorsTiles.ts';
+import type { TurnAction } from '#lib/types/game.ts';
+
+function setTurnAction(game: GameState, action: TurnAction): void {
+    if (action.type === 'place-meeple') {
+        const authoritativeTile = game.placedTiles[0];
+        if (authoritativeTile) {
+            game.pendingMeepleTile = authoritativeTile;
+            action = { ...action, tileId: authoritativeTile.tile.id };
+        }
+    }
+    if (action.type === 'resolve-messenger') {
+        const authoritativeTile = game.pendingMeepleTile ?? game.placedTiles[0];
+        if (authoritativeTile) {
+            authoritativeTile.meeplePlacements = [
+                ...authoritativeTile.meeplePlacements,
+                {
+                    meepleId: action.messengerMeepleId,
+                    featureId: 'road_1',
+                    cellX: authoritativeTile.x,
+                    cellY: authoritativeTile.y,
+                },
+            ];
+        }
+    }
+    const snapshot = game.createSnapshot();
+    snapshot.turnAction = action;
+    game.restoreSnapshot(snapshot);
+}
 
 function renderPanel(game: GameState, showControlPanel = true) {
     return render(PlayerControlPanel, {
@@ -103,8 +131,8 @@ describe('player control shell', () => {
         expect(game.placeNextTile(0, 1).placed).toBe(true);
         expect(game.turnAction.type).toBe('resolve-scarecrow');
         expect(game.getTurnOwner()).toBe(game.players[0]);
-        expect(game.getInterruptOwner()).toBe(owner);
-        expect(game.getActiveControlPlayer()).toBe(owner);
+        expect(game.getInterruptOwner()?.id).toBe(owner.id);
+        expect(game.getActiveControlPlayer()?.id).toBe(owner.id);
         expect(game.currentPlayerIndex).toBe(0);
 
         const html = renderPanel(game);
@@ -217,7 +245,7 @@ describe('player control shell', () => {
         game.initializePlayers(1);
         const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
         game.pendingMeepleTile = pendingTile;
-        game.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+        setTurnAction(game, { type: 'place-meeple', tileId: pendingTile.tile.id });
         game.scoreEvents = [
             {
                 id: 'score-1',
@@ -229,7 +257,7 @@ describe('player control shell', () => {
                 cells: [],
             },
         ];
-        game.transitionTo({ type: 'resolve-score', eventId: 'score-1' });
+        setTurnAction(game, { type: 'resolve-score', eventId: 'score-1' });
 
         const html = renderPanel(game);
         const skip = html.indexOf('Skip remaining score popups');
@@ -250,7 +278,7 @@ describe('player control shell', () => {
         const pig = player.meeples.find(({ type }) => type === 'pig')!;
         const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
         game.pendingMeepleTile = pendingTile;
-        game.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+        setTurnAction(game, { type: 'place-meeple', tileId: pendingTile.tile.id });
         game.pendingPigDecisions = [
             {
                 pigMeepleId: pig.id,
@@ -259,7 +287,7 @@ describe('player control shell', () => {
                 points: 3,
             },
         ];
-        game.transitionTo({ type: 'resolve-pig', decisionId: pig.id });
+        setTurnAction(game, { type: 'resolve-pig', decisionId: pig.id });
 
         expectScoreStepActive(renderPanel(game));
 
@@ -271,7 +299,7 @@ describe('player control shell', () => {
         });
         game.pendingPigDecisions = [];
         game.pendingFairyDecision = true;
-        game.transitionTo({ type: 'place-fairy', meepleIds: [regular.id] });
+        setTurnAction(game, { type: 'place-fairy', meepleIds: [regular.id] });
 
         expectScoreStepActive(renderPanel(game));
     });
@@ -284,7 +312,7 @@ describe('player control shell', () => {
         const pig = owner.meeples.find(({ type }) => type === 'pig')!;
         const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
         game.pendingMeepleTile = pendingTile;
-        game.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+        setTurnAction(game, { type: 'place-meeple', tileId: pendingTile.tile.id });
 
         expect(game.getInterruptOwner()).toBeNull();
         expect(game.getActiveControlPlayer()).toBe(game.players[0]);
@@ -297,11 +325,11 @@ describe('player control shell', () => {
                 points: 3,
             },
         ];
-        game.transitionTo({ type: 'resolve-pig', decisionId: pig.id });
+        setTurnAction(game, { type: 'resolve-pig', decisionId: pig.id });
 
         expect(game.getTurnOwner()).toBe(game.players[0]);
-        expect(game.getInterruptOwner()).toBe(owner);
-        expect(game.getActiveControlPlayer()).toBe(owner);
+        expect(game.getInterruptOwner()?.id).toBe(owner.id);
+        expect(game.getActiveControlPlayer()?.id).toBe(owner.id);
         expect(renderPanel(game)).toContain(owner.name);
     });
 
@@ -335,13 +363,25 @@ describe('player control shell', () => {
     });
 
     it('shows a Messenger interrupt owner and title', () => {
-        const game = new GameState([], createTile('start'), ['messengers-and-mayors']);
+        const start = createTile('start', {
+            features: [
+                {
+                    id: 'road_1',
+                    type: 'road',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                    adjacentCityIds: [],
+                    junctionRoadIds: [],
+                },
+            ],
+        });
+        const game = new GameState([], start, ['messengers-and-mayors']);
         game.initializePlayers(2);
         const owner = game.players[1]!;
         const messenger = owner.meeples.find(({ type }) => type === 'messenger')!;
         const pendingTile = createPlacedTile(createTile('pending'), 1, 0);
         game.pendingMeepleTile = pendingTile;
-        game.transitionTo({ type: 'place-meeple', tileId: pendingTile.tile.id });
+        setTurnAction(game, { type: 'place-meeple', tileId: pendingTile.tile.id });
         game.scoreEvents = [
             {
                 id: 'score-1',
@@ -353,7 +393,7 @@ describe('player control shell', () => {
                 cells: [],
             },
         ];
-        game.transitionTo({ type: 'resolve-score', eventId: 'score-1' });
+        setTurnAction(game, { type: 'resolve-score', eventId: 'score-1' });
         game.pendingMessengerDecisions = [
             {
                 messengerMeepleId: messenger.id,
@@ -361,15 +401,15 @@ describe('player control shell', () => {
                 targets: [],
             },
         ];
-        game.transitionTo({
+        setTurnAction(game, {
             type: 'resolve-messenger',
             messengerMeepleId: messenger.id,
             playerId: owner.id,
             targetKeys: [],
         });
         expect(game.getTurnOwner()).toBe(game.players[0]);
-        expect(game.getInterruptOwner()).toBe(owner);
-        expect(game.getActiveControlPlayer()).toBe(owner);
+        expect(game.getInterruptOwner()?.id).toBe(owner.id);
+        expect(game.getActiveControlPlayer()?.id).toBe(owner.id);
 
         const html = renderPanel(game);
         expect(html).toContain(owner.name);

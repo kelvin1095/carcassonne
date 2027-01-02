@@ -93,15 +93,19 @@ describe('Town Hall turn source', () => {
         game.initializePlayers(2);
         game.initializeDeck();
         game.tileDeck = [];
-        game.pendingMeepleTile = {
-            tile: createTile('last'),
+        const pendingTile = {
+            tile: createTile('start'),
             x: 0,
             y: 1,
             rotation: 0,
             meeplePlacements: [],
         };
-
-        game.advanceTurn();
+        game.placedTiles = [...game.placedTiles, pendingTile];
+        game.pendingMeepleTile = pendingTile;
+        const snapshot = game.createSnapshot();
+        snapshot.turnAction = { type: 'place-meeple', tileId: pendingTile.tile.id };
+        game.restoreSnapshot(snapshot);
+        game.skipMeeple();
 
         expect(game.endGameTownHallPlacementActive).toBe(true);
         expect(game.turnAction).toEqual({
@@ -139,23 +143,29 @@ describe('Town Hall turn source', () => {
             { townHallTile, enableEndGameScoring: false },
         );
         game.initializePlayers(2);
-        game.initializeDeck();
-        game.tileDeck = [];
-        game.pendingMeepleTile = {
-            tile: createTile('last'),
-            x: 0,
-            y: 1,
-            rotation: 0,
-            meeplePlacements: [],
-        };
         game.currentPlayerIndex = 1;
+        game.initializeDeck();
 
-        game.advanceTurn();
+        expect(game.chooseTileSource('draw')).toBe(true);
+        expect(game.placeNextTile(1, 0).placed).toBe(true);
+        game.skipMeeple();
 
+        expect(game.endGameTownHallPlacementActive).toBe(true);
         expect(game.turnAction).toEqual({
             type: 'choose-tile-source',
             playerId: game.players[0]!.id,
         });
+        expect(game.getTurnOwner()).toBe(game.players[0]);
+
+        expect(game.chooseTileSource('townHall')).toBe(true);
+        expect(game.placeNextTile(2, 0).placed).toBe(true);
+        game.skipMeeple();
+
+        expect(game.turnAction).toEqual({
+            type: 'choose-tile-source',
+            playerId: game.players[1]!.id,
+        });
+        expect(game.getTurnOwner()).toBe(game.players[1]);
     });
 
     it('places a Town Hall without consuming the deck or triggering a Builder', () => {

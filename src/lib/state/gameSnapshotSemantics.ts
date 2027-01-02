@@ -7,6 +7,9 @@ import { getAvailableMeeplesForPlacement } from '#lib/game/meeplePlacement.ts';
 import { isValidTurnActionPayload } from '#lib/state/turnProgression.ts';
 import { isRiverBuildingPhase } from '#lib/game/deck.ts';
 import { getThiefTowerFloorTargets, getTowerKey } from '#lib/game/tower.ts';
+import { getFeatureComponent } from '#lib/game/feature.ts';
+import { getMessengerMoveTargets } from '#lib/game/messenger.ts';
+import type { MessengerMoveTarget } from '#lib/types/meeple.ts';
 
 export function isRestoredTurnActionConsistent(snapshot: GameSnapshot): boolean {
     const action = snapshot.turnAction;
@@ -160,27 +163,40 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
     }
 
     if (snapshot.pendingMeepleTile !== null) {
+        const authoritativeTile = snapshot.placedTiles.find(
+            (placedTile) =>
+                placedTile.x === snapshot.pendingMeepleTile?.x &&
+                placedTile.y === snapshot.pendingMeepleTile?.y &&
+                placedTile.rotation === snapshot.pendingMeepleTile?.rotation &&
+                placedTile.tile.id === snapshot.pendingMeepleTile?.tile.id,
+        );
+        if (!authoritativeTile) {
+            return false;
+        }
+        const canonicalPlacements = (tile: (typeof snapshot.placedTiles)[number]) =>
+            [...tile.meeplePlacements]
+                .map((placement) =>
+                    JSON.stringify({
+                        meepleId: placement.meepleId,
+                        featureId: placement.featureId,
+                        cellX: placement.cellX,
+                        cellY: placement.cellY,
+                        attachedMeepleId: placement.attachedMeepleId,
+                        state: placement.state,
+                    }),
+                )
+                .sort();
         if (
-            !snapshot.placedTiles.some(
-                (placedTile) =>
-                    placedTile.x === snapshot.pendingMeepleTile?.x &&
-                    placedTile.y === snapshot.pendingMeepleTile?.y &&
-                    placedTile.rotation === snapshot.pendingMeepleTile?.rotation &&
-                    placedTile.tile.id === snapshot.pendingMeepleTile?.tile.id,
-            )
+            JSON.stringify(canonicalPlacements(authoritativeTile)) !==
+            JSON.stringify(canonicalPlacements(snapshot.pendingMeepleTile))
         ) {
             return false;
         }
-        const featureIds = getTileFeatureIds(snapshot.pendingMeepleTile.tile);
-        for (const placement of snapshot.pendingMeepleTile.meeplePlacements) {
-            if (
-                placedMeepleIds.has(placement.meepleId) ||
-                !meeples.has(placement.meepleId) ||
-                !featureIds.has(placement.featureId)
-            ) {
-                return false;
-            }
-            placedMeepleIds.add(placement.meepleId);
+        if (
+            JSON.stringify(authoritativeTile.tile) !==
+            JSON.stringify(snapshot.pendingMeepleTile.tile)
+        ) {
+            return false;
         }
     }
 
@@ -249,6 +265,39 @@ export function hasValidSnapshotReferences(snapshot: GameSnapshot): boolean {
         const messenger = meeples.get(decision.messengerMeepleId);
         if (messenger?.type !== 'messenger' || messenger.playerId !== decision.playerId)
             return false;
+
+        const messengerTile = snapshot.placedTiles.find((tile) =>
+            tile.meeplePlacements.some(
+                (placement) => placement.meepleId === decision.messengerMeepleId,
+            ),
+        );
+        const messengerPlacement = messengerTile?.meeplePlacements.find(
+            (placement) => placement.meepleId === decision.messengerMeepleId,
+        );
+        if (!messengerTile || !messengerPlacement) return false;
+
+        const completedRoad = getFeatureComponent(
+            snapshot.placedTiles,
+            messengerPlacement.cellX,
+            messengerPlacement.cellY,
+            messengerPlacement.featureId,
+        );
+        const legalTargets = completedRoad
+            ? getMessengerMoveTargets(snapshot.placedTiles, completedRoad)
+            : [];
+        const canonicalTarget = (target: MessengerMoveTarget) =>
+            JSON.stringify({
+                tileX: target.tileX,
+                tileY: target.tileY,
+                cellX: target.cellX,
+                cellY: target.cellY,
+                featureId: target.featureId,
+                key: target.key,
+                type: target.type,
+            });
+        const savedTargets = [...decision.targets].map(canonicalTarget).sort();
+        const expectedTargets = [...legalTargets].map(canonicalTarget).sort();
+        if (JSON.stringify(savedTargets) !== JSON.stringify(expectedTargets)) return false;
     }
     for (const decision of snapshot.pendingEnclosureDecisions) {
         const meeple =

@@ -108,15 +108,26 @@ export function getExpansionTileSetup(
 
     let regularTiles = [
         ...baseGameTiles,
-        ...(selected.has('inns-and-cathedrals') ? innsAndCathedralsTiles : []),
-        ...(selected.has('traders-and-builders') ? tradersAndBuildersTiles : []),
         ...(selected.has('dragon-and-fairy') ? dragonAndFairyTiles : []),
-        ...(selected.has('towers-and-thieves') ? towersAndThievesTiles : []),
-        ...(selected.has('messengers-and-mayors') ? messengersAndMayorsTiles : []),
     ].filter(({ category }) => category === 'regular');
     if (selected.has('dragon-and-fairy')) {
         regularTiles = shuffleTiles(regularTiles).slice(5);
     }
+    regularTiles = [
+        ...regularTiles,
+        ...(selected.has('inns-and-cathedrals')
+            ? innsAndCathedralsTiles.filter(({ category }) => category === 'regular')
+            : []),
+        ...(selected.has('traders-and-builders')
+            ? tradersAndBuildersTiles.filter(({ category }) => category === 'regular')
+            : []),
+        ...(selected.has('towers-and-thieves')
+            ? towersAndThievesTiles.filter(({ category }) => category === 'regular')
+            : []),
+        ...(selected.has('messengers-and-mayors')
+            ? messengersAndMayorsTiles.filter(({ category }) => category === 'regular')
+            : []),
+    ];
     const towerTiles = selected.has('towers-and-thieves')
         ? towersAndThievesTiles.filter(({ category }) => category === 'tower')
         : [];

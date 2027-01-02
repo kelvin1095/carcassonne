@@ -148,6 +148,107 @@ describe('game snapshot codec', () => {
         expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot reference state/);
     });
 
+    it('accepts a pending Meeple tile that matches the authoritative board tile', () => {
+        const start = createTile('start', {
+            features: [
+                {
+                    id: 'field_1',
+                    type: 'field',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                    adjacentCityIds: [],
+                },
+            ],
+        });
+        const game = new GameState([], start);
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        const meeple = snapshot.players[0]!.meeples[0]!;
+        snapshot.placedTiles[0]!.tile = start;
+        snapshot.placedTiles[0]!.meeplePlacements = [
+            { meepleId: meeple.id, featureId: 'field_1', cellX: 0, cellY: 0 },
+        ];
+        snapshot.pendingMeepleTile = JSON.parse(JSON.stringify(snapshot.placedTiles[0]));
+        snapshot.turnAction = { type: 'place-meeple', tileId: 'start' };
+
+        expect(() => parseGameSnapshot(snapshot)).not.toThrow();
+    });
+
+    it('rejects fractional Messenger target coordinates', () => {
+        const game = new GameState([], createTile('start'), ['messengers-and-mayors']);
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        snapshot.pendingMessengerDecisions = [
+            {
+                messengerMeepleId: snapshot.players[0]!.meeples.find(
+                    ({ type }) => type === 'messenger',
+                )!.id,
+                playerId: 'player_1',
+                targets: [
+                    {
+                        tileX: 1.5,
+                        tileY: 0,
+                        cellX: 1,
+                        cellY: 0,
+                        featureId: 'road_1',
+                        key: '1.5,0:1,0:road_1',
+                        type: 'road',
+                    },
+                ],
+            },
+        ];
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(InvalidGameSnapshotError);
+    });
+
+    it('rejects Messenger targets that do not match the restored board', () => {
+        const start = createTile('start', {
+            features: [
+                {
+                    id: 'road_1',
+                    type: 'road',
+                    edges: [],
+                    anchor: { x: 0.5, y: 0.5 },
+                    adjacentCityIds: [],
+                    junctionRoadIds: [],
+                },
+            ],
+        });
+        const game = new GameState([], start, ['messengers-and-mayors']);
+        game.initializeSetup(2);
+        const snapshot = game.createSnapshot();
+        const messenger = snapshot.players[0]!.meeples.find(({ type }) => type === 'messenger')!;
+        snapshot.placedTiles[0]!.tile = start;
+        snapshot.placedTiles[0]!.meeplePlacements = [
+            { meepleId: messenger.id, featureId: 'road_1', cellX: 0, cellY: 0 },
+        ];
+        snapshot.pendingMessengerDecisions = [
+            {
+                messengerMeepleId: messenger.id,
+                playerId: 'player_1',
+                targets: [
+                    {
+                        tileX: 9,
+                        tileY: 9,
+                        cellX: 9,
+                        cellY: 9,
+                        featureId: 'road_1',
+                        key: 'stale',
+                        type: 'road',
+                    },
+                ],
+            },
+        ];
+        snapshot.turnAction = {
+            type: 'resolve-messenger',
+            messengerMeepleId: messenger.id,
+            playerId: 'player_1',
+            targetKeys: ['stale'],
+        };
+
+        expect(() => parseGameSnapshot(snapshot)).toThrow(/Invalid game snapshot reference state/);
+    });
+
     it('rejects Tower occupancy that disagrees with its board placement', () => {
         const startingTile = createTile('start', {
             features: [
@@ -401,10 +502,12 @@ describe('game snapshot codec', () => {
         game.initializeDeck();
         game.turnAction;
         game.currentPlayer!.townHallAvailable = true;
-        game.transitionTo({
+        const restoredSnapshot = game.createSnapshot();
+        restoredSnapshot.turnAction = {
             type: 'choose-tile-source',
             playerId: game.currentPlayer!.id,
-        });
+        };
+        game.restoreSnapshot(restoredSnapshot);
 
         const snapshot = game.createSnapshot();
         expect(snapshot.selectedTileSource).toBeNull();

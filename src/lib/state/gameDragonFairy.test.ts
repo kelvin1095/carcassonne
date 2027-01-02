@@ -615,19 +615,20 @@ describe('dragon and fairy game turns', () => {
             rotation: 0,
             meeplePlacements: [],
         });
-        game.tileDeck = [
-            {
-                id: 'dragon-symbol',
-                image: '',
-                category: 'regular',
-                effect: 'dragon',
-                edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
-                features: [],
-            },
-        ];
+        const symbolTile: SingleTileDefinition = {
+            id: 'dragon-symbol',
+            image: '',
+            category: 'regular',
+            effect: 'dragon',
+            edges: { north: 'field', east: 'field', south: 'field', west: 'field' },
+            features: [],
+        };
+        game.tileDeck = [symbolTile];
         game.dragonPlayerId = 'player_2';
+        game.currentPlayerIndex = 1;
 
-        game.advanceTurn();
+        game.initializeDeck();
+        game.tileDeck = [symbolTile];
 
         expect(game.turnAction.type).toBe('redeploy-held-dragon');
         expect(game.getTurnOwner()).toBe(game.players[1]);
@@ -664,7 +665,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
-        game.advanceTurn();
+        game.resolveDrawInterrupt(true);
 
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.dragon).toEqual({ cellX: 0, cellY: 0, direction: 'east' });
@@ -694,7 +695,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
-        game.advanceTurn();
+        game.resolveDrawInterrupt(true);
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.confirmDragonSymbol()).toBe(true);
 
@@ -732,7 +733,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
 
-        game.advanceTurn();
+        game.resolveDrawInterrupt(true);
         expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.placeDragon('west')).toBe(true);
         expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'second' });
@@ -769,7 +770,7 @@ describe('dragon and fairy game turns', () => {
         game.tileDeck = [symbolTile];
         game.dragon = { cellX: 0, cellY: 0, direction: 'west' };
 
-        game.advanceTurn();
+        game.resolveDrawInterrupt(true);
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'first' });
@@ -820,7 +821,7 @@ describe('dragon and fairy game turns', () => {
         game.dragon = { cellX: 0, cellY: 0, direction: 'east' };
         game.tileDeck = [symbolTile];
 
-        game.advanceTurn();
+        game.resolveDrawInterrupt(true);
         expect(game.turnAction.type).toBe('confirm-dragon-symbol');
         expect(game.confirmDragonSymbol()).toBe(true);
         expect(game.turnAction).toEqual({ type: 'orient-dragon', sweep: 'first' });

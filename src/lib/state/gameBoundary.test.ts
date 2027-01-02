@@ -61,7 +61,10 @@ describe('game command boundaries', () => {
             cells: [],
         };
         game.scoreEvents = [scoreEvent];
-        game.transitionTo({ type: 'resolve-score', eventId: scoreEvent.id });
+        const snapshot = game.createSnapshot();
+        snapshot.turnAction = { type: 'resolve-score', eventId: scoreEvent.id };
+        snapshot.scoreEvents = [scoreEvent];
+        game.restoreSnapshot(snapshot);
         game.scoreEvents = [];
         const before = game.createSnapshot();
 
